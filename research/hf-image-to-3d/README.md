@@ -2,6 +2,14 @@
 
 **Research only. Not a website feature; visual gate FAILED.** The original character sheets remain the authority. The model generates a candidate mesh, not a faithful character by definition.
 
+## Actual render examples
+
+![Otis original illustration versus actual TripoSR 3D render](otis-original-vs-mesh.jpg)
+
+![Three independent Blender views of the same mesh](otis-orbit-views.jpg)
+
+These are renders of the actual native 256³ output, not concept art or a mocked result. The front-view drawing is the exact original crop. The source side sheet uses a different pose and therefore cannot be treated as a calibrated side view without registration.
+
 ## Tested baseline — Stability AI / TripoSR
 
 Code: [TripoSR](https://github.com/VAST-AI-Research/TripoSR) commit `107cefdc244c39106fa830359024f6a2f1c78871`; model [stabilityai/TripoSR](https://huggingface.co/stabilityai/TripoSR) revision `5b521936b01fbe1890f6f9baed0254ab6351c04a` (MIT). Input was the front view from owner reference `references/otis-reference.jpg` SHA-256 `41ec9adfa80027a0b9ae3eb2a0511be1fc42cc36cf7822a97d9d7037b564b9c4`, exact crop (26,8,355,434), isolated locally with U2NetP and manual tail-mask correction. No image was sent to a generator service. The checkpoint was loaded on CPU with weights_only=True.
@@ -43,3 +51,9 @@ SOUL uses approved, versioned GLB assets in its existing 3D renderer, not extern
 The installed native torchmcubes path produced 57,931 vertices and 115,636 triangles (2,315,552-byte GLB, SHA-256 `6f40765cbc6f84b2e5ffa8350f645f9b6a932957ccb8571a0dae753c5430051d`) in 48.067 s from completed imports. It is not watertight and contains 6 components. Eight real smooth-shaded Blender views: face shape and overall silhouette improved relative to the 128³ candidate, but fur is still wood-like, eyes lack the illustrated character's form and gloss, and paws/stone detail is inadequate. The quality gate remains FAILED. These timings are individual observed runs, not a speed ranking.
 
 For this repeat: `TSR_RESOLUTION=256 TSR_SUFFIX=-256 python pilot.py` and `blender -b -t 2 -P render_orbit_256.py`. See [report](pilot-report-256.json).
+
+## Mobile and authoring
+
+- A phone must be able to open the approved asset offline or through SOUL without external model calls, orbit with one finger, pinch to zoom, and return from the scene. The original source fallback remains accessible if WebGL fails. Validate physical iPhone Safari and lower-powered Android devices; WebKitGTK/headless Chromium are not proof of device performance.
+- Build/generation is separate from display. A phone-triggered build should run on the controlled CPU/GPU build machine, retain input hashes and outputs, and allow review from the browser before publication. Do not promise running large CUDA models directly on a phone. No such hosted build interface has been deployed as part of this research yet.
+- Quality, GPU memory, frame-time and transfer must be measured together. Retain the high-poly master; make browser LODs from it and validate eyes, fur, shell and silhouette independently. An arbitrary triangle limit cannot be the acceptance gate.
