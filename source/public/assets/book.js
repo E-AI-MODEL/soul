@@ -10,6 +10,7 @@
   ];
   const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
   const ease = t => t*t*(3-2*t);
+  const advanceElapsed=(elapsed,delta,duration=650)=>Math.min(duration,elapsed+clamp(delta,0,95));
   // A queued intent, not an overlapping stack of leaves. It can reverse safely.
   class PageQueue {
     constructor(count) { this.count=count; this.index=0; this.desired=0; }
@@ -89,7 +90,7 @@
   function swipeDirection(dx,dy) { return Math.abs(dx)>=42 && Math.abs(dx)>Math.abs(dy)*1.3 ? (dx<0?1:-1) : 0; }
 
   if(typeof module!=="undefined" && module.exports) {
-    module.exports={PageQueue,curveSheet,projectSheet,rasterLeaf,contain,swipeDirection,PAGES};
+    module.exports={PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,PAGES};
     return;
   }
   const $=id=>document.getElementById(id);
@@ -100,7 +101,7 @@
   const shadow=stage.querySelector(".reading-shadow");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const queue=new PageQueue(PAGES.length), cache=new Map();
-  let active=false, finishTurn=null, pointer=null;
+  let active=false, finishTurn=null, pointer=null, slowDevice=false;
   const srcFor=i=>"/assets/"+PAGES[i][0]+".webp";
 
   function fetchImage(i) {
@@ -132,13 +133,13 @@
   function applyImage(i) { image.src=srcFor(i); image.alt=PAGES[i][3]; }
 
   function animateLeaf(oldImage,newIndex,direction) {
-    if(reduced.matches || document.hidden) { applyImage(newIndex); return Promise.resolve(); }
+    if(reduced.matches || document.hidden || slowDevice) { applyImage(newIndex); return Promise.resolve(); }
     const rect=stage.getBoundingClientRect(),slot=image.getBoundingClientRect(),w=rect.width,h=rect.height;
     if(w<30||h<30) { applyImage(newIndex); return Promise.resolve(); }
     // Fit the printed image within the exact DOM image slot, including any margins.
     const fit=contain(slot.width,slot.height,oldImage.naturalWidth,oldImage.naturalHeight);
     const fitX=slot.left-rect.left+fit.x,fitY=slot.top-rect.top+fit.y;
-    const n=clamp(Math.round(w/14),32,64),dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(360000/(w*h)));
+    const n=clamp(Math.round(w/14),32,64),dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(225000/(w*h)));
     const ctx=leaf.getContext("2d");
     if(!ctx){applyImage(newIndex);return Promise.resolve();}
     leaf.width=Math.round(w*dpr); leaf.height=Math.round(h*dpr);
@@ -149,7 +150,7 @@
     leaf.classList.add("is-turning");leaf.dataset.segmentCount=String(n);
     shadow.classList.toggle("back",direction<0);
     return new Promise(resolve=>{
-      let done=false, frame=0,timer=0,start=null;
+      let done=false, frame=0,timer=0,previous=null,elapsed=0,slowFrames=0;
       function finish() {
         if(done) return;done=true;
         cancelAnimationFrame(frame);clearTimeout(timer);
@@ -163,16 +164,19 @@
         shadow.style.opacity=String(.72*Math.sin(Math.PI*t));
       }
       function tick(now) {
-        if(start===null)start=now;
-        const t=Math.min(1,(now-start)/650);
-        paint(t);
+        const delta=previous===null?0:now-previous;previous=now;
+        // A throttled frame must not jump over the folded sheet. Bound each
+        // visible phase step and skip later animation if this device is slow.
+        if(delta>120&&++slowFrames>=2)slowDevice=true;
+        elapsed=advanceElapsed(elapsed,delta);
+        const t=elapsed/650;paint(t);
         if(t===1)finish();else frame=requestAnimationFrame(tick);
       }
       finishTurn=finish;paint(0);
       // The next image is already decoded and sits beneath the physical leaf.
       applyImage(newIndex);
       frame=requestAnimationFrame(tick);
-      timer=setTimeout(finish,850);
+      timer=setTimeout(finish,1800);
     });
   }
   async function pump() {

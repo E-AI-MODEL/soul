@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {PageQueue,curveSheet,projectSheet,rasterLeaf,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
+const {PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
 
 test("exactly the six existing unique illustrations",()=>{
   assert.equal(PAGES.length,6); assert.equal(new Set(PAGES.map(x=>x[0])).size,6);
@@ -77,4 +77,10 @@ test("rasterized flat print contains no inter-panel seams and preserves every pi
  assert.deepEqual(frame.data,tex.data);
  rasterLeaf(projectSheet(w,h,32,.4,1),w,h,tex,frame);
  for(let y=0;y<h;y++){const p=[];for(let x=0;x<w;x++)if(frame.data[(y*w+x)*4+3])p.push(x);if(p.length>1)assert.equal(p.at(-1)-p[0]+1,p.length);}
+});
+
+test("a throttled browser never leaps across a page-turn phase",()=>{
+ let elapsed=0;for(let i=0;i<6;i++)elapsed=advanceElapsed(elapsed,450);
+ assert.equal(elapsed,570);assert.equal(advanceElapsed(elapsed,450),650);
+ assert.equal(advanceElapsed(220,-40),220);
 });
