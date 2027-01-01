@@ -1,5 +1,7 @@
 name: SOUL book browsers
 on:
+  push:
+    branches: [fix/book-direct-gesture]
   pull_request:
     paths:
       - source/build.py
@@ -28,6 +30,16 @@ jobs:
         run: |
           export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
           node tests/book-browser.cjs
+      - name: Matched-run baseline versus full-page gesture candidate
+        timeout-minutes: 3
+        run: |
+          git fetch --depth=1 origin 5d30c7faae74b9a581c0211147d12990fcef6888
+          mkdir -p "$RUNNER_TEMP/soul-baseline"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/soul-baseline"
+          (cd "$RUNNER_TEMP/soul-baseline" && python3 scripts/build.py)
+          export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
+          export SOUL_BASELINE_DIST="$RUNNER_TEMP/soul-baseline/dist"
+          node tests/book-cadence-compare.cjs
       - name: Preserve actual browser frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

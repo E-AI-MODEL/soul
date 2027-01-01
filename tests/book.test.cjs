@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
+const {PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,dragPhase,projectedFreeEdge,PAGES}=require("../source/public/assets/book.js");
 
 test("exactly the six existing unique illustrations",()=>{
   assert.equal(PAGES.length,6); assert.equal(new Set(PAGES.map(x=>x[0])).size,6);
@@ -84,3 +84,25 @@ test("a throttled browser never leaps across a page-turn phase",()=>{
  assert.equal(elapsed,570);assert.equal(advanceElapsed(elapsed,450),650);
  assert.equal(advanceElapsed(220,-40),220);
 });
+
+test("double-sided spread places paper from right page onto left and back again",()=>{
+ const w=120,h=80,make=(r,g,b)=>{let data=new Uint8ClampedArray(w*h*4);for(let i=0;i<data.length;i+=4){data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;}return {width:w,height:h,data};};
+ const front=make(200,20,20),back=make(20,20,200),frame={width:w*2,height:h,data:new Uint8ClampedArray(w*h*8)};
+ const pixel=(x,y)=>Array.from(frame.data.slice((y*w*2+x)*4,(y*w*2+x)*4+4));
+ rasterLeaf(projectSheet(w,h,40,0,1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(180,40),[200,20,20,255]);assert.equal(pixel(60,40)[3],0);
+ rasterLeaf(projectSheet(w,h,40,1,1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(60,40),[20,20,200,255]);assert.equal(pixel(180,40)[3],0);
+ rasterLeaf(projectSheet(w,h,40,0,-1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(60,40),[200,20,20,255]);
+ rasterLeaf(projectSheet(w,h,40,1,-1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(180,40),[20,20,200,255]);
+});
+
+ test("drag tracks the projected free edge to subpixel precision, returning to a flat resting page",()=>{
+ for(const spread of [false,true])for(const direction of [1,-1]){let previous=0;
+ for(const ratio of [...[0,.03,.10,.22,.35,.60,.85,1],...(spread?[1.2,1.5,1.8,1.95]:[])]){const phase=dragPhase(500,350,48,ratio,direction,spread);assert.ok(phase>=previous);assert.ok(Math.abs(projectedFreeEdge(500,350,48,phase,direction,spread)-ratio*500)<.15);previous=phase;}
+ assert.equal(dragPhase(500,350,48,0,direction,spread),0);
+ }
+ });
+
+ test("one moving compositor surface covers the complete curved leaf across both pages",()=>{
+ const paper=500,h=350,w=1000,surface=paper*1.08+4;
+ for(const direction of [1,-1])for(let i=0;i<=100;i++){const panels=projectSheet(paper,h,48,i/100,direction,true,true),xs=panels.flatMap(p=>p.points.map(q=>q[0]));const min=Math.min(...xs),max=Math.max(...xs),offset=Math.max(0,Math.min(w-surface,min-2));assert.ok(min>=offset-1e-8);assert.ok(max<=offset+surface+1e-8);}
+ });
