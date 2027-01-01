@@ -61,8 +61,12 @@ for(const [n,engine,settings] of [
  const end=await finished(after.p);
  assert(end.reason==='narrative-complete'||end.reason==='deadline');
  assert(end.elapsedMs>=1500&&end.elapsedMs<=2500,'bounded deliberate entrance');
- assert.equal(end.mode,'reader');assert.equal(end.worldReady,false);
- await shot(after.p,n+'-after-home');
+ assert.equal(end.mode,'illustration');assert.equal(end.worldReady,false);
+ await shot(after.p,n+'-after-world');
+ assert(await after.p.locator('#soul-world-surface').isVisible());
+ assert.equal(await after.p.locator('.soul-scene-destinations a').count(),3);
+ assert.equal(await after.p.locator('.soul-header,.soul-footer,.soul-land-entry').count(),0,'no editorial homepage underneath');
+ const surface=await after.p.locator('#soul-world-surface').boundingBox();assert(surface.width>=settings.viewport.width-1&&surface.height>=settings.viewport.height-1,'full viewport scene');
  // Repeat visit stays fast even with the cached illustration.
  await after.p.goto(root+'/404.html');await after.p.goto(root+'/',{waitUntil:'domcontentloaded'});
  assert(await after.p.locator('#soul-opening').isHidden());

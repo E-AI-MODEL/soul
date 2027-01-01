@@ -23,7 +23,7 @@
     complete=true;
     window.removeEventListener('soul:world-ready',worldEvent);
     const target=validRoot(world)?world:null;
-    const detail={version:VERSION,reason,elapsedMs:Math.round(elapsed),worldReady:!!target,mode:target?'world':'reader'};
+    const detail={version:VERSION,reason,elapsedMs:Math.round(elapsed),worldReady:!!target,mode:target?'world':'illustration'};
     opening.dataset.result=reason;
     if(target)target.dispatchEvent(new CustomEvent('soul:world-enter',{detail}));
     window.dispatchEvent(new CustomEvent('soul:entrance-complete',{detail}));
