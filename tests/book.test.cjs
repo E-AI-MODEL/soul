@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {PageQueue,curveSheet,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
+const {PageQueue,curveSheet,projectSheet,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
 
 test("exactly the six existing unique illustrations",()=>{
   assert.equal(PAGES.length,6); assert.equal(new Set(PAGES.map(x=>x[0])).size,6);
@@ -59,4 +59,13 @@ test("strips share physical edges throughout the turn; backward mirrors forward"
 test("horizontal swipe only; vertical scroll and tap do not change page",()=>{
   assert.equal(swipeDirection(-70,4),1);assert.equal(swipeDirection(90,10),-1);
   assert.equal(swipeDirection(10,4),0);assert.equal(swipeDirection(70,80),0);assert.equal(swipeDirection(50,41),0);
+});
+
+test("projected leaf has true perspective and contiguous projected shared edges",()=>{
+ const w=780,h=520,n=40;
+ const a=projectSheet(w,h,n,0,1).sort((a,b)=>a.sourceIndex-b.sourceIndex);
+ assert.ok(a.every(s=>s.front));assert.deepEqual(a[0].points[0],[0,0]);
+ const b=projectSheet(w,h,n,.35,1).sort((a,b)=>a.sourceIndex-b.sourceIndex);
+ assert.ok(b.some(s=>s.points[0][1]<-10));assert.ok(b.some(s=>s.points[3][1]>h+10));
+ for(let i=0;i<n-1;i++){assert.ok(Math.hypot(...b[i].points[1].map((x,j)=>x-b[i+1].points[0][j]))<1e-8);}
 });
