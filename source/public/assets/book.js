@@ -22,8 +22,8 @@
 
   // Chain the midpoints of equal-width strips along a flexible, cylindrical leaf.
   // Cumulative x/z keeps neighbours attached; direction mirrors the same paper geometry.
-  function curveSheet(width, count, progress, direction=1) {
-    const t=Math.pow(ease(clamp(progress,0,1)),1.28), bend=.95*Math.sin(Math.PI*t), step=width/count;
+  function curveSheet(width, count, progress, direction=1,physical=false) {
+    const t=physical?clamp(progress,0,1):Math.pow(ease(clamp(progress,0,1)),1.28), bend=.95*Math.sin(Math.PI*t), step=width/count;
     const pieces=[]; let x=direction===1?0:width,z=0;
     for(let i=0;i<count;i++) {
       const along=(i+.5)/count;
@@ -35,10 +35,10 @@
     return pieces;
   }
 
-  function projectSheet(width,height,count,progress,direction=1) {
-    const distance=2.6*width,cx=width/2,cy=height/2;
-    const project=(x,y,z)=>{const k=distance/(distance-z);return [cx+(x-cx)*k,cy+(y-cy)*k];};
-    return curveSheet(width,count,progress,direction).map(s=>{
+  function projectSheet(width,height,count,progress,direction=1,spread=false,physical=false) {
+    const distance=2.6*width,cx=spread?(direction===1?0:width):width/2,cy=height/2;
+    const project=(x,y,z)=>{const k=distance/(distance-z);return [cx+(x-cx)*k+(spread&&direction===1?width:0),cy+(y-cy)*k];};
+    return curveSheet(width,count,progress,direction,physical).map(s=>{
       const dx=s.step*.5*Math.cos(s.angle),dz=-s.step*.5*Math.sin(s.angle);
       const points=[project(s.x-dx,0,s.z-dz),project(s.x+dx,0,s.z+dz),project(s.x+dx,height,s.z+dz),project(s.x-dx,height,s.z-dz)];
       return {...s,points,front:points[1][0]>points[0][0]};
@@ -48,7 +48,7 @@
   // Single-pass rasterization replaces anti-aliased polygon edges: no strip
   // gaps, no double translucent shading at a shared edge. Use logical pixel
   // density only while turning; the resting print remains its original art.
-  function rasterLeaf(panels,width,height,texture,frame) {
+  function rasterLeaf(panels,width,height,texture,frame,backTexture=null,paperWidth=width) {
     const {width:tw,height:th,data:tex}=texture,{width:fw,height:fh,data:out}=frame;
     out.fill(0);
     const xScale=fw/width,yScale=fh/height,columns=new Array(fw);
@@ -61,7 +61,7 @@
         const t=clamp(((x+.5)/xScale-a[0])/span,0,1);
         const top=(a[1]+(b[1]-a[1])*t)*yScale,bot=(d[1]+(c[1]-d[1])*t)*yScale;
         if(bot<=top)continue;
-        const srcX=clamp((panel.sourceIndex+t)*panel.step/width*tw-.5,0,tw-1),sx=Math.floor(srcX),mix=srcX-sx;
+        const frontX=(panel.sourceIndex+t)*panel.step/paperWidth*tw-.5,srcX=clamp(!panel.front&&backTexture?tw-1-frontX:frontX,0,tw-1),sx=Math.floor(srcX),mix=srcX-sx;
         columns[x]={top,bot,sx,mix,front:panel.front,shade:panel.shade};
       }
     }
@@ -72,9 +72,10 @@
       let sourceY=(ys+.5-top)*step-.5;
       for(let y=ys;y<=ye;y++,sourceY+=step) {
         const k=(y*fw+x)*4;let r,g,b;
-        if(front) {
+        if(front||backTexture) {
+          const pixels=front?tex:backTexture.data;
           const sy=clamp(Math.round(sourceY),0,th-1),j=(sy*tw+sx)*4,l=sx+1<tw?j+4:j;
-          r=tex[j]+(tex[l]-tex[j])*mix;g=tex[j+1]+(tex[l+1]-tex[j+1])*mix;b=tex[j+2]+(tex[l+2]-tex[j+2])*mix;
+          r=pixels[j]+(pixels[l]-pixels[j])*mix;g=pixels[j+1]+(pixels[l+1]-pixels[j+1])*mix;b=pixels[j+2]+(pixels[l+2]-pixels[j+2])*mix;
         } else {
           const t=clamp((y+.5-top)/(bot-top),0,1);r=250-18*t;g=236-20*t;b=210-28*t;
         }
@@ -132,62 +133,72 @@
   function request(delta) { queue.add(delta); controls(); pump(); }
   function applyImage(i) { image.src=srcFor(i); image.alt=PAGES[i][3]; }
 
-  function animateLeaf(oldImage,newIndex,direction) {
-    if(reduced.matches || document.hidden || slowDevice) { applyImage(newIndex); return Promise.resolve(); }
-    const rect=stage.getBoundingClientRect(),slot=image.getBoundingClientRect(),w=rect.width,h=rect.height;
-    if(w<30||h<30) { applyImage(newIndex); return Promise.resolve(); }
-    // Fit the printed image within the exact DOM image slot, including any margins.
-    const fit=contain(slot.width,slot.height,oldImage.naturalWidth,oldImage.naturalHeight);
-    const fitX=slot.left-rect.left+fit.x,fitY=slot.top-rect.top+fit.y;
-    const n=clamp(Math.round(w/14),32,64),dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(225000/(w*h)));
-    const ctx=leaf.getContext("2d");
-    if(!ctx){applyImage(newIndex);return Promise.resolve();}
-    leaf.width=Math.round(w*dpr); leaf.height=Math.round(h*dpr);
-    const texture=document.createElement("canvas");texture.width=leaf.width;texture.height=leaf.height;
-    const tex=texture.getContext("2d",{willReadFrequently:true});tex.setTransform(texture.width/w,0,0,texture.height/h,0,0);
-    tex.fillStyle="#f5e7cc";tex.fillRect(0,0,w,h);tex.drawImage(oldImage,fitX,fitY,fit.width,fit.height);
-    const pixels=tex.getImageData(0,0,texture.width,texture.height),frameData=ctx.createImageData(leaf.width,leaf.height);
+  const spread=$("readingSpread"),cover=spread.querySelector(".book-cover"),copyPage=spread.querySelector(".reading-copy");
+  function setWords(i){title.textContent=PAGES[i][1];copy.textContent=PAGES[i][2];}
+  function texturePage(w,h,dpr,i,img,type){
+    const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));
+    const c=canvas.getContext("2d",{willReadFrequently:true});c.scale(canvas.width/w,canvas.height/h);
+    const art=stage.getBoundingClientRect(),box=image.getBoundingClientRect(),cp=copyPage.getBoundingClientRect(),computed=getComputedStyle(copyPage);
+    c.fillStyle="#f5e7cc";c.fillRect(0,0,w,h);
+    if(type!=="words"){
+      const slotW=box.width,slotH=box.height,fit=contain(slotW,slotH,img.naturalWidth,img.naturalHeight);
+      c.drawImage(img,box.left-art.left+fit.x,box.top-art.top+fit.y,fit.width,fit.height);
+    }
+    if(type!=="art"){
+      const y0=type==="full"?art.height:0,ph=type==="full"?h-y0:h;
+      const grad=c.createRadialGradient(w*.68,y0+ph*.30,0,w*.68,y0+ph*.30,Math.hypot(w,ph));grad.addColorStop(0,"#fff5dc");grad.addColorStop(1,"#edd8b3");c.fillStyle=grad;c.fillRect(0,y0,w,ph);
+      const left=parseFloat(computed.paddingLeft),right=parseFloat(computed.paddingRight),available=w-left-right;
+      const wrap=(value,style)=>{c.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;const lines=[];let line="";for(const word of value.split(/\s+/)){const trial=line?line+" "+word:word;if(line&&c.measureText(trial).width>available){lines.push(line);line=word;}else line=trial;}if(line)lines.push(line);return lines;};
+      const kicker=getComputedStyle(copyPage.querySelector(".reading-kicker")),heading=getComputedStyle(title),body=getComputedStyle(copy);
+      const hLines=wrap(PAGES[i][1],heading),bLines=wrap(PAGES[i][2],body),kH=parseFloat(kicker.lineHeight)||14,hH=parseFloat(heading.lineHeight),bH=parseFloat(body.lineHeight),mt=parseFloat(heading.marginTop),mb=parseFloat(heading.marginBottom);
+      const total=kH+mt+hLines.length*hH+mb+bLines.length*bH;let y=y0+Math.max(parseFloat(computed.paddingTop),(ph-total)/2);c.textBaseline="top";
+      c.fillStyle=kicker.color;c.font=`${kicker.fontWeight} ${kicker.fontSize} ${kicker.fontFamily}`;c.fillText("EEN KIJKVERHAAL",left,y);y+=kH+mt;
+      c.fillStyle=heading.color;c.font=`${heading.fontWeight} ${heading.fontSize} ${heading.fontFamily}`;for(const line of hLines){c.fillText(line,left,y);y+=hH;}y+=mb;
+      c.fillStyle=body.color;c.font=`${body.fontWeight} ${body.fontSize} ${body.fontFamily}`;for(const line of bLines){c.fillText(line,left,y);y+=bH;}
+    }
+    return c.getImageData(0,0,canvas.width,canvas.height);
+  }
+  function beginLeaf(oldImage,newImage,newIndex,direction){
+    const from=queue.index,mobile=matchMedia("(max-width:850px)").matches,w=spread.clientWidth,h=spread.clientHeight,paper=mobile?w:w/2;
+    if(w<30||h<30)return null;
+    const dpr=Math.min(window.devicePixelRatio||1,1.3,Math.sqrt(230000/(w*h))),n=clamp(Math.round(paper/10),32,64),ctx=leaf.getContext("2d");if(!ctx)return null;
+    leaf.width=Math.round(w*dpr);leaf.height=Math.round(h*dpr);
+    const front=texturePage(paper,h,dpr,from,oldImage,mobile?"full":direction>0?"words":"art"),back=texturePage(paper,h,dpr,newIndex,newImage,mobile?"full":direction>0?"art":"words"),frame=ctx.createImageData(leaf.width,leaf.height);
     leaf.classList.add("is-turning");leaf.dataset.segmentCount=String(n);
-    shadow.classList.toggle("back",direction<0);
-    return new Promise(resolve=>{
-      let done=false, frame=0,timer=0,previous=null,elapsed=0,slowFrames=0;
-      function finish() {
-        if(done) return;done=true;
-        cancelAnimationFrame(frame);clearTimeout(timer);
-        leaf.classList.remove("is-turning");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;shadow.style.opacity="0";
-        finishTurn=null;resolve();
-      }
-      function paint(t) {
-        rasterLeaf(projectSheet(w,h,n,t,direction),w,h,pixels,frameData);
-        ctx.putImageData(frameData,0,0);
-        leaf.dataset.progress=t.toFixed(4);
-        shadow.style.opacity=String(.72*Math.sin(Math.PI*t));
-      }
-      function tick(now) {
-        const delta=previous===null?0:now-previous;previous=now;
-        // A throttled frame must not jump over the folded sheet. Bound each
-        // visible phase step and skip later animation if this device is slow.
-        if(delta>120&&++slowFrames>=2)slowDevice=true;
-        elapsed=advanceElapsed(elapsed,delta);
-        const t=elapsed/650;paint(t);
-        if(t===1)finish();else frame=requestAnimationFrame(tick);
-      }
-      finishTurn=finish;paint(0);
-      // The next image is already decoded and sits beneath the physical leaf.
-      applyImage(newIndex);
-      frame=requestAnimationFrame(tick);
-      timer=setTimeout(finish,1800);
+    if(mobile){applyImage(newIndex);setWords(newIndex);}else if(direction>0)setWords(newIndex);else applyImage(newIndex);
+    let progress=0;
+    function paint(t){progress=clamp(t,0,1);rasterLeaf(projectSheet(paper,h,n,progress,direction,!mobile,true),w,h,front,frame,back,paper);ctx.putImageData(frame,0,0);leaf.dataset.progress=progress.toFixed(4);spread.style.setProperty("--turn-shadow",String(Math.sin(Math.PI*progress)*.64));}
+    function end(commit){const index=commit?newIndex:from;applyImage(index);setWords(index);leaf.classList.remove("is-turning");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;delete leaf.dataset.dragRatio;spread.style.setProperty("--turn-shadow","0");finishTurn=null;}
+    paint(0);
+    function drag(ratio){
+      // Invert the projected free edge rather than force an unrelated timer.
+      // Use physical page coordinates; on a phone the remaining turn continues after release.
+      const target=paper*ratio;let lo=0,hi=1;
+      for(let j=0;j<12;j++){const mid=(lo+hi)/2,panels=projectSheet(paper,h,n,mid,direction,!mobile,true),outer=panels.find(x=>x.sourceIndex===(direction>0?n-1:0));const edge=direction>0?outer.points[1][0]:outer.points[0][0];const initial=direction>0?(mobile?paper:w):0;const dx=direction*(initial-edge);if(dx<target)lo=mid;else hi=mid;}
+      paint((lo+hi)/2);leaf.dataset.dragRatio=ratio.toFixed(4);
+    }
+    return {paint,drag,end,get progress(){return progress;},direction,newIndex};
+  }
+  function settleLeaf(turn,commit){
+    return new Promise(resolve=>{let done=false,frame=0,timer=0,previous=null,elapsed=0,slowFrames=0;const start=turn.progress,end=commit?1:0,duration=clamp(500*Math.abs(end-start),110,500);
+      function finish(){if(done)return;done=true;cancelAnimationFrame(frame);clearTimeout(timer);turn.end(commit);resolve();}
+      function tick(now){const delta=previous===null?0:now-previous;previous=now;if(delta>120&&++slowFrames>=2)slowDevice=true;elapsed=advanceElapsed(elapsed,delta,duration);const t=elapsed/duration;turn.paint(start+(end-start)*ease(t));if(t===1)finish();else frame=requestAnimationFrame(tick);}
+      finishTurn=finish;frame=requestAnimationFrame(tick);timer=setTimeout(finish,1600);
     });
+  }
+  async function animateLeaf(oldImage,newImage,newIndex,direction){
+    if(reduced.matches||document.hidden||slowDevice){applyImage(newIndex);return;}
+    const turn=beginLeaf(oldImage,newImage,newIndex,direction);if(!turn){applyImage(newIndex);return;}await settleLeaf(turn,true);
   }
   async function pump() {
     if(active || queue.index===queue.desired) return;
     active=true;
     const from=queue.index, target=queue.next();
     try {
-      const [oldImage]=await Promise.all([fetchImage(from),fetchImage(target)]);
+      const [oldImage,newImage]=await Promise.all([fetchImage(from),fetchImage(target)]);
       // Intent changed while loading. Do not execute an obsolete turn.
       if(queue.index!==queue.desired && queue.next()===target) {
-        await animateLeaf(oldImage,target,Math.sign(target-from));
+        await animateLeaf(oldImage,newImage,target,Math.sign(target-from));
         queue.commit(target); showCopy(target); prefetchAround(target);
       }
     } catch(e) {
@@ -196,25 +207,46 @@
     } finally { active=false;controls();if(queue.desired!==queue.index)pump(); }
   }
   prev.addEventListener("click",()=>request(-1));next.addEventListener("click",()=>request(1));
-  stage.addEventListener("pointerdown",e=>{
-    if(!e.isPrimary||e.button!==0) return;
-    pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
-    try {stage.setPointerCapture(e.pointerId);} catch {}
+  const dragWidth=()=>Math.max(1,spread.clientWidth/(matchMedia("(max-width:850px)").matches?1:2));
+  spread.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||e.button!==0||active)return;
+    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastT:performance.now(),velocity:0,token:{},latest:0,direction:0,released:false};
+    try{spread.setPointerCapture(e.pointerId);}catch{}
   });
-  stage.addEventListener("pointerup",e=>{
-    if(!pointer||pointer.id!==e.pointerId)return;
-    const delta=swipeDirection(e.clientX-pointer.x,e.clientY-pointer.y);pointer=null;
-    if(delta)request(delta);
+  spread.addEventListener("pointermove",e=>{
+    const p=pointer;if(!p||p.id!==e.pointerId||p.released)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y,now=performance.now();
+    p.velocity=(e.clientX-p.lastX)/Math.max(1,now-p.lastT);p.lastX=e.clientX;p.lastT=now;
+    if(!p.direction){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.3){pointer=null;return;}
+      if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.3)return;
+      p.direction=dx<0?1:-1;const target=queue.index+p.direction;if(target<0||target>=PAGES.length){pointer=null;return;}
+      if(reduced.matches||slowDevice){p.latest=clamp(-p.direction*dx/dragWidth(),0,1);return;}
+      active=true;p.loading=Promise.all([fetchImage(queue.index),fetchImage(target)]).then(([oldImg,newImg])=>{
+        if(p.released&&p.cancel){active=false;controls();pump();return;}
+        p.turn=beginLeaf(oldImg,newImg,target,p.direction);if(p.turn)p.turn.drag(p.latest);if(p.released)completeDrag(p);
+      }).catch(()=>{active=false;pointer=null;controls();pump();});
+    }
+    p.latest=clamp(-p.direction*dx/dragWidth(),0,1);if(p.turn)p.turn.drag(p.latest);
   });
-  stage.addEventListener("pointercancel",()=>{pointer=null;});
-  stage.addEventListener("lostpointercapture",()=>{pointer=null;});
+  async function completeDrag(p){
+    if(p.completed)return;p.completed=true;
+    const commit=!p.cancel&&(p.latest>=.36||(p.latest>=.10&&-p.direction*p.velocity>.45&&performance.now()-p.lastT<120));
+    if(p.turn){await settleLeaf(p.turn,commit);if(commit){const previous=queue.index,requested=queue.desired;queue.commit(p.turn.newIndex);if(requested===previous)queue.desired=queue.index;showCopy(queue.index);prefetchAround(queue.index);}}
+    else if(commit){queue.add(p.direction);}
+    active=false;controls();pump();
+  }
+  function release(e,cancel=false){const p=pointer;if(!p||p.id!==e.pointerId)return;pointer=null;p.released=true;p.cancel=cancel;if(p.direction&&(p.turn||!p.loading))completeDrag(p);}
+  spread.addEventListener("pointerup",e=>release(e));
+  spread.addEventListener("pointercancel",e=>release(e,true));
+  spread.addEventListener("lostpointercapture",e=>release(e,true));
   document.addEventListener("keydown",e=>{
     if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented) return;
     if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
     if(e.target.closest?.("input,textarea,select,[contenteditable=true],.nav,.menu"))return;
     e.preventDefault();request(e.key==="ArrowLeft"?-1:1);
   });
-  function settle() { if(finishTurn)finishTurn(); }
+  function settle() { if(pointer)release({id:pointer.id},true); if(finishTurn)finishTurn(); }
   window.addEventListener("resize",settle,{passive:true});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)settle();});
   if(reduced.addEventListener)reduced.addEventListener("change",()=>{if(reduced.matches)settle();});
