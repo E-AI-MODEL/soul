@@ -1,5 +1,7 @@
 import unittest
-from scripts.deploy import verify_preview, release_message, multipart, chunks
+from unittest.mock import patch, mock_open
+import io
+from scripts.deploy import verify_preview, release_message, multipart, chunks, request
 class DeployTests(unittest.TestCase):
     def setUp(self):
         self.commit='a'*40
@@ -26,3 +28,12 @@ class DeployTests(unittest.TestCase):
     def test_chunks(self): self.assertEqual(list(chunks([1,2,3],2)), [[1,2],[3]])
     def test_bad_digest(self):
         with self.assertRaises(ValueError): release_message('not-a-digest')
+
+class ResponseTests(unittest.TestCase):
+    def test_upsert_ack_has_no_result(self):
+        with patch("scripts.deploy.urllib.request.urlopen", return_value=io.BytesIO(b'{"success":true,"errors":[]}')):
+            self.assertIsNone(request('/pages/assets/upsert-hashes','fake',method='POST',obj={'hashes':[]}))
+    def test_other_missing_result_fails_closed(self):
+        with patch("scripts.deploy.urllib.request.urlopen", return_value=io.BytesIO(b'{"success":true,"errors":[]}')):
+            with self.assertRaises(RuntimeError):
+                request('/pages/assets/check-missing','fake',method='POST',obj={'hashes':[]})
