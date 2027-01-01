@@ -13,7 +13,8 @@
   let world=null, complete=false;
   // A real renderer can advertise a fully rendered, connected root. It receives
   // a scoped enter event only when this narrative has actually completed.
-  const validRoot=root=>root instanceof HTMLElement&&root.isConnected&&!root.hidden&&root.getClientRects().length>0&&root.dataset.soulWorldReady==='true';
+  const surface=document.getElementById('soul-world-surface');
+  const validRoot=root=>root instanceof HTMLElement&&root.isConnected&&surface?.contains(root)&&!root.hidden&&root.getClientRects().length>0&&root.dataset.soulWorldReady==='true';
   const worldEvent=e=>{if(!complete&&e.detail?.ready===true&&validRoot(e.detail.root))world=e.detail.root;};
   window.addEventListener('soul:world-ready',worldEvent);
   const known=document.querySelector('[data-soul-world-ready="true"]');
@@ -98,23 +99,34 @@
     const nx=-dy/len,ny=dx/len;
     // Broad soft edge; a pointed origin and widening pool make the light
     // read as a beam in depth, not a moving circular CSS spotlight.
-    mx.save();
-    const g=mx.createLinearGradient(ox,oy,x,y);
-    g.addColorStop(0,'rgba(0,0,0,0)');
-    g.addColorStop(.27,'rgba(0,0,0,'+(strength*.15)+')');
-    g.addColorStop(.82,'rgba(0,0,0,'+(strength*.34)+')');
-    g.addColorStop(1,'rgba(0,0,0,0)');
-    mx.fillStyle=g;mx.shadowColor='rgba(0,0,0,.4)';mx.shadowBlur=22;
-    mx.beginPath();mx.moveTo(ox+nx*2,oy+ny*2);
-    mx.lineTo(x+nx*r*.78,y+ny*r*.78);mx.lineTo(x-nx*r*.78,y-ny*r*.78);
-    mx.lineTo(ox-nx*2,oy-ny*2);mx.closePath();mx.fill();mx.restore();
-    // Atmospheric scattering: warm, transparent cone with soft far edge.
+    const wedge=(c,width)=>{
+      c.beginPath();c.moveTo(ox+nx*1.5,oy+ny*1.5);
+      c.lineTo(x+nx*width,y+ny*width);c.lineTo(x-nx*width,y-ny*width);
+      c.lineTo(ox-nx*1.5,oy-ny*1.5);c.closePath();c.fill();
+    };
+    // Nested translucent feather bands approximate the lamp's penumbra; no
+    // polygon boundary is individually bright. The pool remains genuinely soft.
+    mx.save();mx.shadowColor='rgba(0,0,0,.2)';mx.shadowBlur=9;
+    for(let i=0;i<8;i++){
+      const g=mx.createLinearGradient(ox,oy,x,y);
+      const alpha=strength*(.036+i*.012);
+      g.addColorStop(0,'rgba(0,0,0,0)');
+      g.addColorStop(.24,'rgba(0,0,0,'+(alpha*.38)+')');
+      g.addColorStop(.80,'rgba(0,0,0,'+alpha+')');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      mx.fillStyle=g;wedge(mx,r*(.96-i*.095));
+    }
+    mx.restore();
+    // Atmospheric scattering is equally feathered and remains below the
+    // bloom of the original golden butterfly. No hard flash at the turn.
     ctx.save();ctx.globalCompositeOperation='screen';
-    const glow=ctx.createLinearGradient(ox,oy,x,y);
-    glow.addColorStop(0,'rgba(255,215,145,.015)');glow.addColorStop(.34,'rgba(255,218,156,.061)');
-    glow.addColorStop(.72,'rgba(255,229,182,.078)');glow.addColorStop(1,'rgba(255,229,182,0)');
-    ctx.fillStyle=glow;ctx.shadowColor='rgba(255,219,150,.09)';ctx.shadowBlur=25;
-    ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x+nx*r*.70,y+ny*r*.70);ctx.lineTo(x-nx*r*.70,y-ny*r*.70);ctx.closePath();ctx.fill();ctx.restore();
+    for(let i=0;i<6;i++){
+      const glow=ctx.createLinearGradient(ox,oy,x,y),a=.012+i*.004;
+      glow.addColorStop(0,'rgba(255,215,145,0)');glow.addColorStop(.34,'rgba(255,218,156,'+(a*.6)+')');
+      glow.addColorStop(.72,'rgba(255,229,182,'+a+')');glow.addColorStop(1,'rgba(255,229,182,0)');
+      ctx.fillStyle=glow;wedge(ctx,r*(.82-i*.10));
+    }
+    ctx.restore();
     return {dx,dy,len,nx,ny};
   }
   function draw(nu) {

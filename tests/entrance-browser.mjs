@@ -104,7 +104,7 @@ for(const [n,engine,settings] of [
  await contract.ctx.addInitScript(()=>{
   window.addEventListener('soul:entrance-start',()=>{
    const element=document.createElement('div');element.dataset.soulWorldReady='true';element.style.cssText='position:absolute;width:1px;height:1px;left:-2px;top:0';
-   document.body.append(element);element.addEventListener('soul:world-enter',e=>window.__worldEnter=e.detail);
+   document.getElementById('soul-world-surface').append(element);element.addEventListener('soul:world-enter',e=>window.__worldEnter=e.detail);
    window.dispatchEvent(new CustomEvent('soul:world-ready',{detail:{ready:true,root:element}}));
   });
  });
