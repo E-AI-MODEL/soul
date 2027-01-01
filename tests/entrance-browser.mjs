@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
 import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+// The production build must never pair a new scene with an old cached script
+// or stylesheet. Verify the actual generated home entrypoint bytes.
+const builtHome=await fs.readFile('dist/index.html','utf8');
+for(const [name,extension] of [['reader-shell','css'],['reader-opening','js'],['site','css'],['site','js']]){
+ const re=new RegExp('/assets/'+name+'[.]([a-f0-9]{64})[.]'+extension);
+ const found=builtHome.match(re);assert(found,'versioned '+name+'.'+extension);
+ const asset=await fs.readFile('dist'+found[0]);
+ assert.equal(createHash('sha256').update(asset).digest('hex'),found[1],'exact content hash '+name);
+ console.log('ENTRANCE_VERSIONED '+found[0]);
+}
+
 const root='http://127.0.0.1:8125',old='http://127.0.0.1:8126';
 await fs.mkdir('entrance-frames',{recursive:true});
 const monitor=()=>{
