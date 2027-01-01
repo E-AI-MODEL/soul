@@ -2,12 +2,36 @@ from pathlib import Path
 from html import escape
 dist=Path(__file__).resolve().parents[1]/'dist'
 def out(path,body,title,active=None):
- nav=[('/wereld/','De wereld'),('/dieren/','De vier vrienden'),('/verhalen/','Prentenboek')]
+ nav=[('/wereld/','Wereld'),('/dieren/','Vrienden'),('/verhalen/','Prentenboek')]
  links=''.join(f'<a href="{href}"'+(' aria-current="page"' if href==active else '')+f'>{label}</a>' for href,label in nav)
+ body=body.replace('<main','<main id="reader-main" tabindex="-1"',1)
+ opening='''<div class="soul-opening" id="soul-opening" hidden inert><picture class="soul-opening-art" aria-hidden="true"><img data-src="/assets/reader/four-friends-landscape-320.webp" data-mobile="/assets/reader/four-friends-portrait-270.webp" alt=""></picture><span class="soul-opening-glow" aria-hidden="true"></span><span class="soul-opening-name" aria-hidden="true">SOUL</span><button type="button" class="soul-opening-skip">Meteen beginnen</button></div><script defer src="/assets/reader-opening.js"></script>''' if path=='index.html' else ''
  extras='<link rel="stylesheet" href="/assets/book.css"><script defer src="/assets/book.js"></script>' if active=='/verhalen/' else ''
- html=f'''<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132624"><title>{escape(title)} · SOUL</title><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/site.js"></script>{extras}<meta name="description" content="Ontdek de avontuurlijke wereld van Stoffel, Otis, Uliya en Lio."></head><body><div class="shell"><header class="header"><a href="/" class="brand">SOUL<small>Vier vrienden · één wereld</small></a><button class="menu" id="menu" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menu">☰</button><nav class="nav" id="nav" aria-label="Hoofdnavigatie">{links}</nav></header>{body}<footer class="footer"><span>SOUL · Een wereld om te ontdekken</span><span>Stoffel · Otis · Uliya · Lio</span></footer></div></body></html>'''
+ html=f'''<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#132624"><title>{escape(title)} · SOUL</title><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/reader-shell.css"><script defer src="/assets/site.js"></script>{extras}<meta name="description" content="Ontdek de avontuurlijke wereld van Stoffel, Otis, Uliya en Lio."></head><body>{opening}<a class="soul-skip" href="#reader-main">Naar de inhoud</a><div class="shell"><header class="soul-header"><a href="/" class="soul-brand" aria-label="SOUL, startpagina"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 1.5c1.9 8.5 4.7 12.2 14.5 14.5-9.8 2.3-12.6 6-14.5 14.5C14.1 22 11.3 18.3 1.5 16 11.3 13.7 14.1 10 16 1.5Z" fill="currentColor"/><circle cx="16" cy="16" r="3" fill="#102a2a"/></svg>SOUL</a><nav class="soul-nav" aria-label="Hoofdnavigatie">{links}</nav></header>{body}<footer class="soul-footer"><a href="/">SOUL · Naar het begin</a><span>Stoffel · Otis · Uliya · Lio</span></footer></div></body></html>'''
  p=dist/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(html)
-out('index.html','''<main class="hero"><picture><img src="/assets/allfour.webp" alt="De vier vrienden in een magische grot" fetchpriority="high"></picture><div class="hero-content"><div class="eyebrow">Vier avontuurlijke prentenboeken</div><h1>SOUL</h1><h2>Vier vrienden.<br>Eén wereld.</h2><p>Ga met Stoffel, Otis, Uliya en Lio op ontdekking.</p><div class="actions"><a class="primary" href="/wereld/">Ga op avontuur <span>→</span></a><a class="secondary" href="/dieren/">Ontmoet de vrienden</a></div></div></main>''','Een wereld om te ontdekken')
+out('index.html','''<main class="soul-home">
+<section class="soul-start" aria-labelledby="soul-title">
+ <div class="soul-start-copy">
+ <p class="soul-byline">Een wereld om te ontdekken</p>
+ <h1 id="soul-title">Vier vrienden.<br>Eén wereld.</h1>
+ <p>Ga met Stoffel, Otis, Uliya en Lio op ontdekking.</p>
+ <div class="soul-actions"><a class="soul-cta" href="/wereld/">Ga op avontuur <span aria-hidden="true">→</span></a>
+ <a class="soul-text-link" href="/dieren/">Ontmoet de vrienden <span aria-hidden="true">›</span></a></div>
+ </div>
+ <picture class="soul-art">
+ <source media="(max-width:700px)" srcset="/assets/reader/four-friends-portrait-480.webp 480w, /assets/reader/four-friends-portrait-864.webp 864w" sizes="(max-width:460px) 92vw, 420px">
+ <img src="/assets/reader/four-friends-landscape-1536.webp" srcset="/assets/reader/four-friends-landscape-640.webp 640w, /assets/reader/four-friends-landscape-1536.webp 1536w" sizes="(max-width:700px) 92vw, 62vw" width="1536" height="864" alt="Stoffel de schildpad, Otis de otter, Uliya de uil en Lio de leeuw kijken samen naar een gouden vlinder aan het water." fetchpriority="high">
+ </picture>
+</section>
+<section class="soul-land-entry" aria-labelledby="soul-land-title">
+ <picture class="soul-art"><img src="/assets/reader/world-panorama-1536.webp" srcset="/assets/reader/world-panorama-768.webp 768w, /assets/reader/world-panorama-1536.webp 1536w" sizes="(max-width:700px) 90vw, 60vw" width="1536" height="1024" alt="Het landschap van SOUL: blauwe zee, groene bossen, bergen, een kronkelende rivier en de vulkaan." loading="lazy"></picture>
+ <div><h2 id="soul-land-title">Waar wil jij heen?</h2><p>Volg de rivier, dwaal door het bos of reis naar de bergen.</p><a class="soul-text-link" href="/wereld/">Bekijk de wereld <span aria-hidden="true">→</span></a></div>
+</section>
+<section class="soul-story-entry" aria-labelledby="soul-story-title">
+ <div><h2 id="soul-story-title">Schuif aan bij het vuur.</h2><p>Kijk, vertel en blader door de avonturen van de vier vrienden.</p><a class="soul-cta" href="/verhalen/">Open het prentenboek <span aria-hidden="true">→</span></a></div>
+ <picture class="soul-art"><img src="/assets/campfire.webp" alt="De vrienden zitten bij het kampvuur onder de sterren." loading="lazy"></picture>
+</section>
+</main>''','Een wereld om te ontdekken')
 places=[('tualu','Tualu','Ver in de zee ligt Tualu. De wereldkaart laat zien dat je per walvis in enkele dagen naar het vasteland kunt reizen.','map'),
 ('kamp-otterstroom','Kamp Otterstroom','Langs het water, tussen de bomen, liggen speelplekken en watervallen. Kijk naar de otter die in het water springt.','camp'),
 ('spar-van-uliya','Spar van Uliya','Tussen de bomen van het uitgestrekte bos ligt de Spar van Uliya. Hier kun je rustig kijken en luisteren.','owlscene'),
