@@ -19,6 +19,8 @@ for (const [name,engine,settings] of [
  assert(await page.locator('.soul-start img').evaluate(img=>img.naturalWidth>0));
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal overflow');
  await page.screenshot({path:'reader-screenshots/'+name+'.png',fullPage:true});
+ const thumb=(await page.screenshot({type:'jpeg',quality:32})).toString('base64');
+ for(let i=0;i<thumb.length;i+=8000)console.log('SOUL_FRAME '+name+' '+i+' '+thumb.slice(i,i+8000));
  // Each route has a working shared menu and start-page return.
  const routes=['/wereld/','/dieren/','/verhalen/'];
  for(const href of routes){
@@ -48,18 +50,27 @@ for (const [name,engine,settings] of [
  // Fresh first visit delayed hero, then immediate recovery on failure.
  const slow=await browser.newPage(settings);
  await slow.route('**/assets/reader/*',async route=>{
-   if(route.request().url().includes('1536')||route.request().url().includes('864')){
+   if(!route.request().url().includes('-320.webp')&&!route.request().url().includes('-270.webp')){
      await new Promise(resolve=>setTimeout(resolve,2400));await route.abort();
    }else await route.continue();
  });
  await slow.goto(root+'/',{waitUntil:'domcontentloaded'});
- // No mandatory pause; skip works even if a small hero variant decoded immediately.
+ // Deliberately delayed hero; verify actual art appears, then test skip.
+ await slow.locator('#soul-opening[data-art]').waitFor({state:'visible',timeout:2200});
+ await slow.screenshot({path:'reader-screenshots/'+name+'-opening.png'});
  if(await slow.locator('#soul-opening').isVisible()){
    await slow.locator('.soul-opening-skip').click();
    await slow.locator('#soul-opening').waitFor({state:'hidden',timeout:4000});
  }
  assert(await slow.locator('.soul-nav a').first().isVisible());
  await slow.close();
+ const failure=await browser.newPage(settings);
+ await failure.route('**/assets/reader/*',route=>route.abort());
+ await failure.goto(root+'/');
+ await failure.locator('#soul-opening').waitFor({state:'hidden',timeout:4500});
+ await failure.locator('.soul-nav a').first().click();
+ await failure.waitForURL(root+'/wereld/');
+ await failure.close();
  const fail=await browser.newPage({...settings,reducedMotion:'reduce'});
  await fail.route('**/assets/reader/**',route=>route.abort());
  await fail.goto(root+'/');

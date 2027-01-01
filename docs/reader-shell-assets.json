@@ -70,5 +70,29 @@
     "sha256": "a8be8e8baad45005c1820095ae22b3210af4f1a3fccc5aaa90218f0f934d25f1",
     "source_sha256": "b3cd6df0ced2367d031fabcc372b5c63e89d06560823b66d70412a59bb2f8a47",
     "source": "references/world-panorama.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/four-friends-landscape-320.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "44b039d22cee6f0e8a626ec4a75a6f98231307a3",
+    "size": 15402,
+    "width": 320,
+    "height": 180,
+    "sha256": "99e12924c3827e243063056c6ea9b58ec05a51a67c3827324c5a4bf0aca0601b",
+    "source_sha256": "f308434e4321d64d2518ea0617d98e6cc40839a0c3aa8b62a8fb41aa5b7d4579",
+    "source": "references/four-friends-landscape.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/four-friends-portrait-270.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "f3b35cfa8d786a2c6054c8529fae6e591b016770",
+    "size": 28502,
+    "width": 270,
+    "height": 480,
+    "sha256": "c9399404996a5e414bbd5bfa911210b30fbe186d8dcc40d2e3bd5435910eb9c3",
+    "source_sha256": "9b7137a57a3a83f87d65993453927f87519847ac60e952f696618329c9b6ad3a",
+    "source": "references/four-friends-portrait.jpg"
   }
 ]
