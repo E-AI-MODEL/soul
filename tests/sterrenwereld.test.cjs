@@ -12,8 +12,8 @@ const src = fs.readFileSync(
 const kop = src.split('/* ---------- WebGL ---------- */')[0];
 const mod = { exports: {} };
 new Function('module', 'exports', kop +
-  '\nmodule.exports={PLANETEN,maakMelkweg,randgen,ease,clamp};')(mod, mod.exports);
-const { PLANETEN, maakMelkweg, randgen, ease } = mod.exports;
+  '\nmodule.exports={PLANETEN,maakMelkweg,randgen,ease,clamp,STOFFEL,bouwStoffel};')(mod, mod.exports);
+const { PLANETEN, maakMelkweg, randgen, ease, STOFFEL } = mod.exports;
 
 /* acht planeten, juiste volgorde vanaf de zon */
 assert.deepStrictEqual(PLANETEN.map(p => p.naam),
@@ -41,5 +41,24 @@ assert(spreiding(ys) < spreiding(xs), 'melkwegschijf moet vlak zijn');
 assert.strictEqual(ease(0), 0); assert.strictEqual(ease(1), 1);
 assert(ease(0.5) > 0.4 && ease(0.5) < 0.6);
 const r = randgen(7); for (let i = 0; i < 1000; i++) { const v = r(); assert(v >= 0 && v < 1); }
+
+
+/* Stoffel volgens de bron: 4 poten, 3 tenen per voet, zon + 8 planeetcirkels */
+const tel = label => STOFFEL.filter(d => d.label === label).length;
+assert.strictEqual(tel('poot'), 4);
+assert.strictEqual(tel('voet'), 4);
+assert.strictEqual(tel('teen'), 12);
+assert.strictEqual(tel('zon'), 1);
+assert.strictEqual(STOFFEL.filter(d => d.label.startsWith('planeetcirkel')).length, 8);
+assert.strictEqual(tel('baanring'), 3);
+assert.strictEqual(tel('randplaat'), 24);
+assert.strictEqual(tel('iris'), 2);
+for (const d of STOFFEL) {
+  assert(/^#[0-9a-f]{6}$/.test(d.c), d.label);
+  for (const v of [...d.p, ...d.s]) assert(Number.isFinite(v), d.label);
+}
+/* verhoudingen uit de design sheet: lengte groter dan hoogte, schild breedst */
+const schild = STOFFEL.find(d => d.label === 'schild');
+assert(schild.s[2] > schild.s[0] && schild.s[0] > schild.s[1]);
 
 console.log('sterrenwereld: alle logica-tests geslaagd');

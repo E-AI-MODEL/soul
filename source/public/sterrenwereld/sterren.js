@@ -8,21 +8,21 @@
 
 /* ---------- gegevens (volgorde en feiten kloppen; schaal schematisch) ---------- */
 const PLANETEN = [
-  { naam:'Mercurius', kleur:[0.62,0.55,0.48], kleur2:[0.42,0.36,0.31], type:1, baan:14, grootte:1.3,  snelheid:0.90,
+  { naam:'Mercurius', kleur:[0.66,0.58,0.50], kleur2:[0.46,0.40,0.34], type:1, baan:14, grootte:1.3,  snelheid:0.90,
     feit:'Mercurius is de kleinste planeet en staat het dichtst bij de zon. Overdag is het er gloeiend heet, in de nacht ijskoud.' },
-  { naam:'Venus',     kleur:[0.95,0.76,0.45], kleur2:[0.85,0.58,0.30], type:2, baan:20, grootte:2.1,  snelheid:0.66,
+  { naam:'Venus',     kleur:[0.93,0.76,0.50], kleur2:[0.82,0.60,0.36], type:2, baan:20, grootte:2.1,  snelheid:0.66,
     feit:'Venus schittert als een heldere ster aan de avondhemel. Onder haar dikke wolken is het heter dan in een oven.' },
-  { naam:'Aarde',     kleur:[0.25,0.55,0.90], kleur2:[0.30,0.70,0.40], type:3, baan:27, grootte:2.2,  snelheid:0.50,
+  { naam:'Aarde',     kleur:[0.32,0.56,0.86], kleur2:[0.36,0.66,0.42], type:3, baan:27, grootte:2.2,  snelheid:0.50,
     feit:'Onze aarde! De enige planeet waarvan we weten dat er leven is. Kijk: blauwe zeeën, groen land en witte wolken.' },
-  { naam:'Mars',      kleur:[0.85,0.42,0.25], kleur2:[0.62,0.28,0.16], type:4, baan:34, grootte:1.7,  snelheid:0.40,
+  { naam:'Mars',      kleur:[0.82,0.46,0.30], kleur2:[0.60,0.32,0.20], type:4, baan:34, grootte:1.7,  snelheid:0.40,
     feit:'Mars is rood door roestig stof. Er staat de grootste vulkaan van het zonnestelsel: Olympus Mons, drie keer zo hoog als de Mount Everest.' },
-  { naam:'Jupiter',   kleur:[0.88,0.72,0.52], kleur2:[0.72,0.50,0.34], type:5, baan:46, grootte:5.6,  snelheid:0.22,
+  { naam:'Jupiter',   kleur:[0.87,0.73,0.55], kleur2:[0.71,0.53,0.38], type:5, baan:46, grootte:5.6,  snelheid:0.22,
     feit:'Jupiter is de grootste planeet: er passen meer dan duizend aardes in. De rode vlek is een storm die al honderden jaren raast.' },
-  { naam:'Saturnus',  kleur:[0.92,0.80,0.58], kleur2:[0.78,0.64,0.42], type:5, baan:60, grootte:4.9,  snelheid:0.16, ring:true,
+  { naam:'Saturnus',  kleur:[0.90,0.79,0.60], kleur2:[0.76,0.64,0.45], type:5, baan:60, grootte:4.9,  snelheid:0.16, ring:true,
     feit:'Saturnus draagt ringen van ijs en steen. Ze zijn heel breed, maar op sommige plekken maar zo dun als een huis hoog is.' },
-  { naam:'Uranus',    kleur:[0.55,0.85,0.85], kleur2:[0.40,0.72,0.78], type:6, baan:72, grootte:3.3,  snelheid:0.11,
+  { naam:'Uranus',    kleur:[0.58,0.82,0.81], kleur2:[0.44,0.70,0.75], type:6, baan:72, grootte:3.3,  snelheid:0.11,
     feit:'Uranus is een ijsreus die op zijn zij rolt. Zijn ringen staan daardoor bijna rechtop, als een hoepel om een bal.' },
-  { naam:'Neptunus',  kleur:[0.30,0.45,0.95], kleur2:[0.20,0.32,0.78], type:6, baan:83, grootte:3.2,  snelheid:0.09,
+  { naam:'Neptunus',  kleur:[0.36,0.48,0.90], kleur2:[0.25,0.35,0.74], type:6, baan:83, grootte:3.2,  snelheid:0.09,
     feit:'Neptunus is het verst van de zon. Nergens waait het harder: de wind raast er sneller dan een vliegtuig.' },
 ];
 
@@ -62,7 +62,7 @@ function maakMelkweg(aantal,seed=20270101){
     return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
   const exponentieel=s=>-Math.log(1-rand())*s;
   const pitch=12*Math.PI/180, pos=[],kleur=[],grootte=[];
-  const palet=[[0.55,0.75,1],[1,0.82,0.58],[1,0.62,0.42],[0.85,0.90,1]];
+  const palet=[[0.62,0.72,1],[1,0.84,0.62],[0.98,0.68,0.50],[0.88,0.88,1]];
   const zet=(x,y,z,c,a,s)=>{pos.push(x,y,z);kleur.push(c[0],c[1],c[2],a);grootte.push(s)};
   for(let i=0;i<aantal;i++){
     const deel=rand();
@@ -86,11 +86,83 @@ function maakMelkweg(aantal,seed=20270101){
     }else{ /* stof: donkere, zachte punten langs de armen */
       const r=clamp(exponentieel(60)+exponentieel(55),8,260),arm=i%4;
       const theta=arm*Math.PI/2+Math.log(Math.max(4,r)/30)/Math.tan(pitch)+normaal()*0.19;
-      zet(r*Math.cos(theta),normaal()*1.4,r*Math.sin(theta),[0.16,0.13,0.20],0.05+rand()*0.13,2.5+rand()*3);
+      zet(r*Math.cos(theta),normaal()*1.4,r*Math.sin(theta),[0.20,0.16,0.28],0.05+rand()*0.13,2.5+rand()*3);
     }
   }
   return{pos:new Float32Array(pos),kleur:new Float32Array(kleur),grootte:new Float32Array(grootte),aantal};
 }
+
+
+/* ---------- Stoffel in 3D, gevouwen volgens de bronbestanden ----------
+   Vorm, maten en onderdelen volgen research/v2/models.py (init('stoffel')):
+   lichaam, gouden buikpantser, bruin schild met oranje rand en randplaten,
+   plaatnaden, drie baanringen, centrale zon en precies acht planeetcirkels
+   op het gebogen schildoppervlak, vier poten met drie tenen per voet,
+   nek/kop/gezicht, warme bruine ogen met vanglicht, neusgaten, glimlach,
+   staart. Kernkenmerken en kleurenpalet: references/stoffel-reference.jpg
+   (huid licht #a6b423, huid donker #6f7c08, buikpantser #fdd02c,
+   schild basis #944816, schild rand #ea7406, zon #fca301,
+   planeetcirkels #fea106, tenen #fde0b5; hoogte:lengte circa 13:20).
+   Waar models.py en het palet iets verschilden is naar het palet
+   bijgestuurd; de onderdeelcoordinaten zijn ongewijzigd overgenomen. */
+const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function bouwStoffel(){
+  const delen=[];
+  const bal=(label,x,y,z,sx,sy,sz,c,r=[0,0,0])=>delen.push({label,p:[x,y,z],s:[sx,sy,sz],c,k:'bol',r});
+  const staaf=(label,a,b,r,c)=>{
+    const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);
+    delen.push({label,p:[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],s:[r,L/2,r],c,k:'staaf',
+      r:[Math.atan2(d[2],Math.hypot(d[0],d[1])),0,Math.atan2(-d[0],d[1])]});
+  };
+  bal('lichaam',0,.66,-.16,.71,.44,.89,'#94b743');
+  bal('buikpantser',0,.48,-.17,.73,.265,.88,'#e8b93a');
+  bal('schildrand-onder',0,.78,-.21,.85,.27,1.01,'#c96a24');
+  bal('schild',0,.99,-.22,.81,.55,.99,'#8f4c20');
+  for(let i=0;i<24;i++){const a=i*2*Math.PI/24;
+    bal('randplaat',.79*Math.cos(a),.83,-.22+.97*Math.sin(a),.097,.08,.105,'#dd8433');}
+  for(let j=0;j<10;j++){const a=j*2*Math.PI/10,pts=[];
+    for(let i=0;i<6;i++){const r=.38+.56*i/5;
+      pts.push([.80*r*Math.cos(a),.99+.55*Math.sqrt(Math.max(.01,1-r*r))+.006,-.22+.98*r*Math.sin(a)]);}
+    for(let i=0;i<5;i++)staaf('plaatnaad',pts[i],pts[i+1],.008,'#6e3a1f');}
+  [.17,.235,.30].forEach((r,n)=>delen.push({label:'baanring',p:[0,1.55-.025*n,-.22],
+    s:[r,.018,r],c:'#b06a28',k:'ring',r:[0,0,0]}));
+  bal('zon',0,1.53,-.22,.18,.065,.18,'#fca301');
+  bal('zonkern',0,1.565,-.22,.11,.04,.11,'#ffb835');
+  const planeetKleuren=['#f2a83e','#f6bd45','#e08a2d','#ffb648','#e69a30','#ecb452','#df8d2f','#f7a43c'];
+  for(let i=0;i<8;i++){const a=i*2*Math.PI/8,x=.53*Math.cos(a),z=-.22+.69*Math.sin(a);
+    const y=.99+.55*Math.sqrt(Math.max(.05,1-(x/.77)**2-((z+.22)/.95)**2));
+    bal('planeetcirkel '+(i+1),x,y+.035,z,.107,.064,.107,planeetKleuren[i]);
+    bal('planeetkern',x,y+.085,z,.067,.022,.067,'#ffc056');}
+  for(const sx of[-1,1])for(const z of[-.63,.37]){
+    bal('poot',sx*.55,.36,z,.235,.32,.26,'#86ac38',[0,0,-sx*.15]);
+    bal('voet',sx*.57,.17,z+.1,.255,.17,.28,'#a9bf4a');
+    for(const j of[-1,0,1])bal('teen',sx*.57+j*.125,.105,z+.32,.070,.080,.067,'#f0d9a8');}
+  bal('nek',0,.86,.54,.31,.38,.37,'#a3bc40');
+  bal('kop',0,1.19,.88,.47,.46,.44,'#aac94a');
+  bal('gezicht',0,1.12,1.12,.36,.25,.27,'#bcd657');
+  for(const sign of[-1,1]){const X=sign*.213,y=1.31,z=1.205;
+    bal('oogkas',X,y,z-.045,.202,.23,.075,'#b7ce4d');
+    bal('oogwit',X,y,z+.005,.173,.198,.080,'#fff3db');
+    bal('iris',X-sign*.015,y-.008,z+.070,.116,.143,.035,'#7c4a18');
+    bal('pupil',X-sign*.015,y-.005,z+.099,.082,.112,.018,'#25160e');
+    bal('vanglicht',X-sign*.045-.024,y+.058,z+.113,.029,.032,.009,'#fffdf1');
+    bal('glinstering',X+.028,y-.044,z+.116,.012,.012,.007,'#ffe9bd');
+    bal('wenkbrauw',X,y+.205,z-.035,.13,.025,.033,'#7d9632',[0,0,sign*.15]);}
+  for(const sign of[-1,1])for(let j=0;j<3;j++) /* lange wimpers, oog-detail */
+    staaf('wimper',[sign*(.27+j*.03),1.455+j*.01,1.26],[sign*(.345+j*.035),1.525+j*.015,1.23],.008,'#3d2a16');
+  for(const y of[.36,.48,.60]){ /* segmenten in het buikpantser, onderaanzicht */
+    const pts=[-.45,-.225,0,.225,.45].map(x=>[x,y,
+      -.17+.88*Math.sqrt(Math.max(.02,1-(x/.73)**2-((y-.48)/.265)**2))+.005]);
+    for(let i=0;i<4;i++)staaf('buiksegment',pts[i],pts[i+1],.009,'#c98f1f');}
+  bal('snuit',0,1.085,1.323,.185,.10,.063,'#aac94a');
+  for(const side of[-1,1])bal('neusgat',side*.054,1.11,1.378,.015,.013,.008,'#6f8d31');
+  const lach=[-1,-.75,-.5,-.25,0,.25,.5,.75,1].map(t=>[.19*t,1.00+.055*t*t,1.345-.025*t*t]);
+  for(let i=0;i<lach.length-1;i++)staaf('glimlach',lach[i],lach[i+1],.012,'#6e4c2a');
+  bal('staart',0,.48,-1.12,.13,.12,.27,'#8eaf3c');
+  return delen;
+}
+const STOFFEL=bouwStoffel();
+const SCHILD_ZON=[0,1.53,-0.22]; /* centrale zon op het schild */
 
 /* ---------- WebGL ---------- */
 const canvas=document.getElementById('ruimte');
@@ -195,7 +267,34 @@ function schijfGeometrie(seg=72){
 function puntenBuffer(data){
   return{pos:buffer(data.pos),kleur:buffer(data.kleur),grootte:buffer(data.grootte),aantal:data.aantal};
 }
-const bol=bolGeometrie(), schijf=schijfGeometrie();
+
+const bol=bolGeometrie(), schijf=schijfGeometrie(), bolKlein=bolGeometrie(24,17);
+function staafGeometrie(seg=10){
+  const pos=[],nor=[],uv=[],idx=[];
+  for(let j=0;j<=1;j++){const y=j?1:-1;
+    for(let i=0;i<=seg;i++){const t=i/seg*2*Math.PI,x=Math.cos(t),z=Math.sin(t);
+      pos.push(x,y,z);nor.push(x,0,z);uv.push(i/seg,j)}}
+  for(let i=0;i<seg;i++){const a=i,b=i+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+  return{pos:buffer(new Float32Array(pos)),nor:buffer(new Float32Array(nor)),
+         uv:buffer(new Float32Array(uv)),idx:ib,aantal:idx.length};
+}
+function ringGeometrie(seg=56,buis=10){
+  const pos=[],nor=[],uv=[],idx=[];
+  for(let j=0;j<=buis;j++){const v=j/buis*2*Math.PI;
+    for(let i=0;i<=seg;i++){const u=i/seg*2*Math.PI;
+      const cx=Math.cos(u),cz=Math.sin(u),r=1+0.09*Math.cos(v);
+      pos.push(r*cx,0.09*Math.sin(v),r*cz);
+      nor.push(Math.cos(v)*cx,Math.sin(v),Math.cos(v)*cz);uv.push(i/seg,j/buis)}}
+  for(let j=0;j<buis;j++)for(let i=0;i<seg;i++){
+    const a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+  return{pos:buffer(new Float32Array(pos)),nor:buffer(new Float32Array(nor)),
+         uv:buffer(new Float32Array(uv)),idx:ib,aantal:idx.length};
+}
+const staafGeo=staafGeometrie(), ringGeo=ringGeometrie();
 
 /* achtergrondsterren + vuurvliegjes bij Stoffel */
 function strooi(aantal,straal,seed,yMin,yMax){
@@ -203,19 +302,26 @@ function strooi(aantal,straal,seed,yMin,yMax){
   for(let i=0;i<aantal;i++){const th=rand()*2*Math.PI,ph=Math.acos(2*rand()-1);
     const r=straal*(0.75+rand()*0.25);
     pos.push(r*Math.sin(ph)*Math.cos(th),clamp(r*Math.cos(ph),yMin,yMax),r*Math.sin(ph)*Math.sin(th));
-    const warm=rand()<0.3;kleur.push(warm?1:0.8,warm?0.82:0.88,1,0.35+rand()*0.65);
+    const warm=rand()<0.35;kleur.push(warm?1:0.78,warm?0.84:0.86,warm?0.62:1,0.3+rand()*0.6);
     grootte.push(rand()<0.04?3:1.4)}
   return puntenBuffer({pos:new Float32Array(pos),kleur:new Float32Array(kleur),
     grootte:new Float32Array(grootte),aantal});
 }
 const hemel=strooi(1600,1500,777,-200,1400);
+const vuurvliegjes=(()=>{const rand=randgen(4242),pos=[],kleur=[],grootte=[];
+  for(let i=0;i<90;i++){const a=rand()*2*Math.PI,r=2.2+rand()*4.5;
+    pos.push(Math.cos(a)*r,0.3+rand()*2.6,Math.sin(a)*r);
+    kleur.push(1,0.83,0.5,0.25+rand()*0.55);grootte.push(1.6+rand()*1.6)}
+  return puntenBuffer({pos:new Float32Array(pos),kleur:new Float32Array(kleur),
+    grootte:new Float32Array(grootte),aantal:90})})();
 const melkwegData=maakMelkweg(innerWidth<700?5200:9500);
 const melkweg=puntenBuffer(melkwegData);
 
 /* ---------- wereldopbouw ---------- */
 const ZON=[0,26,-300], MELKWEG=[0,30,-1150];
 const staat={scene:'stoffel',planeet:-1,tijd:0,baanTijd:0,
-  oog:[0,7.5,26],doel:[0,3.2,0],yaw:0.35,elev:0.42,afstand:150,
+  oog:[3.4,2.9,6.4],doel:[0,0.95,0],yaw:0.35,elev:0.42,afstand:150,
+  stoffelYaw:0.55,stoffelElev:0.40,stoffelAfstand:6.3,keten:null,flits:0,
   vlucht:null,spin:0,labels:[]};
 PLANETEN.forEach((p,i)=>{p.hoek=i*2.4+0.6;p.pos=[0,0,0];p.spin=randgen(100+i)()*6});
 const hint=document.getElementById('hint'),kaart=document.getElementById('kaart'),
@@ -234,22 +340,43 @@ function vliegNaar(oog,doel,duur=2600,daarna){
     start:performance.now(),duur,daarna};
 }
 function zetUI(){
-  const ill=document.getElementById('illustratie');
-  if(ill&&staat.scene!=='stoffel')ill.classList.add('reis');
   const s=staat.scene;
   knopVerder.hidden=!(s==='zonnestelsel'||s==='planeet');
   knopTerug.hidden=s==='stoffel';
   knopPlaneten.hidden=s!=='planeet';
   kaart.hidden=!(s==='planeet'||s==='melkweg');
-  hint.textContent=s==='stoffel'?'Tik op Stoffels schild'
+  hint.textContent=s==='stoffel'?'Sleep om Stoffel heen · tik op zijn schild'
     :s==='zonnestelsel'?'Sleep om rond te kijken · tik op een planeet'
     :s==='planeet'?'Sleep om de planeet te draaien'
     :'Dit is ons sterrenstelsel: de Melkweg';
   status.textContent=hint.textContent;
 }
-let naarZonnestelsel=function(){
-  staat.scene='zonnestelsel';staat.planeet=-1;staat.afstand=138;staat.yaw=0.35;staat.elev=0.34;
-  vliegNaar(baanOog(),ZON,3000);zetUI();
+function stoffelOog(){
+  return[Math.sin(staat.stoffelYaw)*Math.cos(staat.stoffelElev)*staat.stoffelAfstand,
+         0.95+Math.sin(staat.stoffelElev)*staat.stoffelAfstand,
+         Math.cos(staat.stoffelYaw)*Math.cos(staat.stoffelElev)*staat.stoffelAfstand];
+}
+function vliegKeten(stappen){
+  staat.keten=stappen.slice();
+  const volgende=()=>{
+    const stap=staat.keten&&staat.keten.shift();
+    if(!stap){staat.keten=null;return}
+    if(stap.scene){staat.scene=stap.scene;zetUI()}
+    if(stap.flits!==undefined)staat.flits=stap.flits;
+    vliegNaar(stap.oog,stap.doel,stap.duur,volgende);
+  };
+  volgende();
+}
+/* vanuit het schild de ruimte in: eerst boven het schild, dan duikend
+   naar de centrale zon, door een warme flits het zonnestelsel in */
+function naarZonnestelsel(){
+  staat.planeet=-1;staat.afstand=138;staat.yaw=0.35;staat.elev=0.34;
+  vliegKeten([
+    {oog:[0.6,4.4,2.6],doel:SCHILD_ZON,duur:1700},
+    {oog:[0,2.15,-0.02],doel:SCHILD_ZON,duur:1500,flits:1},
+    {scene:'zonnestelsel',oog:baanOog(),doel:ZON,duur:3000,flits:0},
+  ]);
+  zetUI();
 }
 function naarMelkweg(){
   staat.scene='melkweg';staat.planeet=-1;staat.afstand=620;staat.yaw=0.5;staat.elev=0.62;
@@ -258,9 +385,14 @@ function naarMelkweg(){
   kaartSchaal.textContent='Een model van de Melkweg — geen foto. Sleep om eromheen te vliegen.';
   vliegNaar(baanOog(),MELKWEG,3600);zetUI();
 }
-let naarStoffel=function(){
-  staat.scene='stoffel';staat.planeet=-1;
-  vliegNaar([0,7.5,26],[0,3.2,0],3200);zetUI();
+/* terug landen bij Stoffel: door de schildzon terug, dan uitzoomen */
+function naarStoffel(){
+  staat.planeet=-1;
+  vliegKeten([
+    {oog:[0,2.15,-0.02],doel:SCHILD_ZON,duur:2600,flits:1},
+    {scene:'stoffel',oog:stoffelOog(),doel:[0,0.95,0],duur:2400,flits:0},
+  ]);
+  zetUI();
 }
 function kiesPlaneet(i){
   staat.scene='planeet';staat.planeet=i;staat.spin=0;
@@ -275,13 +407,6 @@ function baanOog(){
          c[1]+staat.afstand*Math.sin(staat.elev),
          c[2]+staat.afstand*Math.cos(staat.elev)*Math.cos(staat.yaw)];
 }
-const illustratie=document.getElementById('illustratie');
-document.getElementById('schildKnop').onclick=()=>naarZonnestelsel();
-const _naarZonnestelsel=naarZonnestelsel;
-naarZonnestelsel=function(){illustratie.classList.add('reis');_naarZonnestelsel()};
-const _naarStoffel=naarStoffel;
-naarStoffel=function(){_naarStoffel();
-  setTimeout(()=>illustratie.classList.remove('reis'),verminderBeweging?60:1400)};
 knopVerder.onclick=naarMelkweg;
 knopTerug.onclick=naarStoffel;
 knopPlaneten.onclick=naarZonnestelsel;
@@ -296,21 +421,21 @@ function maat(){
 }
 addEventListener('resize',maat);maat();
 
-function tekenBol(mvp,modelM,kleur,kleur2,type,zonPos,licht=1){
+function tekenBol(mvp,modelM,kleur,kleur2,type,zonPos,licht=1,geo=bol){
   gl.useProgram(bolProg.p);
   const aPos=gl.getAttribLocation(bolProg.p,'pos'),aNor=gl.getAttribLocation(bolProg.p,'nor'),
         aUv=gl.getAttribLocation(bolProg.p,'uv');
-  gl.bindBuffer(gl.ARRAY_BUFFER,bol.pos);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,bol.nor);gl.enableVertexAttribArray(aNor);gl.vertexAttribPointer(aNor,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,bol.uv);gl.enableVertexAttribArray(aUv);gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,geo.pos);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,geo.nor);gl.enableVertexAttribArray(aNor);gl.vertexAttribPointer(aNor,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,geo.uv);gl.enableVertexAttribArray(aUv);gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,0,0);
   gl.uniformMatrix4fv(bolProg.u.mvp,false,mul(mvp,modelM));
   gl.uniformMatrix4fv(bolProg.u.model,false,modelM);
   gl.uniform3fv(bolProg.u.kleur,kleur);gl.uniform3fv(bolProg.u.kleur2,kleur2);
   gl.uniform3fv(bolProg.u.zonPos,zonPos);gl.uniform3fv(bolProg.u.oog,staat.oog);
   gl.uniform1f(bolProg.u.type,type);gl.uniform1f(bolProg.u.tijd,staat.tijd);
   gl.uniform1f(bolProg.u.licht,licht);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bol.idx);
-  gl.drawElements(gl.TRIANGLES,bol.aantal,gl.UNSIGNED_SHORT,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geo.idx);
+  gl.drawElements(gl.TRIANGLES,geo.aantal,gl.UNSIGNED_SHORT,0);
 }
 function tekenPunten(mvp,data,schaal,twinkel=0.5){
   gl.useProgram(puntProg.p);
@@ -353,6 +478,25 @@ function planeetPos(p){
   const a=p.hoek+staat.baanTijd*p.snelheid*0.14;
   return[ZON[0]+Math.cos(a)*p.baan,ZON[1],ZON[2]+Math.sin(a)*p.baan];
 }
+const STOFFEL_LICHT=[6,9,7]; /* warm licht, als kampvuur onder sterren */
+function tekenStoffel(vp){
+  /* zachte grondgloed onder Stoffel */
+  gl.enable(gl.BLEND);gl.depthMask(false);
+  tekenVlak(vp,model([0,0.01,0],0,0,0,[3.9,1,3.9]),[0.05,0.13,0.15],0.92);
+  tekenVlak(vp,model([0,0.03,0],0,0,0,[2.3,1,2.3]),[0.62,0.40,0.14],0.30);
+  gl.depthMask(true);
+  const adem=verminderBeweging?0:Math.sin(staat.tijd*1.4)*0.012;
+  for(const d of STOFFEL){
+    const geo=d.k==='staaf'?staafGeo:d.k==='ring'?ringGeo:bolKlein;
+    const kleur=hexRGB(d.c);
+    const y=d.p[1]+(d.label==='kop'||d.label==='gezicht'?adem:0);
+    tekenBol(vp,model([d.p[0],y,d.p[2]],d.r[1],d.r[0],d.r[2],d.s),
+      kleur,kleur,0,STOFFEL_LICHT,1.05,geo);
+  }
+  gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+  tekenPunten(vp,vuurvliegjes,26,0.8);
+  gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+}
 function tekenZonnestelsel(vp){
   /* zon met warme gloed */
   tekenBol(vp,model(ZON,staat.tijd*0.02,0,0,[7,7,7]),[1,0.72,0.25],[0.98,0.5,0.1],2,ZON,2.2);
@@ -378,9 +522,9 @@ function tekenMelkweg(vp){
   const draai=verminderBeweging?0.4:0.4+staat.tijd*0.008;
   const m=model(MELKWEG,draai,0,0,[1,1,1]);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  tekenPunten(mul(vp,m),melkweg,520,0.25);
+  tekenPunten(mul(vp,m),melkweg,460,0.25);
   /* warme kern */
-  tekenBol(vp,model(MELKWEG,0,0,0,[15,7,15]),[1,0.8,0.52],[0.95,0.62,0.3],0,MELKWEG,0.28);
+  tekenBol(vp,model(MELKWEG,0,0,0,[15,7,15]),[1,0.8,0.52],[0.95,0.62,0.3],0,MELKWEG,0.15);
   /* onze zon in een spiraalarm */
   const zonInMelkweg=add(MELKWEG,[Math.cos(2.2)*128,4,Math.sin(2.2)*128]);
   tekenBol(vp,model(zonInMelkweg,0,0,0,[3.2,3.2,3.2]),[1,0.85,0.4],[1,0.7,0.2],0,zonInMelkweg,2.4);
@@ -403,6 +547,8 @@ function frame(nu){
     staat.oog=v.vanOog.map((a,i)=>lerp(a,v.oog[i],e));
     staat.doel=v.vanDoel.map((a,i)=>lerp(a,v.doel[i],e));
     if(t>=1){staat.vlucht=null;if(v.daarna)v.daarna()}
+  }else if(staat.scene==='stoffel'){
+    staat.oog=stoffelOog();staat.doel=[0,0.95,0];
   }else if(staat.scene==='zonnestelsel'||staat.scene==='melkweg'){
     staat.oog=baanOog();staat.doel=staat.scene==='melkweg'?MELKWEG:ZON;
   }else if(staat.scene==='planeet'){
@@ -412,12 +558,17 @@ function frame(nu){
     staat.oog=add(p.pos,[Math.sin(staat.yaw)*Math.cos(staat.elev)*afstand,
       Math.sin(staat.elev)*afstand+1.2,Math.cos(staat.yaw)*Math.cos(staat.elev)*afstand]);
   }
-  gl.clearColor(0.03,0.06,0.16,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0.016,0.045,0.13,1); /* diep indigo, lio-stars.jpg */gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   const vp=mul(persp(0.92,breedte/hoogte,0.1,4200),look(staat.oog,staat.doel,[0,1,0]));
   staat.vp=vp;
   gl.depthMask(false);tekenPunten(vp,hemel,1500,0.6);gl.depthMask(true);
-  if(staat.scene!=='melkweg')tekenZonnestelsel(vp);else tekenMelkweg(vp);
+  if(staat.scene==='stoffel')tekenStoffel(vp);
+  else if(staat.scene!=='melkweg')tekenZonnestelsel(vp);else tekenMelkweg(vp);
+  const flitsEl=document.getElementById('flits');
+  if(flitsEl){const doelFlits=staat.vlucht&&staat.flits?0.92:0;
+    const nuFlits=parseFloat(flitsEl.style.opacity||'0');
+    flitsEl.style.opacity=String(nuFlits+(doelFlits-nuFlits)*0.045)}
   /* labels alleen in het overzicht */
   for(const p of PLANETEN){
     if(staat.scene!=='zonnestelsel'){p.label.style.display='none';continue}
@@ -447,6 +598,10 @@ canvas.addEventListener('pointermove',e=>{
     const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
     if(knijpAfstand>0)zoom(knijpAfstand/d);knijpAfstand=d;return;
   }
+  if(staat.scene==='stoffel'&&!staat.vlucht){
+    staat.stoffelYaw-=dx*0.006;
+    staat.stoffelElev=clamp(staat.stoffelElev+dy*0.004,0.08,1.25);
+  }
   if(staat.scene==='zonnestelsel'||staat.scene==='melkweg'||staat.scene==='planeet'){
     staat.yaw-=dx*0.005;staat.elev=clamp(staat.elev+dy*0.004,-0.15,1.25);
     if(staat.scene==='planeet')staat.spin+=dx*0.01;
@@ -467,7 +622,13 @@ canvas.addEventListener('pointerup',e=>{
 });
 canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);sleepStart=null});
 function tik(x,y){
-  if(staat.scene==='stoffel'){naarZonnestelsel();return}
+  if(staat.scene==='stoffel'&&!staat.vlucht&&staat.vp){
+    const s=projecteer(SCHILD_ZON,staat.vp),kop=projecteer([0,1.19,0.88],staat.vp);
+    const bijSchild=s&&Math.hypot(s.x-x,s.y-y)<Math.min(breedte,hoogte)*0.34;
+    const bijKop=kop&&Math.hypot(kop.x-x,kop.y-y)<Math.min(breedte,hoogte)*0.22;
+    if(bijSchild||bijKop)naarZonnestelsel();
+    return;
+  }
   if(staat.scene==='zonnestelsel'&&staat.vp){
     let beste=-1,besteAfstand=1e9;
     PLANETEN.forEach((p,i)=>{const s=projecteer(p.pos,staat.vp);if(!s)return;
@@ -478,28 +639,32 @@ function tik(x,y){
 }
 addEventListener('keydown',e=>{
   if(e.key==='Escape')naarStoffel();
+  if(e.key==='Enter'&&staat.scene==='stoffel')naarZonnestelsel();
   if(e.key==='ArrowRight'&&staat.scene==='planeet')kiesPlaneet((staat.planeet+1)%8);
   if(e.key==='ArrowLeft'&&staat.scene==='planeet')kiesPlaneet((staat.planeet+7)%8);
 });
 
 /* ---------- testhaken + startscene via URL ---------- */
-window.__sterren={staat,PLANETEN,melkwegAantal:melkwegData.aantal,
+window.__sterren={staat,PLANETEN,STOFFEL,melkwegAantal:melkwegData.aantal,
   naarZonnestelsel,naarMelkweg,naarStoffel,kiesPlaneet,tik,maakMelkweg};
 const q=new URLSearchParams(location.search);
-if(q.get('scene'))document.getElementById('illustratie').classList.add('direct');
-if(q.get('scene')==='zonnestelsel'){naarZonnestelsel();staat.vlucht=null;staat.oog=baanOog();staat.doel=ZON}
+if(q.get('scene')==='zonnestelsel'){naarZonnestelsel();staat.vlucht=null;staat.keten=null;staat.scene='zonnestelsel';staat.oog=baanOog();staat.doel=ZON;zetUI()}
 if(q.get('scene')==='melkweg'){naarMelkweg();staat.vlucht=null;staat.oog=baanOog();staat.doel=MELKWEG}
 if(q.get('scene')==='planeet')kiesPlaneet(clamp(parseInt(q.get('planeet')||'2',10),0,7));
 if(q.has('test')){
   const uit=[];
+  uit.push('stoffelonderdelen='+STOFFEL.length);
+  uit.push('schildplaneten='+STOFFEL.filter(d=>d.label.startsWith('planeetcirkel')).length);
+  uit.push('poten='+STOFFEL.filter(d=>d.label==='poot').length);
+  uit.push('tenen='+STOFFEL.filter(d=>d.label==='teen').length);
   uit.push('planeten='+PLANETEN.map(p=>p.naam).join(','));
   uit.push('melkwegpunten='+melkwegData.aantal);
   naarZonnestelsel();uit.push('scene='+staat.scene);
   kiesPlaneet(5);uit.push('planeet='+PLANETEN[staat.planeet].naam);
   naarMelkweg();uit.push('scene='+staat.scene);
-  naarStoffel();uit.push('scene='+staat.scene);
+  naarStoffel();uit.push('terugketen='+(staat.keten?staat.keten.length+1:0));
   status.textContent='TEST '+uit.join(' | ');
   document.title='TEST '+uit.join(' | ');
 }
 if(typeof module!=='undefined'&&module.exports)
-  module.exports={PLANETEN,maakMelkweg,randgen,ease};
+  module.exports={PLANETEN,maakMelkweg,randgen,ease,STOFFEL,bouwStoffel};

@@ -3,22 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1530">
+<meta name="theme-color" content="#08122e">
 <title>Stoffels sterrenwereld · SOUL</title>
 <meta name="description" content="Ontdek het zonnestelsel en de Melkweg vanaf het schild van Stoffel.">
 <link rel="stylesheet" href="sterren.css">
 </head>
 <body>
 <main id="wereld" aria-label="Stoffels sterrenwereld">
-  <div id="illustratie" aria-label="De vier vrienden. Tik op Stoffel om naar de sterren te reizen.">
-    <img src="../assets/allfour.webp" alt="Stoffel, Uliya, Otis en Lio samen; op Stoffels schild staan de zon en acht planeten">
-    <button id="schildKnop" type="button" aria-label="Tik op Stoffels schild en reis naar de planeten"></button>
-  </div>
+  <div id="flits" aria-hidden="true"></div>
   <canvas id="ruimte" aria-label="Driedimensionale ruimte. Sleep om rond te kijken en tik op een planeet."></canvas>
 
   <header class="titel" id="titel">
     <h1>Stoffels sterrenwereld</h1>
-    <p id="hint">Tik op Stoffels schild</p>
+    <p id="hint">Sleep om Stoffel heen · tik op zijn schild</p>
   </header>
 
   <section class="kaart" id="kaart" hidden aria-live="polite">
