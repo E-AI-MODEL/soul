@@ -1,5 +1,7 @@
 name: SOUL book browsers
 on:
+  push:
+    branches: [experiment/book-flexible-gesture]
   pull_request:
     paths:
       - source/build.py
