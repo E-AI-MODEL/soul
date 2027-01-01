@@ -188,7 +188,7 @@
     return {paint,drag,end,get progress(){return progress;},direction,newIndex};
   }
   function settleLeaf(turn,commit){
-    return new Promise(resolve=>{let done=false,frame=0,timer=0,previous=null,elapsed=0,slowFrames=0;const start=turn.progress,end=commit?1:0,duration=clamp(500*Math.abs(end-start),110,500);
+    return new Promise(resolve=>{let done=false,frame=0,timer=0,previous=null,elapsed=0,slowFrames=0;const start=turn.progress,end=commit?1:0,duration=clamp(650*Math.abs(end-start),110,650);
       function finish(){if(done)return;done=true;cancelAnimationFrame(frame);clearTimeout(timer);turn.end(commit);resolve();}
       function tick(now){const delta=previous===null?0:now-previous;previous=now;if(delta>120&&++slowFrames>=2)slowDevice=true;elapsed=advanceElapsed(elapsed,delta,duration);const t=elapsed/duration;turn.paint(start+(end-start)*ease(t));if(t===1)finish();else frame=requestAnimationFrame(tick);}
       finishTurn=finish;frame=requestAnimationFrame(tick);timer=setTimeout(finish,1600);
