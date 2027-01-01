@@ -2,6 +2,10 @@
 
 The owner added four references: a panoramic landscape, a vertical portrait of the four friends, four contrasting landscapes and a horizontal group scene. These change the art direction: rich depth, warm lighting, expressive eyes, dense but carefully composed vegetation, distant mountains, inviting water and visible atmosphere. They do not prescribe a page layout.
 
+## Visual identity is a release gate
+
+The owner clarified that the originals are ground truth, not a loose mood board. Use the actual original map for the opening; register the genuine 3D scene so the corresponding view retains the source silhouette, landmarks, palette, materials, proportions and painterly lighting. Match the precise character designs in the four sheets and story scenes. Use same-view source/render comparisons, detail crops, normalized landmark error where measurable, colour/contrast evidence and independent camera views. Preserve identity even while the viewer changes perspective; do not make a false promise of identical pixels from every angle. See the non-negotiable visual identity section of [AGENTS.md](../AGENTS.md).
+
 ## Explore three different experiences
 
 | Experience | What a child does | Strength | Risk |
