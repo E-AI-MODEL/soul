@@ -34,6 +34,36 @@
     return pieces;
   }
 
+  function projectSheet(width,height,count,progress,direction=1) {
+    const distance=2.6*width,cx=width/2,cy=height/2;
+    const project=(x,y,z)=>{const k=distance/(distance-z);return [cx+(x-cx)*k,cy+(y-cy)*k];};
+    return curveSheet(width,count,progress,direction).map(s=>{
+      const dx=s.step*.5*Math.cos(s.angle),dz=-s.step*.5*Math.sin(s.angle);
+      const points=[project(s.x-dx,0,s.z-dz),project(s.x+dx,0,s.z+dz),project(s.x+dx,height,s.z+dz),project(s.x-dx,height,s.z-dz)];
+      return {...s,points,front:points[1][0]>points[0][0]};
+    }).sort((a,b)=>a.z-b.z);
+  }
+  // Affine texture warp per triangle, with very small anti-alias overlap.
+  function texturedTriangle(ctx,texture,source,dest,x0,x1,w,h) {
+    const [s0,s1,s2]=source,[d0,d1,d2]=dest;
+    const u=s1[0]-s0[0],v=s1[1]-s0[1],q=s2[0]-s0[0],r=s2[1]-s0[1];
+    const det=u*r-v*q;if(Math.abs(det)<1e-8)return;
+    const a=((d1[0]-d0[0])*r-(d2[0]-d0[0])*v)/det;
+    const c=((d2[0]-d0[0])*u-(d1[0]-d0[0])*q)/det;
+    const b=((d1[1]-d0[1])*r-(d2[1]-d0[1])*v)/det;
+    const d=((d2[1]-d0[1])*u-(d1[1]-d0[1])*q)/det;
+    const e=d0[0]-a*s0[0]-c*s0[1],f=d0[1]-b*s0[0]-d*s0[1];
+    if(Math.abs(a*d-b*c)<1e-5)return;
+    const mx=(d0[0]+d1[0]+d2[0])/3,my=(d0[1]+d1[1]+d2[1])/3;
+    ctx.save();ctx.beginPath();
+    dest.forEach(([x,y],j)=>{const length=Math.hypot(x-mx,y-my)||1;
+      const xx=x+(x-mx)*.72/length,yy=y+(y-my)*.72/length;
+      if(j===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);});
+    ctx.closePath();ctx.clip();ctx.transform(a,b,c,d,e,f);
+    const lo=Math.max(0,x0-1),hi=Math.min(w,x1+1);
+    ctx.drawImage(texture,lo/w*texture.width,0,(hi-lo)/w*texture.width,texture.height,lo,0,hi-lo,h);
+    ctx.restore();
+  }
   function contain(w,h,sw,sh) {
     const scale=Math.min(w/sw,h/sh);
     return {width:sw*scale,height:sh*scale,x:(w-sw*scale)/2,y:(h-sh*scale)/2};
@@ -41,7 +71,7 @@
   function swipeDirection(dx,dy) { return Math.abs(dx)>=42 && Math.abs(dx)>Math.abs(dy)*1.3 ? (dx<0?1:-1) : 0; }
 
   if(typeof module!=="undefined" && module.exports) {
-    module.exports={PageQueue,curveSheet,contain,swipeDirection,PAGES};
+    module.exports={PageQueue,curveSheet,projectSheet,contain,swipeDirection,PAGES};
     return;
   }
   const $=id=>document.getElementById(id);
@@ -90,35 +120,42 @@
     // Fit the printed image within the exact DOM image slot, including any margins.
     const fit=contain(slot.width,slot.height,oldImage.naturalWidth,oldImage.naturalHeight);
     const fitX=slot.left-rect.left+fit.x,fitY=slot.top-rect.top+fit.y;
-    const n=clamp(Math.round(w/18),24,52),step=w/n,texture=oldImage.src;
-    const strips=[];
-    const frag=document.createDocumentFragment();
-    for(let i=0;i<n;i++) {
-      const strip=document.createElement("span"),front=document.createElement("span"),back=document.createElement("span");
-      strip.className="paper-strip";front.className="paper-face paper-front";back.className="paper-face paper-back";
-      const sourceIndex=direction===1?i:n-1-i; const x0=sourceIndex*step;
-      strip.style.width=(step+.15)+"px";
-      front.style.backgroundImage='url("'+texture+'")';
-      front.style.backgroundSize=fit.width+"px "+fit.height+"px";
-      front.style.backgroundPosition=(fitX-x0)+"px "+fitY+"px";
-      strip.append(front,back);frag.append(strip);strips.push(strip);
-    }
-    leaf.append(frag);leaf.classList.add("is-turning");shadow.classList.toggle("back",direction<0);
+    const n=clamp(Math.round(w/14),32,64),step=w/n,dpr=Math.min(window.devicePixelRatio||1,2);
+    const ctx=leaf.getContext("2d");
+    if(!ctx){applyImage(newIndex);return Promise.resolve();}
+    leaf.width=Math.round(w*dpr); leaf.height=Math.round(h*dpr);
+    const texture=document.createElement("canvas");texture.width=leaf.width;texture.height=leaf.height;
+    const tex=texture.getContext("2d");tex.setTransform(dpr,0,0,dpr,0,0);
+    tex.fillStyle="#f5e7cc";tex.fillRect(0,0,w,h);tex.drawImage(oldImage,fitX,fitY,fit.width,fit.height);
+    leaf.classList.add("is-turning");leaf.dataset.segmentCount=String(n);
+    shadow.classList.toggle("back",direction<0);
     return new Promise(resolve=>{
       let done=false, frame=0,timer=0,start=null;
       function finish() {
         if(done) return;done=true;
         cancelAnimationFrame(frame);clearTimeout(timer);
-        leaf.classList.remove("is-turning");leaf.replaceChildren();shadow.style.opacity="0";
+        leaf.classList.remove("is-turning");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;shadow.style.opacity="0";
         finishTurn=null;resolve();
       }
       function paint(t) {
-        const pieces=curveSheet(w,n,t,direction);
-        for(let i=0;i<n;i++) {
-          const s=pieces[i], strip=strips[i];
-          strip.style.transform="translate3d("+(s.x-step/2)+"px,0,"+s.z+"px) rotateY("+s.angle+"rad)";
-          strip.style.setProperty("--strip-shade",s.shade.toFixed(3));
+        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+        const panels=projectSheet(w,h,n,t,direction);
+        for(const s of panels) {
+          const points=s.points,x0=s.sourceIndex*step,x1=x0+step;
+          const [,b,c]=points, [a,,,d]=points;
+          if(Math.abs(b[0]-a[0])<.08)continue;
+          if(s.front) {
+            texturedTriangle(ctx,texture,[[x0,0],[x1,0],[x0,h]],[a,b,d],x0,x1,w,h);
+            texturedTriangle(ctx,texture,[[x1,0],[x1,h],[x0,h]],[b,c,d],x0,x1,w,h);
+          }
+          // Opaque reverse and the same lighting on each curved panel. Two
+          // triangles sample one print; no CSS backface/strip stacking quirks.
+          ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+          if(!s.front) {const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#faecd2");g.addColorStop(1,"#e8d2ac");ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=g;ctx.lineWidth=1.5;ctx.stroke();}
+          ctx.fillStyle="rgba(72,40,18,"+s.shade.toFixed(3)+")";ctx.fill();if(!s.front){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1.2;ctx.stroke();}
         }
+        leaf.dataset.progress=t.toFixed(4);
         shadow.style.opacity=String(.72*Math.sin(Math.PI*t));
       }
       function tick(now) {

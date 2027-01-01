@@ -36,10 +36,10 @@ out('verhalen/index.html',"""<main class="page reader-page">
   </header>
   <section class="picture-book" aria-label="Prentenboek">
     <div class="book-cover">
-      <div class="reading-stage" id="readingArt" aria-label="Kijkplaat. Veeg om een bladzijde om te slaan.">
+      <div class="reading-stage" id="readingArt" role="group" aria-label="Kijkplaat. Veeg om een bladzijde om te slaan.">
         <img id="readingImage" src="/assets/campfire.webp" alt="Dieren rond een kampvuur onder de sterren" fetchpriority="high" draggable="false">
         <div class="reading-shadow" aria-hidden="true"></div>
-        <div class="paper-leaf" id="readingLeaf" aria-hidden="true"></div>
+        <canvas class="paper-leaf" id="readingLeaf" aria-hidden="true"></canvas>
       </div>
       <span class="book-ribbon" aria-hidden="true"></span>
     </div>

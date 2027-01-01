@@ -17,7 +17,7 @@ async function inspect(page,expected) {
     const art=document.getElementById("readingArt"),image=document.getElementById("readingImage"),b=image.getBoundingClientRect(),r=art.getBoundingClientRect();
     return {imageReady:image.complete&&image.naturalWidth>0,fit:getComputedStyle(image).objectFit,
       visible:b.width>0&&b.height>0&&b.left>=r.left-.01&&b.right<=r.right+.01&&b.top>=r.top-.01&&b.bottom<=r.bottom+.01,
-      noOverflow:document.documentElement.scrollWidth<=window.innerWidth,leafParts:document.querySelectorAll(".paper-strip").length};
+      noOverflow:document.documentElement.scrollWidth<=window.innerWidth,leafParts:document.querySelectorAll(".paper-leaf.is-turning").length};
   });
   assert.deepEqual(state,{imageReady:true,fit:"contain",visible:true,noOverflow:true,leafParts:0});
 }
@@ -30,9 +30,33 @@ async function scenario(engine,name,viewport,reduced=false) {
   await p.getByRole("button",{name:"Volgende bladzijde"}).click();
   if(!reduced) {
     await p.locator(".paper-leaf.is-turning").waitFor({state:"visible"});
-    await pause(225);
-    const geometry=await p.evaluate(()=>Array.from(document.querySelectorAll(".paper-strip"),e=>getComputedStyle(e).transform));
-    assert.ok(geometry.length>=24 && new Set(geometry).size>=23 && geometry.every(x=>x!=="none"));
+    // Capture in-browser canvas exactly during motion, without relying on
+    // screenshot timing (the page may settle while a full viewport is rasterized).
+    const samples=await p.evaluate(()=>new Promise((resolve,reject)=>{
+      const leaf=document.getElementById("readingLeaf"),stage=document.getElementById("readingArt"),image=document.getElementById("readingImage");
+      const samples=[];let next=.28;const start=performance.now();
+      function capture(){
+        const t=Number(leaf.dataset.progress);
+        if(Number.isFinite(t)&&t>=next&&leaf.classList.contains("is-turning")){
+          const r=stage.getBoundingClientRect(),b=image.getBoundingClientRect(),s=Math.min(b.width/image.naturalWidth,b.height/image.naturalHeight);
+          const canvas=document.createElement("canvas");canvas.width=leaf.width;canvas.height=leaf.height;
+          const ctx=canvas.getContext("2d");ctx.scale(canvas.width/r.width,canvas.height/r.height);
+          ctx.fillStyle="#f5e7cc";ctx.fillRect(0,0,r.width,r.height);
+          ctx.drawImage(image,b.left-r.left+(b.width-image.naturalWidth*s)/2,b.top-r.top+(b.height-image.naturalHeight*s)/2,image.naturalWidth*s,image.naturalHeight*s);
+          ctx.drawImage(leaf,0,0,r.width,r.height);
+          samples.push({progress:t,segments:Number(leaf.dataset.segmentCount),frame:canvas.toDataURL("image/png")});
+          next=.52;if(samples.length===2){resolve(samples);return;}
+        }
+        if(performance.now()-start>2000){reject(Error("Missed exact motion frames"));return;}
+        requestAnimationFrame(capture);
+      }
+      requestAnimationFrame(capture);
+    }));
+    assert.equal(samples.length,2);
+    for(let i=0;i<samples.length;i++){
+      assert.ok(samples[i].segments>=32 && samples[i].progress<.95);
+      fs.writeFileSync(path.join(out,name+"-exact-turn-"+i+".png"),Buffer.from(samples[i].frame.split(",")[1],"base64"));
+    }
     await p.screenshot({path:path.join(out,name+"-02-turn.png"),fullPage:true});
   } else {
     assert.equal(await p.locator(".paper-leaf").evaluate(e=>getComputedStyle(e).display),"none");
