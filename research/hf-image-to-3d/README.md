@@ -1,0 +1,39 @@
+# Image-to-3D: SOUL research adapter
+
+**Research only. Not a website feature; visual gate FAILED.** The original character sheets remain the authority. The model generates a candidate mesh, not a faithful character by definition.
+
+## Tested baseline — Stability AI / TripoSR
+
+Code: [TripoSR](https://github.com/VAST-AI-Research/TripoSR) commit `107cefdc244c39106fa830359024f6a2f1c78871`; model [stabilityai/TripoSR](https://huggingface.co/stabilityai/TripoSR) revision `5b521936b01fbe1890f6f9baed0254ab6351c04a` (MIT). Input was the front view from owner reference `references/otis-reference.jpg` SHA-256 `41ec9adfa80027a0b9ae3eb2a0511be1fc42cc36cf7822a97d9d7037b564b9c4`, exact crop (26,8,355,434), isolated locally with U2NetP and manual tail-mask correction. No image was sent to a generator service. The checkpoint was loaded on CPU with weights_only=True.
+
+128^3 extraction: 14,008 vertices / 28,004 triangles, watertight, 3 disconnected components, 57.16 s from loaded Python imports through exported GLB on two CPU threads. The fallback scikit-image marching cubes was used in this run because the native package was compiling; it is disclosed in the JSON report. GLB was 549 KiB. It is not rigged, not UV baked, and vertex color is not production PBR. Actual orbit renders confirmed volumetric geometry, the stone and recognizable silhouette, but coarse skin/color, face/eye detail and rear anatomy do not meet the reference. **Do not ship.**
+
+## Candidate backends (not executed)
+
+- [Pixal3D](https://github.com/TencentARC/Pixal3D), [weights](https://huggingface.co/TencentARC/Pixal3D): particularly promising because pixels explicitly correspond to surface geometry; official multi-view inference supports several calibrated views. Code and model card indicate MIT; dependency notices apply. CUDA / TRELLIS.2 dependencies, no GPU on our current executor. Reference sheet poses are not all identical — do not assign arbitrary 90-degree camera transforms to unlike poses. Select comparable views or fit camera parameters, then compare withheld source images.
+- [TRELLIS.2-4B](https://huggingface.co/microsoft/TRELLIS.2-4B): officially MIT, PBR mesh generation from one image; published hardware requirement >=24 GB NVIDIA, Linux. Candidate for high-detail skin/shell.
+- [Stable Fast 3D](https://huggingface.co/stabilityai/stable-fast-3d): outputs UV-unwrapped textured mesh; gating and Stability license must be accepted/reviewed before use.
+- [ActionMeshV2](https://huggingface.co/facebook/ActionMeshV2): experimental animation after a character passes identity gate; GPU, separate noncommercial research license, not a production dependency.
+
+## Reproduction (CPU research)
+
+Use a separate working directory; place scripts there. Download the pinned TripoSR source and the pinned model config/checkpoint into `TripoSR-107cefdc244c39106fa830359024f6a2f1c78871/` and `weights/` respectively, verifying the SHA-256 below. Download DINO config only from `facebook/dino-vitb16` revision `f205d5d8e640a89a2b8ef0369670dfc37cc07fc2` as `dino-config.json`; complete model weights are in the TripoSR checkpoint. U2NetP from [rembg release](https://github.com/danielgatis/rembg/releases/tag/v0.0.0) is for local masking only. Python 3.12, CPU Torch 2.6.0, numpy 1.26.4, transformers 4.35.0, huggingface-hub 0.17.3, omegaconf 2.3.0, trimesh 4.0.5, Pillow 11.3.0, einops 0.7.0, imageio, onnxruntime, opencv-python-headless, rembg 2.0.69, scikit-image. Optional native torchmcubes revision `a9ac95aa329957ba646e7bb057f825f5dfa77f38` (MPL-2.0); if not installed, the explicit SciPy-stack fallback in the pilot is used.
+
+```sh
+python -c "from PIL import Image; Image.open('/path/to/soul/references/otis-reference.jpg').crop((26,8,355,434)).save('otis-front-original-crop.png')"
+python prepare.py
+python mask_direct.py
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python pilot.py
+blender -b -t 2 -P render_orbit.py
+```
+
+SHA-256:
+- config.yaml: 74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62
+- model.ckpt: 429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee
+- dino-config.json: b87c0270b97db085fd82cf114a761fd0f62ae7914fbd407c752a2260646b689c
+- u2netp.onnx: 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8
+- 128³ candidate GLB: aec3f7b5e97f200e4df31bf3a32c607876567ed1323238e516a163b2c0a7d105
+
+## Integration boundary
+
+SOUL uses approved, versioned GLB assets in its existing 3D renderer, not external inference requests at reader runtime. Before an asset enters the website: compare source front/side/back and rotated views; correct eyes, expression, paw/stone, palette and fur; build rig, bake PBR and inspect actual LOD renders, then test mobile/WebGL performance and fallback. Geometry counts and silhouette overlap alone cannot pass the quality gate. No production files or live website are changed on this branch.
