@@ -1,0 +1,111 @@
+{
+  "skin": {
+    "vertices": 77823,
+    "faces": 77175,
+    "edges": 154996,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0
+  },
+  "skin_connected_components": [
+    77823
+  ],
+  "carapace": {
+    "vertices": 10562,
+    "faces": 10720,
+    "edges": 21280,
+    "boundary_edges": 0,
+    "nonmanifold_edges": 0
+  },
+  "legs": 4,
+  "toes_per_foot": {
+    "front.R": 3,
+    "hind.R": 3,
+    "front.L": 3,
+    "hind.L": 3
+  },
+  "central_sun": 1,
+  "planets": 8,
+  "rig_bones": [
+    "Body",
+    "Neck",
+    "Head",
+    "Tail",
+    "front.R",
+    "hind.R",
+    "front.L",
+    "hind.L"
+  ],
+  "mesh_count": 47,
+  "triangles": 337920,
+  "reference_planes": 0,
+  "procedural_textured_materials": 6,
+  "pose_test": {
+    "max_skin_vertex_displacement": 0.19290585608263655,
+    "affected_skin_vertices_over_0_01": 33525,
+    "front_left_middle_toe_displacement": 0.1941644690350075,
+    "left_iris_displacement": 0.08268729767951231
+  },
+  "views": {
+    "front": [
+      [
+        0,
+        7,
+        1.52
+      ],
+      [
+        0,
+        0.1,
+        1.07
+      ],
+      3.12
+    ],
+    "side": [
+      [
+        7,
+        0.1,
+        4.7
+      ],
+      [
+        0,
+        0.08,
+        1.07
+      ],
+      3.55
+    ],
+    "quarter": [
+      [
+        4.8,
+        6.6,
+        3.4
+      ],
+      [
+        0,
+        0.07,
+        1.01
+      ],
+      3.65
+    ],
+    "top": [
+      [
+        0,
+        0.03,
+        8
+      ],
+      [
+        0,
+        0.1,
+        0
+      ],
+      3.7
+    ]
+  },
+  "render": {
+    "resolution": [
+      1024,
+      1024
+    ],
+    "cycles_samples": 96,
+    "denoise": false,
+    "color_transform": "AgX"
+  }
+}
