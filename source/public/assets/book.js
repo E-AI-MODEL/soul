@@ -109,7 +109,7 @@
   if(!stage) return;
   const image=$("readingImage"),leaf=$("readingLeaf"),title=$("readingTitle"),copy=$("readingText");
   const prev=$("readingPrev"),next=$("readingNext"),count=$("readingCount"),status=$("readingStatus"),progress=$("readingProgress");
-  const shadow=stage.querySelector(".reading-shadow");
+  const shadow=$("readingShadow");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const queue=new PageQueue(PAGES.length), cache=new Map();
   let active=false, finishTurn=null, pointer=null, slowDevice=false;
@@ -177,8 +177,8 @@
     leaf.classList.add("is-turning");spread.setAttribute("aria-busy","true");leaf.dataset.segmentCount=String(n);
     if(mobile){applyImage(newIndex);setWords(newIndex);}else if(direction>0)setWords(newIndex);else applyImage(newIndex);
     let progress=0;
-    function paint(t){progress=clamp(t,0,1);const panels=projectSheet(paper,h,n,progress,direction,!mobile,true);for(const p of panels)for(const pt of p.points)pt[1]+=pad;rasterLeaf(panels,w,renderH,front,frame,back,paper);ctx.putImageData(frame,0,0);leaf.dataset.progress=progress.toFixed(4);spread.style.setProperty("--turn-shadow",String(Math.sin(Math.PI*progress)*.64));}
-    function end(commit){const index=commit?newIndex:from;applyImage(index);setWords(index);leaf.classList.remove("is-turning");spread.removeAttribute("aria-busy");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;delete leaf.dataset.dragRatio;spread.style.setProperty("--turn-shadow","0");finishTurn=null;}
+    function paint(t){progress=clamp(t,0,1);const panels=projectSheet(paper,h,n,progress,direction,!mobile,true);for(const p of panels)for(const pt of p.points)pt[1]+=pad;rasterLeaf(panels,w,renderH,front,frame,back,paper);ctx.putImageData(frame,0,0);leaf.dataset.progress=progress.toFixed(4);shadow.style.opacity=String(Math.sin(Math.PI*progress)*.64);}
+    function end(commit){const index=commit?newIndex:from;applyImage(index);setWords(index);leaf.classList.remove("is-turning");spread.removeAttribute("aria-busy");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;delete leaf.dataset.dragRatio;shadow.style.opacity="0";finishTurn=null;}
     paint(0);
     function drag(ratio){
       // Invert the projected free edge rather than force an unrelated timer.

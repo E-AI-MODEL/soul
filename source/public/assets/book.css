@@ -81,5 +81,5 @@
 /* The two sides of the physical leaf are rasterized from the same printed content. */
 .book-spread{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .book-spread:active{cursor:grabbing}
-.full-leaf,.full-leaf.backwards{inset:0;width:100%;height:100%;transform:none;will-change:auto;pointer-events:none;z-index:10}
-.book-spread::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;opacity:var(--turn-shadow,0);background:linear-gradient(90deg,transparent 30%,#50301c80 49%,#50301c65 52%,transparent 72%)}
+.full-leaf,.full-leaf.backwards{inset:0;width:100%;height:100%;transform:translateZ(0);will-change:transform;pointer-events:none;z-index:10}
+.book-spread>.reading-shadow{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;will-change:opacity;transform:translateZ(0);background:linear-gradient(90deg,transparent 30%,#50301c80 49%,#50301c65 52%,transparent 72%)}

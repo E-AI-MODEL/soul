@@ -38,7 +38,6 @@ out('verhalen/index.html',"""<main class="page reader-page">
     <div class="book-cover">
       <div class="reading-stage" id="readingArt" role="group" aria-label="Kijkplaat. Veeg om een bladzijde om te slaan.">
         <img id="readingImage" src="/assets/campfire.webp" alt="Dieren rond een kampvuur onder de sterren" fetchpriority="high" draggable="false">
-        <div class="reading-shadow" aria-hidden="true"></div>
 
       </div>
       <span class="book-ribbon" aria-hidden="true"></span>
@@ -48,6 +47,7 @@ out('verhalen/index.html',"""<main class="page reader-page">
       <h2 id="readingTitle">Rond het vuur</h2>
       <p class="reading-description" id="readingText">Verschillende dieren zitten dicht bij elkaar, onder de sterren.</p>
     </div>
+    <div class="reading-shadow" id="readingShadow" aria-hidden="true"></div>
     <canvas class="full-leaf paper-leaf" id="readingLeaf" aria-hidden="true"></canvas>
     </div>
     <div class="reading-navigation">
