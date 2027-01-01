@@ -101,3 +101,8 @@ test("double-sided spread places paper from right page onto left and back again"
  assert.equal(dragPhase(500,350,48,0,direction,spread),0);
  }
  });
+
+ test("one moving compositor surface covers the complete curved leaf across both pages",()=>{
+ const paper=500,h=350,w=1000,surface=paper*1.08+4;
+ for(const direction of [1,-1])for(let i=0;i<=100;i++){const panels=projectSheet(paper,h,48,i/100,direction,true,true),xs=panels.flatMap(p=>p.points.map(q=>q[0]));const min=Math.min(...xs),max=Math.max(...xs),offset=Math.max(0,Math.min(w-surface,min-2));assert.ok(min>=offset-1e-8);assert.ok(max<=offset+surface+1e-8);}
+ });
