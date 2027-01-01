@@ -1,0 +1,27 @@
+name: SOUL reader browser review
+on:
+  push:
+    branches: [feature/reader-shell]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build.py && python3 scripts/validate.py && python3 -m unittest discover -s tests -v
+      - run: npm install --no-save --ignore-scripts playwright@1.58.2
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          python3 -m http.server 8123 --directory dist > /tmp/soul-reader.log 2>&1 &
+          node tests/reader-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: SOUL-reader-frames
+          path: reader-screenshots/
+          if-no-files-found: warn
+          retention-days: 30

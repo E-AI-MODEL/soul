@@ -1,0 +1,74 @@
+[
+  {
+    "path": "source/public/assets/reader/four-friends-landscape-1536.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "2fb779159207ec41aefd89491172bb3d29a7e16d",
+    "size": 201536,
+    "width": 1536,
+    "height": 864,
+    "sha256": "b0701c8741e9fec7e3b4f903996265434730f68808457a3a72ec09dc22cd1b15",
+    "source_sha256": "f308434e4321d64d2518ea0617d98e6cc40839a0c3aa8b62a8fb41aa5b7d4579",
+    "source": "references/four-friends-landscape.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/four-friends-landscape-640.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "1542925970b706ec622bab701eab48e6639e5c50",
+    "size": 49976,
+    "width": 640,
+    "height": 360,
+    "sha256": "8f4062224de349826605ba4b29e4a18eae1d47e1bae6e1b7df72597a9ffe5824",
+    "source_sha256": "f308434e4321d64d2518ea0617d98e6cc40839a0c3aa8b62a8fb41aa5b7d4579",
+    "source": "references/four-friends-landscape.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/four-friends-portrait-864.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "f0b95a417a412140b4b57b4817d4893de23c326e",
+    "size": 197022,
+    "width": 864,
+    "height": 1536,
+    "sha256": "bd06668e39df03e3d726e801dc527c13d304136a805baca64519ad4f2cce666b",
+    "source_sha256": "9b7137a57a3a83f87d65993453927f87519847ac60e952f696618329c9b6ad3a",
+    "source": "references/four-friends-portrait.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/four-friends-portrait-480.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "df5bffdb5cae8988ea203d844fd9139ed171c1ba",
+    "size": 74548,
+    "width": 480,
+    "height": 853,
+    "sha256": "1adf044be3c4a181e1d532c903276f213040937b9944ed8e52c26e72d8d37902",
+    "source_sha256": "9b7137a57a3a83f87d65993453927f87519847ac60e952f696618329c9b6ad3a",
+    "source": "references/four-friends-portrait.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/world-panorama-1536.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "a10976c1917c7e57e41a9999adf8bd857ab34de1",
+    "size": 542638,
+    "width": 1536,
+    "height": 1024,
+    "sha256": "b83e03fdf5ada487790947f858028eb4e9747b24b2526c11fee86af4fe8d2c6d",
+    "source_sha256": "b3cd6df0ced2367d031fabcc372b5c63e89d06560823b66d70412a59bb2f8a47",
+    "source": "references/world-panorama.jpg"
+  },
+  {
+    "path": "source/public/assets/reader/world-panorama-768.webp",
+    "mode": "100644",
+    "type": "blob",
+    "sha": "92b25a1312420938c49fa340a24f910dc0a276ff",
+    "size": 141274,
+    "width": 768,
+    "height": 512,
+    "sha256": "a8be8e8baad45005c1820095ae22b3210af4f1a3fccc5aaa90218f0f934d25f1",
+    "source_sha256": "b3cd6df0ced2367d031fabcc372b5c63e89d06560823b66d70412a59bb2f8a47",
+    "source": "references/world-panorama.jpg"
+  }
+]
