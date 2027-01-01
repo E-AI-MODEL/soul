@@ -37,3 +37,9 @@ SHA-256:
 ## Integration boundary
 
 SOUL uses approved, versioned GLB assets in its existing 3D renderer, not external inference requests at reader runtime. Before an asset enters the website: compare source front/side/back and rotated views; correct eyes, expression, paw/stone, palette and fur; build rig, bake PBR and inspect actual LOD renders, then test mobile/WebGL performance and fallback. Geometry counts and silhouette overlap alone cannot pass the quality gate. No production files or live website are changed on this branch.
+
+## Native 256³ repeat
+
+The installed native torchmcubes path produced 57,931 vertices and 115,636 triangles (2,315,552-byte GLB, SHA-256 `6f40765cbc6f84b2e5ffa8350f645f9b6a932957ccb8571a0dae753c5430051d`) in 48.067 s from completed imports. It is not watertight and contains 6 components. Eight real smooth-shaded Blender views: face shape and overall silhouette improved relative to the 128³ candidate, but fur is still wood-like, eyes lack the illustrated character's form and gloss, and paws/stone detail is inadequate. The quality gate remains FAILED. These timings are individual observed runs, not a speed ranking.
+
+For this repeat: `TSR_RESOLUTION=256 TSR_SUFFIX=-256 python pilot.py` and `blender -b -t 2 -P render_orbit_256.py`. See [report](pilot-report-256.json).
