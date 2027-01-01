@@ -24,6 +24,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/soul-browser" --no-audit --no-fund --ignore-scripts --save-exact playwright@1.62.1
           "$RUNNER_TEMP/soul-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
       - name: Real engine interaction tests
+        timeout-minutes: 3
         run: |
           export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
           node tests/book-browser.cjs

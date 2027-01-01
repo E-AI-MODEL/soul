@@ -10,6 +10,7 @@
   ];
   const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
   const ease = t => t*t*(3-2*t);
+  const advanceElapsed=(elapsed,delta,duration=650)=>Math.min(duration,elapsed+clamp(delta,0,95));
   // A queued intent, not an overlapping stack of leaves. It can reverse safely.
   class PageQueue {
     constructor(count) { this.count=count; this.index=0; this.desired=0; }
@@ -22,7 +23,7 @@
   // Chain the midpoints of equal-width strips along a flexible, cylindrical leaf.
   // Cumulative x/z keeps neighbours attached; direction mirrors the same paper geometry.
   function curveSheet(width, count, progress, direction=1) {
-    const t=ease(clamp(progress,0,1)), bend=.95*Math.sin(Math.PI*t), step=width/count;
+    const t=Math.pow(ease(clamp(progress,0,1)),1.28), bend=.95*Math.sin(Math.PI*t), step=width/count;
     const pieces=[]; let x=direction===1?0:width,z=0;
     for(let i=0;i<count;i++) {
       const along=(i+.5)/count;
@@ -34,6 +35,54 @@
     return pieces;
   }
 
+  function projectSheet(width,height,count,progress,direction=1) {
+    const distance=2.6*width,cx=width/2,cy=height/2;
+    const project=(x,y,z)=>{const k=distance/(distance-z);return [cx+(x-cx)*k,cy+(y-cy)*k];};
+    return curveSheet(width,count,progress,direction).map(s=>{
+      const dx=s.step*.5*Math.cos(s.angle),dz=-s.step*.5*Math.sin(s.angle);
+      const points=[project(s.x-dx,0,s.z-dz),project(s.x+dx,0,s.z+dz),project(s.x+dx,height,s.z+dz),project(s.x-dx,height,s.z-dz)];
+      return {...s,points,front:points[1][0]>points[0][0]};
+    }).sort((a,b)=>a.z-b.z);
+  }
+  // Every output column is owned by one depth-sorted physical panel.
+  // Single-pass rasterization replaces anti-aliased polygon edges: no strip
+  // gaps, no double translucent shading at a shared edge. Use logical pixel
+  // density only while turning; the resting print remains its original art.
+  function rasterLeaf(panels,width,height,texture,frame) {
+    const {width:tw,height:th,data:tex}=texture,{width:fw,height:fh,data:out}=frame;
+    out.fill(0);
+    const xScale=fw/width,yScale=fh/height,columns=new Array(fw);
+    for(const panel of panels) {
+      const [a,b,c,d]=panel.points,span=b[0]-a[0];
+      if(Math.abs(span)<1e-8)continue;
+      const lo=Math.max(0,Math.ceil(Math.min(a[0],b[0])*xScale-.5));
+      const hi=Math.min(fw-1,Math.floor(Math.max(a[0],b[0])*xScale-.5));
+      for(let x=lo;x<=hi;x++) {
+        const t=clamp(((x+.5)/xScale-a[0])/span,0,1);
+        const top=(a[1]+(b[1]-a[1])*t)*yScale,bot=(d[1]+(c[1]-d[1])*t)*yScale;
+        if(bot<=top)continue;
+        const srcX=clamp((panel.sourceIndex+t)*panel.step/width*tw-.5,0,tw-1),sx=Math.floor(srcX),mix=srcX-sx;
+        columns[x]={top,bot,sx,mix,front:panel.front,shade:panel.shade};
+      }
+    }
+    for(let x=0;x<fw;x++) {
+      const col=columns[x];if(!col)continue;
+      const {top,bot,sx,mix,front,shade}=col,ys=Math.max(0,Math.ceil(top-.5)),ye=Math.min(fh-1,Math.floor(bot-.5));
+      const step=th/(bot-top),gain=1-shade*.75,rr=72*(1-gain),gg=40*(1-gain),bb=18*(1-gain);
+      let sourceY=(ys+.5-top)*step-.5;
+      for(let y=ys;y<=ye;y++,sourceY+=step) {
+        const k=(y*fw+x)*4;let r,g,b;
+        if(front) {
+          const sy=clamp(Math.round(sourceY),0,th-1),j=(sy*tw+sx)*4,l=sx+1<tw?j+4:j;
+          r=tex[j]+(tex[l]-tex[j])*mix;g=tex[j+1]+(tex[l+1]-tex[j+1])*mix;b=tex[j+2]+(tex[l+2]-tex[j+2])*mix;
+        } else {
+          const t=clamp((y+.5-top)/(bot-top),0,1);r=250-18*t;g=236-20*t;b=210-28*t;
+        }
+        out[k]=r*gain+rr;out[k+1]=g*gain+gg;out[k+2]=b*gain+bb;out[k+3]=255;
+      }
+    }
+    return out;
+  }
   function contain(w,h,sw,sh) {
     const scale=Math.min(w/sw,h/sh);
     return {width:sw*scale,height:sh*scale,x:(w-sw*scale)/2,y:(h-sh*scale)/2};
@@ -41,7 +90,7 @@
   function swipeDirection(dx,dy) { return Math.abs(dx)>=42 && Math.abs(dx)>Math.abs(dy)*1.3 ? (dx<0?1:-1) : 0; }
 
   if(typeof module!=="undefined" && module.exports) {
-    module.exports={PageQueue,curveSheet,contain,swipeDirection,PAGES};
+    module.exports={PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,PAGES};
     return;
   }
   const $=id=>document.getElementById(id);
@@ -52,7 +101,7 @@
   const shadow=stage.querySelector(".reading-shadow");
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const queue=new PageQueue(PAGES.length), cache=new Map();
-  let active=false, finishTurn=null, pointer=null;
+  let active=false, finishTurn=null, pointer=null, slowDevice=false;
   const srcFor=i=>"/assets/"+PAGES[i][0]+".webp";
 
   function fetchImage(i) {
@@ -84,54 +133,50 @@
   function applyImage(i) { image.src=srcFor(i); image.alt=PAGES[i][3]; }
 
   function animateLeaf(oldImage,newIndex,direction) {
-    if(reduced.matches || document.hidden) { applyImage(newIndex); return Promise.resolve(); }
+    if(reduced.matches || document.hidden || slowDevice) { applyImage(newIndex); return Promise.resolve(); }
     const rect=stage.getBoundingClientRect(),slot=image.getBoundingClientRect(),w=rect.width,h=rect.height;
     if(w<30||h<30) { applyImage(newIndex); return Promise.resolve(); }
     // Fit the printed image within the exact DOM image slot, including any margins.
     const fit=contain(slot.width,slot.height,oldImage.naturalWidth,oldImage.naturalHeight);
     const fitX=slot.left-rect.left+fit.x,fitY=slot.top-rect.top+fit.y;
-    const n=clamp(Math.round(w/18),24,52),step=w/n,texture=oldImage.src;
-    const strips=[];
-    const frag=document.createDocumentFragment();
-    for(let i=0;i<n;i++) {
-      const strip=document.createElement("span"),front=document.createElement("span"),back=document.createElement("span");
-      strip.className="paper-strip";front.className="paper-face paper-front";back.className="paper-face paper-back";
-      const sourceIndex=direction===1?i:n-1-i; const x0=sourceIndex*step;
-      strip.style.width=(step+.15)+"px";
-      front.style.backgroundImage='url("'+texture+'")';
-      front.style.backgroundSize=fit.width+"px "+fit.height+"px";
-      front.style.backgroundPosition=(fitX-x0)+"px "+fitY+"px";
-      strip.append(front,back);frag.append(strip);strips.push(strip);
-    }
-    leaf.append(frag);leaf.classList.add("is-turning");shadow.classList.toggle("back",direction<0);
+    const n=clamp(Math.round(w/14),32,64),dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(225000/(w*h)));
+    const ctx=leaf.getContext("2d");
+    if(!ctx){applyImage(newIndex);return Promise.resolve();}
+    leaf.width=Math.round(w*dpr); leaf.height=Math.round(h*dpr);
+    const texture=document.createElement("canvas");texture.width=leaf.width;texture.height=leaf.height;
+    const tex=texture.getContext("2d",{willReadFrequently:true});tex.setTransform(texture.width/w,0,0,texture.height/h,0,0);
+    tex.fillStyle="#f5e7cc";tex.fillRect(0,0,w,h);tex.drawImage(oldImage,fitX,fitY,fit.width,fit.height);
+    const pixels=tex.getImageData(0,0,texture.width,texture.height),frameData=ctx.createImageData(leaf.width,leaf.height);
+    leaf.classList.add("is-turning");leaf.dataset.segmentCount=String(n);
+    shadow.classList.toggle("back",direction<0);
     return new Promise(resolve=>{
-      let done=false, frame=0,timer=0,start=null;
+      let done=false, frame=0,timer=0,previous=null,elapsed=0,slowFrames=0;
       function finish() {
         if(done) return;done=true;
         cancelAnimationFrame(frame);clearTimeout(timer);
-        leaf.classList.remove("is-turning");leaf.replaceChildren();shadow.style.opacity="0";
+        leaf.classList.remove("is-turning");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;shadow.style.opacity="0";
         finishTurn=null;resolve();
       }
       function paint(t) {
-        const pieces=curveSheet(w,n,t,direction);
-        for(let i=0;i<n;i++) {
-          const s=pieces[i], strip=strips[i];
-          strip.style.transform="translate3d("+(s.x-step/2)+"px,0,"+s.z+"px) rotateY("+s.angle+"rad)";
-          strip.style.setProperty("--strip-shade",s.shade.toFixed(3));
-        }
+        rasterLeaf(projectSheet(w,h,n,t,direction),w,h,pixels,frameData);
+        ctx.putImageData(frameData,0,0);
+        leaf.dataset.progress=t.toFixed(4);
         shadow.style.opacity=String(.72*Math.sin(Math.PI*t));
       }
       function tick(now) {
-        if(start===null)start=now;
-        const t=Math.min(1,(now-start)/650);
-        paint(t);
+        const delta=previous===null?0:now-previous;previous=now;
+        // A throttled frame must not jump over the folded sheet. Bound each
+        // visible phase step and skip later animation if this device is slow.
+        if(delta>120&&++slowFrames>=2)slowDevice=true;
+        elapsed=advanceElapsed(elapsed,delta);
+        const t=elapsed/650;paint(t);
         if(t===1)finish();else frame=requestAnimationFrame(tick);
       }
       finishTurn=finish;paint(0);
       // The next image is already decoded and sits beneath the physical leaf.
       applyImage(newIndex);
       frame=requestAnimationFrame(tick);
-      timer=setTimeout(finish,850);
+      timer=setTimeout(finish,1800);
     });
   }
   async function pump() {

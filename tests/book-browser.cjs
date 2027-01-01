@@ -17,22 +17,86 @@ async function inspect(page,expected) {
     const art=document.getElementById("readingArt"),image=document.getElementById("readingImage"),b=image.getBoundingClientRect(),r=art.getBoundingClientRect();
     return {imageReady:image.complete&&image.naturalWidth>0,fit:getComputedStyle(image).objectFit,
       visible:b.width>0&&b.height>0&&b.left>=r.left-.01&&b.right<=r.right+.01&&b.top>=r.top-.01&&b.bottom<=r.bottom+.01,
-      noOverflow:document.documentElement.scrollWidth<=window.innerWidth,leafParts:document.querySelectorAll(".paper-strip").length};
+      noOverflow:document.documentElement.scrollWidth<=window.innerWidth,leafParts:document.querySelectorAll(".paper-leaf.is-turning").length};
   });
   assert.deepEqual(state,{imageReady:true,fit:"contain",visible:true,noOverflow:true,leafParts:0});
 }
 async function scenario(engine,name,viewport,reduced=false) {
   const b=await engine.launch({headless:true}); const p=await b.newPage({viewport,reducedMotion:reduced?"reduce":"no-preference",
     hasTouch:viewport.width<500,isMobile:viewport.width<500,deviceScaleFactor:1});
+  console.log(name+": started");
+  try {
   const errors=[]; p.on("pageerror",e=>errors.push(String(e)));
   await p.goto(address,{waitUntil:"load"});await inspect(p,1);
+  if(!reduced) {
+    // Separate production cadence run: no capture, canvas copy or PNG encode.
+    await p.evaluate(()=>{
+      const leaf=document.getElementById("readingLeaf");
+      window.__bookCadence=new Promise((resolve,reject)=>{
+        const frames=[];const timeout=setTimeout(()=>{observer.disconnect();reject(Error("Cadence probe timeout"));},5000);
+        const observer=new MutationObserver(()=>{
+          const val=leaf.dataset.progress;
+          if(val!==undefined)frames.push({t:performance.now(),progress:Number(val)});
+          else if(frames.length){clearTimeout(timeout);observer.disconnect();resolve(frames);}
+        });
+        observer.observe(leaf,{attributes:true,attributeFilter:["data-progress"]});
+      });window.__bookCadence.catch(()=>{});
+    });
+    await p.getByRole("button",{name:"Volgende bladzijde"}).click();
+    await inspect(p,2);
+    const frames=await p.evaluate(()=>window.__bookCadence);
+    const distinct=frames.filter(f=>f.progress>0&&f.progress<1);
+    assert.ok(new Set(distinct.map(f=>f.progress)).size>=2,"Fewer than two actual production intermediate frames");
+    const gaps=frames.slice(1).map((f,i)=>f.t-frames[i].t).sort((a,b)=>a-b);
+    const timing={frames,intermediate:distinct.length,medianGapMs:gaps[Math.floor(gaps.length/2)]??0,maxGapMs:gaps.at(-1)??0,
+      durationMs:frames.at(-1).t-frames[0].t};
+    fs.writeFileSync(path.join(out,name+"-production-cadence.json"),JSON.stringify(timing,null,2));
+    console.log(name+": production cadence "+JSON.stringify({...timing,frames:undefined}));
+    // Fresh document so adaptive low-motion state from the independent probe
+    // cannot influence the screenshot scenario.
+    await p.reload({waitUntil:"load"});await inspect(p,1);
+  }
   await p.screenshot({path:path.join(out,name+"-01-start.png"),fullPage:true});
+  if(!reduced) {
+    // Arm an in-page observer before user input. This cannot miss the short
+    // animation due to WebKit command latency or full-page screenshot resizing.
+    await p.evaluate(()=>{
+      const leaf=document.getElementById("readingLeaf"),stage=document.getElementById("readingArt"),image=document.getElementById("readingImage");
+      window.__bookFrames=new Promise((resolve,reject)=>{
+        const samples=[];let next=.18;
+        const timeout=setTimeout(()=>{observer.disconnect();reject(Error("Missed motion frames: "+samples.map(s=>s.progress).join(",")));},5000);
+        const observer=new MutationObserver(()=>{
+          try{
+            const t=Number(leaf.dataset.progress);
+            if(!Number.isFinite(t)||t<next||!leaf.classList.contains("is-turning")||!image.complete||!image.naturalWidth)return;
+            const r=stage.getBoundingClientRect(),b=image.getBoundingClientRect(),s=Math.min(b.width/image.naturalWidth,b.height/image.naturalHeight);
+            const canvas=document.createElement("canvas");canvas.width=leaf.width;canvas.height=leaf.height;
+            const ctx=canvas.getContext("2d");ctx.scale(canvas.width/r.width,canvas.height/r.height);
+            ctx.fillStyle="#f5e7cc";ctx.fillRect(0,0,r.width,r.height);
+            ctx.drawImage(image,b.left-r.left+(b.width-image.naturalWidth*s)/2,b.top-r.top+(b.height-image.naturalHeight*s)/2,image.naturalWidth*s,image.naturalHeight*s);
+            ctx.drawImage(leaf,0,0,r.width,r.height);
+            samples.push({progress:t,segments:Number(leaf.dataset.segmentCount),canvas});
+            next=.39;
+            if(samples.length===2){clearTimeout(timeout);observer.disconnect();resolve(samples);}
+          }catch(e){clearTimeout(timeout);observer.disconnect();reject(e);}
+        });
+        observer.observe(leaf,{attributes:true,attributeFilter:["data-progress"]});
+      });
+      window.__bookFrames.catch(()=>{});
+    });
+  }
   await p.getByRole("button",{name:"Volgende bladzijde"}).click();
   if(!reduced) {
-    await p.locator(".paper-leaf.is-turning").waitFor({state:"visible"});
-    await pause(225);
-    const geometry=await p.evaluate(()=>Array.from(document.querySelectorAll(".paper-strip"),e=>getComputedStyle(e).transform));
-    assert.ok(geometry.length>=24 && new Set(geometry).size>=23 && geometry.every(x=>x!=="none"));
+    // Finish the user-visible turn first, then encode retained canvases. No
+    // synchronous PNG work is allowed during animation.
+    await inspect(p,2);
+    const samples=await p.evaluate(async()=>{const data=await window.__bookFrames;return data.map(({canvas,...meta})=>({...meta,frame:canvas.toDataURL("image/png")}));});
+    assert.equal(samples.length,2);
+    for(let i=0;i<samples.length;i++){
+      assert.ok(samples[i].segments>=32 && samples[i].progress<.85);
+      fs.writeFileSync(path.join(out,name+"-exact-turn-"+i+".png"),Buffer.from(samples[i].frame.split(",")[1],"base64"));
+    }
+    console.log(name+": exact render progress "+samples.map(s=>s.progress).join(", "));
     await p.screenshot({path:path.join(out,name+"-02-turn.png"),fullPage:true});
   } else {
     assert.equal(await p.locator(".paper-leaf").evaluate(e=>getComputedStyle(e).display),"none");
@@ -59,7 +123,11 @@ async function scenario(engine,name,viewport,reduced=false) {
   await p.screenshot({path:path.join(out,name+"-04-last.png"),fullPage:true});
   assert.deepEqual(errors,[]);
   console.log(name+": PASS (buttons, keyboard, rapid intent, horizontal pointer gesture, bounds, geometry, aspect and overflow)");
-  await b.close();
+  } catch(e) {
+    console.error(name+": FAIL",e);
+    await p.screenshot({path:path.join(out,name+"-failure.png"),fullPage:true,timeout:5000}).catch(()=>{});
+    throw e;
+  } finally { await b.close(); }
 }
 (async()=>{try{
   await start();
@@ -68,4 +136,4 @@ async function scenario(engine,name,viewport,reduced=false) {
     await scenario(engine,n+"-phone",{width:390,height:844});
     await scenario(engine,n+"-reduced",{width:390,height:844},true);
   }
-}finally{server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
+}finally{server.kill();}})().catch(e=>{console.error(e);process.exit(1);});
