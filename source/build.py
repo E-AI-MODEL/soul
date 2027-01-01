@@ -17,10 +17,10 @@ out('index.html','''<main class="soul-home soul-immersive">
  <h1 class="soul-scene-heading" id="soul-title">Vier vrienden.<br>Eén wereld.</h1>
  <a href="/" class="soul-brand soul-scene-brand" aria-label="SOUL, begin"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M16 1.5c1.9 8.5 4.7 12.2 14.5 14.5-9.8 2.3-12.6 6-14.5 14.5C14.1 22 11.3 18.3 1.5 16 11.3 13.7 14.1 10 16 1.5Z" fill="currentColor"/><circle cx="16" cy="16" r="3" fill="#102a2a"/></svg>SOUL</a>
  <div class="soul-world-surface" id="soul-world-surface" data-scene-kind="illustration">
-   <picture class="soul-art">
+   <div class="soul-source-frame"><picture class="soul-art">
    <source media="(max-width:700px)" srcset="/assets/reader/four-friends-portrait-480.webp 480w, /assets/reader/four-friends-portrait-864.webp 864w" sizes="100vw">
    <img src="/assets/reader/four-friends-landscape-1536.webp" srcset="/assets/reader/four-friends-landscape-640.webp 640w, /assets/reader/four-friends-landscape-1536.webp 1536w" sizes="100vw" width="1536" height="864" alt="Stoffel de schildpad, Otis de otter, Uliya de uil en Lio de leeuw kijken samen naar een gouden vlinder aan het water." fetchpriority="high">
-   </picture>
+   </picture><a class="soul-butterfly-portal" href="/wereld/" aria-label="Volg de gouden vlinder naar de wereld"><span aria-hidden="true"></span></a></div>
  </div>
  <nav class="soul-nav soul-scene-destinations" aria-label="Kies je avontuur">
    <a class="soul-cta soul-scene-world" href="/wereld/" aria-label="Ga op avontuur in de wereld">Ga op avontuur <span aria-hidden="true">✦</span></a>

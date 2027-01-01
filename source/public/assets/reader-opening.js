@@ -117,17 +117,22 @@
       mx.fillStyle=g;wedge(mx,r*(.96-i*.095));
     }
     mx.restore();
-    // Atmospheric scattering is equally feathered and remains below the
-    // bloom of the original golden butterfly. No hard flash at the turn.
+    return {dx,dy,len,nx,ny};
+  }
+  // Light scattered in the air is in front of the darkened scene. Its
+  // brightness is intentionally restrained and diminishes at the final turn.
+  function scatter(ox,oy,x,y,r,ray,t){
+    const {nx,ny}=ray;
     ctx.save();ctx.globalCompositeOperation='screen';
-    for(let i=0;i<6;i++){
-      const glow=ctx.createLinearGradient(ox,oy,x,y),a=.012+i*.004;
-      glow.addColorStop(0,'rgba(255,215,145,0)');glow.addColorStop(.34,'rgba(255,218,156,'+(a*.6)+')');
-      glow.addColorStop(.72,'rgba(255,229,182,'+a+')');glow.addColorStop(1,'rgba(255,229,182,0)');
-      ctx.fillStyle=glow;wedge(ctx,r*(.82-i*.10));
+    for(let i=0;i<7;i++){
+      const glow=ctx.createLinearGradient(ox,oy,x,y),a=(.013+i*.0035)*(1-smooth((t-.72)/.28));
+      glow.addColorStop(0,'rgba(255,215,145,0)');glow.addColorStop(.28,'rgba(255,218,156,'+(a*.65)+')');
+      glow.addColorStop(.73,'rgba(255,229,182,'+a+')');glow.addColorStop(1,'rgba(255,229,182,0)');
+      ctx.fillStyle=glow;
+      const rw=r*(.84-i*.095);
+      ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x+nx*rw,y+ny*rw);ctx.lineTo(x-nx*rw,y-ny*rw);ctx.closePath();ctx.fill();
     }
     ctx.restore();
-    return {dx,dy,len,nx,ny};
   }
   function draw(nu) {
     if(ended)return;
@@ -154,6 +159,7 @@
     const ray=cone(originX,originY,x,y,r,t,strength);
     pool(x,y,r,1.13,strength);mx.globalCompositeOperation='source-over';
     ctx.drawImage(mask,0,0,w,h);
+    if(img)scatter(originX,originY,x,y,r,ray,t);
     // Motes stay behind the reader controls and inside the illuminated cone.
     // These are tiny warm flecks, not images of new characters or real stars.
     if(img){

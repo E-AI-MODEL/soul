@@ -68,10 +68,22 @@ for(const [n,engine,settings] of [
  assert.equal(await after.p.locator('.soul-scene-destinations a').count(),3);
  assert.equal(await after.p.locator('.soul-header,.soul-footer,.soul-land-entry').count(),0,'no editorial homepage underneath');
  const surface=await after.p.locator('#soul-world-surface').boundingBox();assert(surface.width>=settings.viewport.width-1&&surface.height>=settings.viewport.height-1,'full viewport scene');
+ const frame=await after.p.locator('.soul-source-frame').boundingBox(),hit=await after.p.locator('.soul-butterfly-portal').boundingBox();
+ const mobile=n.startsWith('webkit'),sx=mobile?.5:.474,sy=mobile?.43:.788;
+ assert(Math.abs(frame.width/frame.height-(mobile?9/16:16/9))<.007,'actual source aspect ratio');
+ assert(Math.abs(hit.x+hit.width/2-(frame.x+frame.width*sx))<1.5,'source-locked x');
+ assert(Math.abs(hit.y+hit.height/2-(frame.y+frame.height*sy))<1.5,'source-locked y');
+ assert(hit.width>=43.5&&hit.width<=96.5&&hit.height>=43.5&&hit.height<=96.5,'bounded hit target');
+ assert.equal(await after.p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('.soul-butterfly-portal')?.getAttribute('href'),{x:hit.x+hit.width/2,y:hit.y+hit.height/2}),'/wereld/');
+ assert.equal(await after.p.evaluate(({x,y})=>!!document.elementFromPoint(x,y)?.closest('.soul-butterfly-portal'),{x:Math.min(frame.x+frame.width-1,hit.x+hit.width+15),y:hit.y+hit.height/2}),false,'no giant false hit');
  // Repeat visit stays fast even with the cached illustration.
  await after.p.goto(root+'/404.html');await after.p.goto(root+'/',{waitUntil:'domcontentloaded'});
  assert(await after.p.locator('#soul-opening').isHidden());
  assert.equal((await events(after.p)).find(e=>e.name==='soul:entrance-complete').detail.reason,'returning');
+ const landmark=after.p.getByRole('link',{name:'Volg de gouden vlinder naar de wereld'});
+ if(n.startsWith('webkit'))await landmark.tap();else {await landmark.focus();await after.p.keyboard.press('Enter');}
+ await after.p.waitForURL(root+'/wereld/');
+ await after.p.locator('.soul-brand').click();await after.p.waitForURL(root+'/');
  await after.p.locator('.soul-nav a[href="/wereld/"]').click();await after.p.waitForURL(root+'/wereld/');
  await after.ctx.close();
  // Deliberate first visit can be dismissed by an actual keyboard or touch.
