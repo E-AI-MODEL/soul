@@ -58,12 +58,11 @@ out('verhalen/index.html',"""<main class="page reader-page">
     <div><p class="eyebrow">Kijk en vertel</p><h1>Het prentenboek</h1></div>
     <p>Blader door zes kijkplaten en ontdek de wereld van SOUL.</p>
   </header>
-  <section class="picture-book" aria-label="Prentenboek">
+  <section class="picture-book" id="readingBook" aria-label="Prentenboek"><div class="book-spread" id="readingSpread">
     <div class="book-cover">
       <div class="reading-stage" id="readingArt" role="group" aria-label="Kijkplaat. Veeg om een bladzijde om te slaan.">
         <img id="readingImage" src="/assets/campfire.webp" alt="Dieren rond een kampvuur onder de sterren" fetchpriority="high" draggable="false">
-        <div class="reading-shadow" aria-hidden="true"></div>
-        <canvas class="paper-leaf" id="readingLeaf" aria-hidden="true"></canvas>
+
       </div>
       <span class="book-ribbon" aria-hidden="true"></span>
     </div>
@@ -71,6 +70,11 @@ out('verhalen/index.html',"""<main class="page reader-page">
       <p class="reading-kicker">Een kijkverhaal</p>
       <h2 id="readingTitle">Rond het vuur</h2>
       <p class="reading-description" id="readingText">Verschillende dieren zitten dicht bij elkaar, onder de sterren.</p>
+    </div>
+    <div class="reading-shadow" id="readingShadow" aria-hidden="true"></div>
+    <canvas class="full-leaf paper-leaf" id="readingLeaf" aria-hidden="true"></canvas>
+    </div>
+    <div class="reading-navigation">
       <div class="reading-progress" aria-hidden="true"><span id="readingProgress"></span></div>
       <div class="reading-controls">
         <button id="readingPrev" type="button" aria-label="Vorige bladzijde" disabled><span aria-hidden="true">‹</span> Vorige</button>
