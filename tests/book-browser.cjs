@@ -3,6 +3,7 @@ const {chromium,webkit}=require('playwright');const cp=require('node:child_proce
 const root=path.resolve(__dirname,'..'),out=path.join(root,'book-browser-results');fs.mkdirSync(out,{recursive:true});
 const server=cp.spawn('python3',['-m','http.server','8743','--directory',path.join(root,'dist'),'--bind','127.0.0.1'],{stdio:'ignore'});const url='http://127.0.0.1:8743/verhalen/';const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function inspect(p,index){await p.waitForFunction(i=>document.getElementById('readingCount')?.textContent===i+' / 6'&&!document.querySelector('.paper-leaf.is-turning'),index,{timeout:15000});assert.equal(await p.locator('#readingImage').evaluate(e=>e.complete&&e.naturalWidth>0&&getComputedStyle(e).objectFit==='contain'),true);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);}
+async function idle(p,index){await inspect(p,index);const state=await p.evaluate(()=>{const leaf=document.getElementById("readingLeaf"),spread=document.getElementById("readingSpread");return {busy:spread.hasAttribute("aria-busy"),progress:leaf.hasAttribute("data-progress"),ratio:leaf.hasAttribute("data-drag-ratio"),visible:getComputedStyle(leaf).display!=="none"};});assert.deepEqual(state,{busy:false,progress:false,ratio:false,visible:false});}
 async function shot(p,n){await p.screenshot({path:path.join(out,n+'.png'),fullPage:true});}
 async function waitProgress(p,t){await p.waitForFunction(v=>Math.abs(Number(document.getElementById('readingLeaf').dataset.dragRatio)-v)<.04,t,{timeout:3000});return Number(await p.locator('#readingLeaf').getAttribute('data-progress'));}
 async function cadence(p){await p.evaluate(()=>{const leaf=document.getElementById('readingLeaf');window.cadence=new Promise((resolve,reject)=>{let frames=[];const timer=setTimeout(()=>{ob.disconnect();reject(Error('cadence timeout'));},5000);const ob=new MutationObserver(()=>{const val=leaf.dataset.progress;if(val!==undefined)frames.push({t:performance.now(),progress:Number(val)});else if(frames.length){clearTimeout(timer);ob.disconnect();resolve(frames);}});ob.observe(leaf,{attributes:true,attributeFilter:['data-progress']});});window.cadence.catch(()=>{});});await p.getByRole('button',{name:'Volgende bladzijde'}).click();await inspect(p,2);const f=await p.evaluate(()=>window.cadence),g=f.slice(1).map((v,i)=>v.t-f[i].t).sort((a,b)=>a-b);assert.ok(new Set(f.filter(v=>v.progress>0&&v.progress<1).map(v=>v.progress)).size>=2);return {count:f.length,medianGapMs:g[Math.floor(g.length/2)],maxGapMs:g.at(-1),frames:f};}
@@ -29,6 +30,18 @@ if(width<500){
 const x2=a.x+a.width*.12;await p.mouse.move(x2,y);await p.mouse.down();await p.mouse.move(x2+w*.16,y,{steps:4});await waitProgress(p,.16);await pause(150);await p.mouse.up();await inspect(p,2);
 // Cancel a horizontal gesture, even if it has passed the commit threshold.
 await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-w*.55,y,{steps:5});await waitProgress(p,.55);await p.locator('#readingSpread').dispatchEvent('pointercancel',{pointerId:1,isPrimary:true});await p.mouse.up();await inspect(p,2);
+// A real viewport resize during a held turn past its release threshold cancels
+// the gesture, clears the canvas/aria-busy and leaves the current page unchanged.
+await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-w*.55,y,{steps:5});await waitProgress(p,.55);
+await p.setViewportSize({width:width>500?390:460,height});await idle(p,2);await p.mouse.up();await p.setViewportSize({width,height});await idle(p,2);
+// Exercise the real visibilitychange handler under a controlled hidden state.
+// Headless engines do not reliably background tabs across platforms, so no claim
+// is made of device-level tab switching; the browser DOM event and state are real.
+const rect=await p.locator('#readingSpread').boundingBox(),hx=rect.x+rect.width*.88,hy=rect.y+Math.min(rect.height*.3,125),hw=width<500?rect.width:rect.width/2;
+await p.mouse.move(hx,hy);await p.mouse.down();await p.mouse.move(hx-hw*.55,hy,{steps:5});await waitProgress(p,.55);
+await p.evaluate(()=>{const original=Object.getOwnPropertyDescriptor(document,'hidden');Object.defineProperty(document,'hidden',{configurable:true,value:true});try{document.dispatchEvent(new Event('visibilitychange'));}finally{if(original)Object.defineProperty(document,'hidden',original);else delete document.hidden;}});await idle(p,2);await p.mouse.up();
+// A subsequent ordinary turn verifies that the internal active flag was released.
+await p.getByRole('button',{name:'Volgende bladzijde'}).click();await idle(p,3);await p.getByRole('button',{name:'Vorige bladzijde'}).click();await idle(p,2);
 // Vertical scroll intent does not start a leaf.
 await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-4,y+60,{steps:5});assert.equal(await p.locator('#readingLeaf').getAttribute('data-progress'),null);await p.mouse.up();
 await p.keyboard.press('ArrowLeft');await inspect(p,1);

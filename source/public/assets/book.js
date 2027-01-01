@@ -256,7 +256,7 @@
     if(e.target.closest?.("input,textarea,select,[contenteditable=true],.nav,.menu,.soul-nav,.soul-header"))return;
     e.preventDefault();request(e.key==="ArrowLeft"?-1:1);
   });
-  function settle() { if(pointer)release({id:pointer.id},true); if(finishTurn)finishTurn(); }
+  function settle() { if(pointer)release({pointerId:pointer.id},true); if(finishTurn)finishTurn(); }
   window.addEventListener("resize",settle,{passive:true});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)settle();});
   if(reduced.addEventListener)reduced.addEventListener("change",()=>{if(reduced.matches)settle();});
