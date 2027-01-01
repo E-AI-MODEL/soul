@@ -1,5 +1,5 @@
 'use strict';
-/* Stoffels sterrenwereld — zelfstandige WebGL-module voor SOUL.
+/* Stoffels sterrenwereld — zelfstandige Three.js-module voor SOUL.
    Melkwegtechniek hergebruikt uit de EAI Melkwegatlas
    (website/tools/science-observatory/labs/melkweg): geseede stochastische
    sterverdeling, exponentiële schijf, logaritmische spiraalarmen met
@@ -162,509 +162,1040 @@ function bouwStoffel(){
   return delen;
 }
 const STOFFEL=bouwStoffel();
-const SCHILD_ZON=[0,1.53,-0.22]; /* centrale zon op het schild */
+const SCHILD_ZON_BRON=[0,1.53,-0.22]; /* centrale zon op het schild */
 
 /* ---------- WebGL ---------- */
-const canvas=document.getElementById('ruimte');
-const gl=canvas.getContext('webgl',{antialias:true,alpha:false});
-const verminderBeweging=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(!gl){document.getElementById('terugval').hidden=false;throw new Error('geen WebGL')}
+/* ---------- Three.js-wereld ----------
+   Techniek geleend van openbare repos (zie docs/sterrenwereld.md):
+   three.js (MIT, vendored in vendor/three.bundle.js, versie 0.188.0) met
+   MeshPhysicalMaterial (sheen/clearcoat/diffuseRoughness) voor de klei-look,
+   ACES-filmic tone mapping, PCFSoft schaduwen en RoomEnvironment-licht.
+   Stoffel zelf is een SDF (smooth-min, Inigo Quilez MIT; aanpak van
+   fournarin/claymation MIT) gebakken tot mesh met surface nets.
+   Post: pmndrs/postprocessing (Zlib) + N8AO (CC0) + SMAA + bloom. */
+import * as THREE from './vendor/three.bundle.js';
 
-function programma(vs,fs){
-  const maak=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
-  const p=gl.createProgram();gl.attachShader(p,maak(gl.VERTEX_SHADER,vs));
-  gl.attachShader(p,maak(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
-  const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);
-  for(let i=0;i<n;i++){const info=gl.getActiveUniform(p,i);u[info.name]=gl.getUniformLocation(p,info.name)}
-  return{p,u};
+const canvas = document.getElementById('ruimte');
+const verminderBeweging = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  document.getElementById('terugval').hidden = false;
+  throw e;
 }
-const bolProg=programma(`
-attribute vec3 pos;attribute vec3 nor;attribute vec2 uv;
-uniform mat4 mvp;uniform mat4 model;
-varying vec3 vNor;varying vec3 vPos;varying vec2 vUv;
-void main(){vec4 wp=model*vec4(pos,1.0);vPos=wp.xyz;vNor=normalize(mat3(model[0].xyz,model[1].xyz,model[2].xyz)*nor);
-vUv=uv;gl_Position=mvp*vec4(pos,1.0);}`,`
-precision highp float;
-uniform vec3 kleur;uniform vec3 kleur2;uniform vec3 zonPos;uniform vec3 oog;
-uniform float type;uniform float tijd;uniform float licht;
-varying vec3 vNor;varying vec3 vPos;varying vec2 vUv;
-float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-float ruis(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
- return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
-            mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){return ruis(p)*0.55+ruis(p*2.3)*0.3+ruis(p*5.1)*0.15;}
-void main(){
- vec3 d=normalize(vNor);vec3 basis=kleur;
- if(type>0.5&&type<1.5){basis=mix(kleur2,kleur,fbm(d*7.0));basis*=0.85+0.3*step(0.86,ruis(d*26.0));}
- else if(type>1.5&&type<2.5){float w=fbm(d*3.0+vec3(tijd*0.01,0.0,0.0));basis=mix(kleur2,kleur,smoothstep(0.25,0.8,w));}
- else if(type>2.5&&type<3.5){float land=smoothstep(0.52,0.56,fbm(d*3.4+7.0));
-   vec3 zee=mix(vec3(0.08,0.30,0.72),kleur,fbm(d*5.0));
-   vec3 grond=mix(kleur2,vec3(0.76,0.66,0.38),smoothstep(0.4,0.75,fbm(d*6.0+3.0)));
-   basis=mix(zee,grond,land);
-   float wolk=smoothstep(0.62,0.85,fbm(d*4.2+vec3(tijd*0.008,0.0,0.0)));
-   basis=mix(basis,vec3(1.0),wolk*0.55);
-   basis=mix(basis,vec3(0.97),smoothstep(0.86,0.97,abs(d.y)));}
- else if(type>3.5&&type<4.5){basis=mix(kleur2,kleur,fbm(d*5.0));
-   basis=mix(basis,vec3(0.95,0.88,0.80),smoothstep(0.90,0.99,abs(d.y)));}
- else if(type>4.5&&type<5.5){float band=0.5+0.5*sin(d.y*22.0+fbm(d*4.0)*3.0);
-   basis=mix(kleur2,kleur,band);
-   if(kleur.r>0.86&&kleur.g<0.76){float vlek=smoothstep(0.16,0.05,length((d-vec3(0.55,-0.28,0.79))*vec3(1.0,1.7,1.0)));
-     basis=mix(basis,vec3(0.82,0.32,0.18),vlek*0.85);}}
- else if(type>5.5){float band=0.5+0.5*sin(d.y*9.0+fbm(d*3.0)*1.6);basis=mix(kleur2,kleur,0.35+0.4*band);}
- vec3 L=normalize(zonPos-vPos);vec3 V=normalize(oog-vPos);
- float diff=max(dot(d,L),0.0);
- float rand=pow(1.0-max(dot(d,V),0.0),3.0);
- vec3 uit=basis*(0.16+licht*(0.25+0.95*diff));
- uit+=kleur*rand*0.35*licht;
- gl_FragColor=vec4(uit,1.0);}`);
-const puntProg=programma(`
-attribute vec3 pos;attribute vec4 kleur;attribute float grootte;
-uniform mat4 mvp;uniform float schaal;uniform float tijd;uniform float twinkel;
-varying vec4 vKleur;
-void main(){vec4 mv=mvp*vec4(pos,1.0);gl_Position=mv;
- float tw=1.0-twinkel*0.35*(0.5+0.5*sin(tijd*2.0+pos.x*1.7+pos.y*2.3));
- gl_PointSize=clamp(grootte*schaal/max(60.0,-mv.z),1.0,9.0);
- vKleur=vec4(kleur.rgb,kleur.a*tw);}`,`
-precision highp float;varying vec4 vKleur;
-void main(){vec2 c=gl_PointCoord-0.5;float d=length(c);
- float a=smoothstep(0.5,0.05,d)*vKleur.a;if(a<0.004)discard;
- gl_FragColor=vec4(vKleur.rgb,a);}`);
-const vlakProg=programma(`
-attribute vec3 pos;attribute vec2 uv;uniform mat4 mvp;varying vec2 vUv;varying vec3 vPos;
-void main(){vUv=uv;vPos=pos;gl_Position=mvp*vec4(pos,1.0);}`,`
-precision highp float;uniform vec3 kleur;uniform float alpha;uniform float ring;
-varying vec2 vUv;varying vec3 vPos;
-void main(){float a=alpha;
- if(ring>0.5){float r=length(vPos.xz);a*=0.35+0.65*abs(sin(r*7.0));a*=smoothstep(1.0,0.82,r)*smoothstep(0.52,0.62,r);}
- gl_FragColor=vec4(kleur,a);}`);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
-function buffer(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
-  gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b}
-function bolGeometrie(seg=40,ringen=28){
-  const pos=[],nor=[],uv=[],idx=[];
-  for(let j=0;j<=ringen;j++){const phi=j/ringen*Math.PI;
-    for(let i=0;i<=seg;i++){const th=i/seg*2*Math.PI;
-      const x=Math.sin(phi)*Math.cos(th),y=Math.cos(phi),z=Math.sin(phi)*Math.sin(th);
-      pos.push(x,y,z);nor.push(x,y,z);uv.push(i/seg,j/ringen)}}
-  for(let j=0;j<ringen;j++)for(let i=0;i<seg;i++){
-    const a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
-  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
-  return{pos:buffer(new Float32Array(pos)),nor:buffer(new Float32Array(nor)),
-         uv:buffer(new Float32Array(uv)),idx:ib,aantal:idx.length};
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 5000);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const omgeving = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+
+const sceneStoffel = new THREE.Scene();
+const sceneRuimte = new THREE.Scene();
+for (const s of [sceneStoffel, sceneRuimte]) {
+  s.background = new THREE.Color(0x060f2b);
+  s.environment = omgeving;
+  s.environmentIntensity = 0.16;
 }
-function schijfGeometrie(seg=72){
-  const pos=[0,0,0],uv=[0.5,0.5],idx=[];
-  for(let i=0;i<=seg;i++){const t=i/seg*2*Math.PI;
-    pos.push(Math.cos(t),0,Math.sin(t));uv.push(0.5+Math.cos(t)/2,0.5+Math.sin(t)/2)}
-  for(let i=1;i<=seg;i++)idx.push(0,i,i+1);
-  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
-  return{pos:buffer(new Float32Array(pos)),uv:buffer(new Float32Array(uv)),idx:ib,aantal:idx.length};
+sceneStoffel.fog = new THREE.FogExp2(0x07122e, 0.0075);
+
+/* ---------- procedurele textures (palet uit het definitieve ontwerp) ---------- */
+function maakCanvas(w, h, teken) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  teken(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
 }
-function puntenBuffer(data){
-  return{pos:buffer(data.pos),kleur:buffer(data.kleur),grootte:buffer(data.grootte),aantal:data.aantal};
+const gloedTexture = maakCanvas(256, 256, (g) => {
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.25, 'rgba(255,240,200,0.55)');
+  r.addColorStop(0.6, 'rgba(255,210,130,0.14)');
+  r.addColorStop(1, 'rgba(255,200,110,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+});
+/* schildbovenzijde: bruine platen, naden, oranje rand, baanringen.
+   De zon en acht planeetcirkels zijn verhoogde 3D-schijven erbovenop. */
+const schildTexture = maakCanvas(1024, 1024, (g) => {
+  const cx = 512, cy = 512;
+  const basis = g.createRadialGradient(cx, cy, 60, cx, cy, 512);
+  basis.addColorStop(0, '#a85a20'); basis.addColorStop(0.55, '#944816');
+  basis.addColorStop(0.85, '#7c3a12'); basis.addColorStop(1, '#5f2c0d');
+  g.fillStyle = basis; g.fillRect(0, 0, 1024, 1024);
+  const rand = randgen(20270101);
+  for (let i = 0; i < 2600; i++) { /* zachte korrel, geen harde pixels */
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 500;
+    g.fillStyle = `rgba(${rand() < 0.5 ? '255,190,110' : '40,18,4'},${0.03 + rand() * 0.05})`;
+    g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 2 + rand() * 9, 0, 7); g.fill();
+  }
+  /* platen: afwisselend iets lichter/donkerder, als gesculpte segmenten */
+  for (let i = 0; i < 12; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,190,110,0.07)' : 'rgba(30,12,2,0.10)';
+    g.beginPath(); g.moveTo(cx, cy);
+    g.arc(cx, cy, 448, i * Math.PI / 6 + 0.13, (i + 1) * Math.PI / 6 + 0.13);
+    g.closePath(); g.fill();
+  }
+  /* plaatnaden: concentrische cirkels + radiale lijnen, ingegraveerd */
+  const naad = (teken) => {
+    g.strokeStyle = 'rgba(34,14,2,0.92)'; g.lineWidth = 13; teken();
+    g.strokeStyle = 'rgba(255,205,135,0.38)'; g.lineWidth = 4; teken();
+  };
+  for (const r of [150, 235, 330, 425]) naad(() => { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); });
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6 + 0.13;
+    naad(() => { g.beginPath();
+      g.moveTo(cx + Math.cos(a) * 150, cy + Math.sin(a) * 150);
+      g.lineTo(cx + Math.cos(a) * 435, cy + Math.sin(a) * 435); g.stroke(); });
+  }
+  /* baanringen om de zon, als in het ontwerp */
+  for (const r of [140, 215, 282]) {
+    g.strokeStyle = 'rgba(252,163,1,0.98)'; g.lineWidth = r === 282 ? 17 : 12;
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    g.strokeStyle = 'rgba(255,220,150,0.5)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, r - 5, 0, 7); g.stroke();
+  }
+  /* oranje rand met segmenten */
+  g.strokeStyle = '#ea7406'; g.lineWidth = 64;
+  g.beginPath(); g.arc(cx, cy, 478, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(255,205,130,0.55)'; g.lineWidth = 10;
+  g.beginPath(); g.arc(cx, cy, 452, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(90,40,4,0.65)'; g.lineWidth = 6;
+  for (let i = 0; i < 24; i++) {
+    const a = i * Math.PI / 12;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(a) * 448, cy + Math.sin(a) * 448);
+    g.lineTo(cx + Math.cos(a) * 510, cy + Math.sin(a) * 510); g.stroke();
+  }
+});
+const buikTexture = maakCanvas(512, 512, (g) => {
+  const basis = g.createLinearGradient(0, 0, 0, 512);
+  basis.addColorStop(0, '#fdd02c'); basis.addColorStop(1, '#eda91c');
+  g.fillStyle = basis; g.fillRect(0, 0, 512, 512);
+  g.strokeStyle = 'rgba(146,90,8,0.75)'; g.lineWidth = 9;
+  for (const y of [128, 256, 384]) { g.beginPath(); g.moveTo(30, y); g.lineTo(482, y); g.stroke(); }
+  g.beginPath(); g.moveTo(256, 20); g.lineTo(256, 492); g.stroke();
+  g.strokeStyle = 'rgba(255,244,190,0.5)'; g.lineWidth = 3;
+  for (const y of [121, 249, 377]) { g.beginPath(); g.moveTo(30, y); g.lineTo(482, y); g.stroke(); }
+});
+const grondTexture = maakCanvas(1024, 1024, (g) => {
+  const r = g.createRadialGradient(512, 512, 40, 512, 512, 512);
+  r.addColorStop(0, 'rgba(30,84,74,1)');
+  r.addColorStop(0.45, 'rgba(17,54,58,0.96)');
+  r.addColorStop(0.78, 'rgba(14,44,62,0.55)');
+  r.addColorStop(1, 'rgba(8,24,48,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 1024, 1024);
+  const rand = randgen(777);
+  for (let i = 0; i < 900; i++) {
+    const a = rand() * Math.PI * 2, d = Math.sqrt(rand()) * 470;
+    g.fillStyle = `rgba(${rand() < 0.4 ? '255,214,140' : '120,220,190'},${0.02 + rand() * 0.05})`;
+    g.beginPath(); g.arc(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 1.5 + rand() * 4, 0, 7); g.fill();
+  }
+});
+function planeetTexture(p, seed) {
+  return maakCanvas(512, 256, (g) => {
+    const rand = randgen(seed);
+    const c1 = `rgb(${p.kleur.map(v => Math.round(v * 255)).join(',')})`;
+    const c2 = `rgb(${p.kleur2.map(v => Math.round(v * 255)).join(',')})`;
+    g.fillStyle = c1; g.fillRect(0, 0, 512, 256);
+    if (p.type === 5) { /* gasreus: zachte banden */
+      for (let y = 0; y < 256; y += 4) {
+        const band = 0.5 + 0.5 * Math.sin(y * 0.11 + Math.sin(y * 0.021) * 2.4);
+        g.fillStyle = band > 0.5 ? c2 : c1; g.globalAlpha = 0.35 + band * 0.4;
+        g.fillRect(0, y, 512, 4);
+      }
+      g.globalAlpha = 1;
+      if (p.naam === 'Jupiter') {
+        const vlek = g.createRadialGradient(350, 158, 4, 350, 158, 44);
+        vlek.addColorStop(0, 'rgba(214,84,44,0.95)'); vlek.addColorStop(1, 'rgba(214,84,44,0)');
+        g.fillStyle = vlek; g.beginPath(); g.ellipse(350, 158, 52, 30, 0, 0, 7); g.fill();
+      }
+    } else if (p.type === 3) { /* aarde: zee, land, wolken, poolkappen */
+      g.fillStyle = '#1d5fb8'; g.fillRect(0, 0, 512, 256);
+      for (let i = 0; i < 46; i++) {
+        const x = rand() * 512, y = 38 + rand() * 180, r = 14 + rand() * 46;
+        g.fillStyle = rand() < 0.72 ? '#3f9e4d' : '#c9b06a';
+        for (let j = 0; j < 7; j++) {
+          g.beginPath();
+          g.arc(x + (rand() - 0.5) * r * 1.5, y + (rand() - 0.5) * r * 0.8, r * (0.3 + rand() * 0.5), 0, 7);
+          g.fill();
+        }
+      }
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.fillRect(0, 0, 512, 17); g.fillRect(0, 239, 512, 17);
+      for (let i = 0; i < 90; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.25 + rand() * 0.5})`;
+        g.beginPath(); g.ellipse(rand() * 512, rand() * 256, 18 + rand() * 42, 4 + rand() * 8, 0, 0, 7); g.fill();
+      }
+    } else { /* rots/ijs: zachte vlekken en kraters */
+      for (let i = 0; i < 420; i++) {
+        g.fillStyle = rand() < 0.5 ? c2 : c1; g.globalAlpha = 0.10 + rand() * 0.28;
+        g.beginPath(); g.arc(rand() * 512, rand() * 256, 3 + rand() * 26, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+      if (p.type === 1 || p.type === 4) for (let i = 0; i < 60; i++) {
+        const x = rand() * 512, y = rand() * 256, r = 2 + rand() * 7;
+        g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2;
+        g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+      }
+      if (p.type === 4) { g.fillStyle = 'rgba(255,244,230,0.95)'; g.fillRect(0, 0, 512, 13); g.fillRect(0, 243, 512, 13); }
+    }
+  });
+}
+const ringTexture = maakCanvas(512, 64, (g) => {
+  const rand = randgen(99);
+  for (let x = 0; x < 512; x += 2) {
+    const t = x / 512, a = Math.sin(t * Math.PI) * (0.35 + rand() * 0.6);
+    g.fillStyle = `rgba(238,214,170,${a.toFixed(3)})`; g.fillRect(x, 0, 2, 64);
+  }
+});
+ringTexture.wrapS = THREE.RepeatWrapping;
+
+/* ---------- materialen: zachte klei-look ---------- */
+const klei = (kleur, extra = {}) => new THREE.MeshPhysicalMaterial({
+  color: kleur, roughness: 0.52, metalness: 0,
+  sheen: 0.55, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xfff2cc),
+  clearcoat: 0.22, clearcoatRoughness: 0.55, envMapIntensity: 0.5, ...extra,
+});
+const MAT = {
+  huid: klei(0xa9c93e),
+  huidLicht: klei(0xbcd657),
+  buik: klei(0xffffff, { map: buikTexture, roughness: 0.46 }),
+  schild: klei(0xffffff, { map: schildTexture, roughness: 0.42, clearcoat: 0.4 }),
+  oranje: klei(0xea7406, { roughness: 0.44, clearcoat: 0.38 }),
+  zonSchijf: klei(0xfca301, { roughness: 0.38, clearcoat: 0.5, emissive: 0x8a4d00, emissiveIntensity: 0.35 }),
+  planeetSchijf: klei(0xfea106, { roughness: 0.4, clearcoat: 0.45, emissive: 0x7a4200, emissiveIntensity: 0.28 }),
+  teen: klei(0xfde0b5, { roughness: 0.5 }),
+  oogwit: klei(0xfff6e6, { roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.12 }),
+  iris: klei(0x8a521c, { roughness: 0.14, clearcoat: 1, emissive: 0x2a1400, emissiveIntensity: 0.5 }),
+  pupil: klei(0x1c0f06, { roughness: 0.1, clearcoat: 1 }),
+  donker: klei(0x4a2c10, { roughness: 0.6 }),
+};
+
+/* ---------- Stoffel als SDF, gebakken tot één zachte mesh ----------
+   Aanpak geleend van fournarin/claymation (MIT): vormen zijn signed distance
+   functions (ellipsoïde, capsule, bol) samengevoegd met smooth-min zodat
+   naden smelten als aangedrukte klei; daarna gemesht met surface nets en
+   ambient occlusion uit hetzelfde veld in vertex colors gebakken.
+   SDF-primitieven/smooth-min: Inigo Quilez (MIT). Eigen implementatie;
+   vorm, maten en palet uit references/stoffel-reference.jpg (definitief
+   ontwerp) en research/v2/models.py als maatvoering. */
+const stoffel = new THREE.Group();
+sceneStoffel.add(stoffel);
+
+const KLEUR = {
+  groen: new THREE.Color(0xa9c93e), licht: new THREE.Color(0xbcd657),
+  lichtst: new THREE.Color(0xcde06a), donker: new THREE.Color(0x8fb233),
+  goud: new THREE.Color(0xf2b92e), bruin: new THREE.Color(0x8a4a1c),
+  teen: new THREE.Color(0xfde0b5),
+};
+const DELEN = [];
+const ell = (x, y, z, rx, ry, rz, kleur, k = 0.14) =>
+  DELEN.push({ soort: 'ell', c: [x, y, z], r: [rx, ry, rz], kleur, k });
+const cap = (ax, ay, az, bx, by, bz, r, kleur, k = 0.14) =>
+  DELEN.push({ soort: 'cap', a: [ax, ay, az], b: [bx, by, bz], r, kleur, k });
+const bolDeel = (x, y, z, r, kleur, k = 0.05) =>
+  DELEN.push({ soort: 'bol', c: [x, y, z], r, kleur, k });
+
+ell(0, 0.62, -0.25, 0.78, 0.48, 0.95, KLEUR.donker, 0.18);        /* romp */
+ell(0, 0.82, -0.24, 0.99, 0.50, 1.19, KLEUR.bruin, 0.07);         /* schildbasis */
+ell(0, 0.46, 0.30, 0.52, 0.42, 0.60, KLEUR.goud, 0.12);           /* buikpantser */
+cap(0, 0.85, 0.52, 0, 1.16, 0.86, 0.30, KLEUR.groen, 0.16);       /* nek */
+ell(0, 1.34, 1.02, 0.46, 0.44, 0.42, KLEUR.licht, 0.14);          /* kop */
+ell(-0.30, 1.22, 1.18, 0.24, 0.22, 0.24, KLEUR.licht, 0.12);      /* wangen */
+ell(0.30, 1.22, 1.18, 0.24, 0.22, 0.24, KLEUR.licht, 0.12);
+ell(0, 1.20, 1.38, 0.27, 0.20, 0.20, KLEUR.lichtst, 0.10);        /* snuit */
+for (const sx of [-1, 1]) for (const voor of [true, false]) {
+  const z = voor ? 0.42 : -0.86;
+  cap(sx * 0.58, 0.44, z, sx * 0.60, 0.17, z + 0.05, 0.205, KLEUR.groen, 0.13); /* poot */
+  ell(sx * 0.60, 0.145, z + 0.17, 0.24, 0.15, 0.30, KLEUR.licht, 0.09);        /* voet */
+  for (const j of [-1, 0, 1])
+    bolDeel(sx * 0.60 + j * 0.13, 0.09, z + 0.46, 0.066, KLEUR.teen, 0.035);   /* 3 tenen */
+}
+cap(0, 0.50, -1.02, 0, 0.37, -1.34, 0.11, KLEUR.donker, 0.08);    /* staart */
+
+function deelAfstand(d, x, y, z) {
+  if (d.soort === 'bol') return Math.hypot(x - d.c[0], y - d.c[1], z - d.c[2]) - d.r;
+  if (d.soort === 'cap') {
+    const bax = d.b[0] - d.a[0], bay = d.b[1] - d.a[1], baz = d.b[2] - d.a[2];
+    const pax = x - d.a[0], pay = y - d.a[1], paz = z - d.a[2];
+    const h = clamp((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), 0, 1);
+    return Math.hypot(pax - bax * h, pay - bay * h, paz - baz * h) - d.r;
+  }
+  const px = (x - d.c[0]) / d.r[0], py = (y - d.c[1]) / d.r[1], pz = (z - d.c[2]) / d.r[2];
+  const k0 = Math.hypot(px, py, pz);
+  const qx = px / d.r[0], qy = py / d.r[1], qz = pz / d.r[2];
+  const k1 = Math.hypot(qx, qy, qz);
+  return k1 === 0 ? -Math.min(...d.r) : k0 * (k0 - 1) / k1;
+}
+/* smooth-min met kleurversmelting: de klei-naad */
+function stoffelVeld(x, y, z, kleurUit) {
+  let d = 1e9, r = 0, g = 0, b = 0;
+  for (const deel of DELEN) {
+    const dd = deelAfstand(deel, x, y, z);
+    if (d > 1e8) { d = dd; r = deel.kleur.r; g = deel.kleur.g; b = deel.kleur.b; continue; }
+    const k = deel.k;
+    const h = clamp(0.5 + 0.5 * (d - dd) / k, 0, 1);
+    d = dd * h + d * (1 - h) - k * h * (1 - h);
+    r = deel.kleur.r * h + r * (1 - h);
+    g = deel.kleur.g * h + g * (1 - h);
+    b = deel.kleur.b * h + b * (1 - h);
+  }
+  if (kleurUit) { kleurUit[0] = r; kleurUit[1] = g; kleurUit[2] = b; }
+  return d;
+}
+function bakStoffel() {
+  const min = [-1.28, -0.04, -1.62], max = [1.28, 1.98, 1.78], h = 0.031;
+  const nx = Math.ceil((max[0] - min[0]) / h) + 1;
+  const ny = Math.ceil((max[1] - min[1]) / h) + 1;
+  const nz = Math.ceil((max[2] - min[2]) / h) + 1;
+  const veld = new Float32Array(nx * ny * nz);
+  const idx3 = (i, j, k) => i + nx * (j + ny * k);
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++)
+    veld[idx3(i, j, k)] = stoffelVeld(min[0] + i * h, min[1] + j * h, min[2] + k * h, null);
+  /* surface nets: één vertex per cel die het oppervlak snijdt */
+  const celVertex = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
+  const pos = [], nor = [], kleur = [], idx = [];
+  const hoeken = [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const randen = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  const kleurTmp = [0, 0, 0];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const waarden = hoeken.map(([di, dj, dk]) => veld[idx3(i + di, j + dj, k + dk)]);
+    if (waarden.every(v => v > 0) || waarden.every(v => v <= 0)) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0;
+    for (const [a, b] of randen) {
+      const va = waarden[a], vb = waarden[b];
+      if ((va > 0) === (vb > 0)) continue;
+      const t = va / (va - vb);
+      sx += (hoeken[a][0] + (hoeken[b][0] - hoeken[a][0]) * t);
+      sy += (hoeken[a][1] + (hoeken[b][1] - hoeken[a][1]) * t);
+      sz += (hoeken[a][2] + (hoeken[b][2] - hoeken[a][2]) * t);
+      n++;
+    }
+    const x = min[0] + (i + sx / n) * h, y = min[1] + (j + sy / n) * h, z = min[2] + (k + sz / n) * h;
+    celVertex[i + (nx - 1) * (j + (ny - 1) * k)] = pos.length / 3;
+    pos.push(x, y, z);
+    const e = 0.014;
+    let gx = stoffelVeld(x + e, y, z, null) - stoffelVeld(x - e, y, z, null);
+    let gy = stoffelVeld(x, y + e, z, null) - stoffelVeld(x, y - e, z, null);
+    let gz = stoffelVeld(x, y, z + e, null) - stoffelVeld(x, y, z - e, null);
+    const gl2 = Math.hypot(gx, gy, gz) || 1; gx /= gl2; gy /= gl2; gz /= gl2;
+    nor.push(gx, gy, gz);
+    stoffelVeld(x, y, z, kleurTmp);
+    /* gebakken AO: hoe dicht zit er klei boven dit punt langs de normaal */
+    let ao = 1;
+    for (const [t, w] of [[0.05, 0.30], [0.12, 0.22], [0.24, 0.14]]) {
+      const dd = stoffelVeld(x + gx * t, y + gy * t, z + gz * t, null);
+      ao -= w * clamp(1 - dd / t, 0, 1);
+    }
+    /* buiksegmenten als zachte groeven in de kleur */
+    let segment = 1;
+    if (kleurTmp[0] > 0.8 && kleurTmp[1] > 0.55 && z > 0.35)
+      for (const sy2 of [0.32, 0.52, 0.72]) segment -= 0.22 * Math.exp(-((y - sy2) ** 2) / 0.0012);
+    const f = clamp(ao, 0.35, 1) * segment;
+    kleur.push(kleurTmp[0] * f, kleurTmp[1] * f, kleurTmp[2] * f);
+  }
+  const cel = (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx - 1 || j >= ny - 1 || k >= nz - 1)
+    ? -1 : celVertex[i + (nx - 1) * (j + (ny - 1) * k)];
+  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const v = veld[idx3(i, j, k)];
+    const quad = (a, b, c, d, omdraai) => {
+      if (a < 0 || b < 0 || c < 0 || d < 0) return;
+      if (omdraai) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+    };
+    if (i + 1 < nx && (v > 0) !== (veld[idx3(i + 1, j, k)] > 0))
+      quad(cel(i, j - 1, k - 1), cel(i, j, k - 1), cel(i, j - 1, k), cel(i, j, k), v > 0);
+    if (j + 1 < ny && (v > 0) !== (veld[idx3(i, j + 1, k)] > 0))
+      quad(cel(i - 1, j, k - 1), cel(i, j, k - 1), cel(i - 1, j, k), cel(i, j, k), v <= 0);
+    if (k + 1 < nz && (v > 0) !== (veld[idx3(i, j, k + 1)] > 0))
+      quad(cel(i - 1, j - 1, k), cel(i, j - 1, k), cel(i - 1, j, k), cel(i, j, k), v > 0);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(idx);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(kleur, 3));
+  const mat = new THREE.MeshPhysicalMaterial({
+    vertexColors: true, roughness: 0.58, metalness: 0,
+    sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xeaf2b0),
+    clearcoat: 0.18, clearcoatRoughness: 0.6, envMapIntensity: 0.5,
+  });
+  if ('diffuseRoughness' in mat) mat.diffuseRoughness = 0.65; /* klei, r188 */
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+const lichaam = bakStoffel();
+stoffel.add(lichaam);
+
+/* schildkoepel met planaire UV zodat het motief klopt zoals in het ontwerp */
+function schildKoepel() {
+  const ringen = 44, segmenten = 110, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= ringen; j++) {
+    const r = j / ringen;
+    for (let i = 0; i <= segmenten; i++) {
+      const a = i / segmenten * Math.PI * 2;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const y = 0.66 * Math.sqrt(Math.max(0, 1 - r * r * 0.94));
+      pos.push(x, y, z); uv.push(0.5 + x / 2, 0.5 + z / 2);
+    }
+  }
+  for (let j = 0; j < ringen; j++) for (let i = 0; i < segmenten; i++) {
+    const a = j * (segmenten + 1) + i, b = a + segmenten + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(idx);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, MAT.schild);
+  mesh.scale.set(1.02, 1, 1.22);
+  mesh.position.set(0, 0.80, -0.24);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+stoffel.add(schildKoepel());
+const schildRand = new THREE.Mesh(new THREE.TorusGeometry(0.985, 0.085, 26, 110), MAT.oranje);
+schildRand.rotation.x = Math.PI / 2;
+schildRand.scale.set(1.02, 1.22, 1);
+schildRand.position.set(0, 0.86, -0.24);
+schildRand.castShadow = true; schildRand.receiveShadow = true;
+stoffel.add(schildRand);
+
+
+/* schildzijde: oranje/bruine plaatsegmenten zoals in het zijaanzicht */
+const zijTexture = maakCanvas(1024, 256, (g) => {
+  const basis = g.createLinearGradient(0, 0, 0, 256);
+  basis.addColorStop(0, '#c96a24'); basis.addColorStop(0.55, '#a8541c'); basis.addColorStop(1, '#7c3a12');
+  g.fillStyle = basis; g.fillRect(0, 0, 1024, 256);
+  for (let i = 0; i < 16; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,190,110,0.10)' : 'rgba(30,12,2,0.12)';
+    g.fillRect(i * 64, 0, 64, 256);
+    g.strokeStyle = 'rgba(34,14,2,0.85)'; g.lineWidth = 7;
+    g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke();
+    g.strokeStyle = 'rgba(255,205,135,0.35)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(i * 64 + 6, 0); g.lineTo(i * 64 + 6, 256); g.stroke();
+  }
+  g.strokeStyle = 'rgba(34,14,2,0.7)'; g.lineWidth = 8;
+  g.beginPath(); g.moveTo(0, 128); g.lineTo(1024, 128); g.stroke();
+});
+zijTexture.wrapS = THREE.RepeatWrapping;
+const schildZijde = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.0, 0.93, 0.36, 110, 1, true),
+  klei(0xffffff, { map: zijTexture, roughness: 0.48, side: THREE.DoubleSide }));
+schildZijde.scale.set(1.02, 1, 1.22);
+schildZijde.position.set(0, 0.68, -0.24);
+schildZijde.castShadow = true; schildZijde.receiveShadow = true;
+stoffel.add(schildZijde);
+
+/* verhoogde zon- en planeetschijven met afgerond profiel (lathe) */
+function schijfMesh(straal, hoogte, mat) {
+  const punten = [
+    new THREE.Vector2(0, hoogte), new THREE.Vector2(straal * 0.60, hoogte),
+    new THREE.Vector2(straal * 0.86, hoogte * 0.84), new THREE.Vector2(straal, hoogte * 0.40),
+    new THREE.Vector2(straal * 0.97, 0), new THREE.Vector2(0, 0),
+  ];
+  const m = new THREE.Mesh(new THREE.LatheGeometry(punten, 56), mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const koepelY = (r) => 0.80 + 0.66 * Math.sqrt(Math.max(0, 1 - r * r * 0.94));
+const SCHILD_ZON = new THREE.Vector3(0, koepelY(0) + 0.10, -0.24);
+const zonSchijf = schijfMesh(0.265, 0.11, MAT.zonSchijf);
+zonSchijf.position.set(0, koepelY(0) - 0.015, -0.24);
+stoffel.add(zonSchijf);
+const zonRing = new THREE.Mesh(new THREE.TorusGeometry(0.325, 0.03, 18, 80), MAT.oranje);
+zonRing.rotation.x = Math.PI / 2;
+zonRing.position.set(0, koepelY(0.24) + 0.008, -0.24);
+stoffel.add(zonRing);
+for (let i = 0; i < 8; i++) {
+  const a = i * Math.PI / 4 + Math.PI / 8;
+  const schijf = schijfMesh(0.158, 0.082, MAT.planeetSchijf);
+  schijf.position.set(Math.cos(a) * 0.56, koepelY(0.55) + 0.018, -0.24 + Math.sin(a) * 0.67);
+  schijf.rotation.set(Math.sin(a) * 0.30, 0, -Math.cos(a) * 0.30);
+  stoffel.add(schijf);
+  const kern = schijfMesh(0.088, 0.045, klei(0xffc056, { roughness: 0.36, clearcoat: 0.55, emissive: 0x9a5a00, emissiveIntensity: 0.4 }));
+  kern.position.copy(schijf.position); kern.position.y += 0.075;
+  kern.rotation.copy(schijf.rotation);
+  stoffel.add(kern);
 }
 
-const bol=bolGeometrie(), schijf=schijfGeometrie(), bolKlein=bolGeometrie(24,17);
-function staafGeometrie(seg=10){
-  const pos=[],nor=[],uv=[],idx=[];
-  for(let j=0;j<=1;j++){const y=j?1:-1;
-    for(let i=0;i<=seg;i++){const t=i/seg*2*Math.PI,x=Math.cos(t),z=Math.sin(t);
-      pos.push(x,y,z);nor.push(x,0,z);uv.push(i/seg,j)}}
-  for(let i=0;i<seg;i++){const a=i,b=i+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
-  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
-  return{pos:buffer(new Float32Array(pos)),nor:buffer(new Float32Array(nor)),
-         uv:buffer(new Float32Array(uv)),idx:ib,aantal:idx.length};
+/* gezicht: grote warme bruine ogen, glimlach, neusgaten, wimpers, blosjes */
+const kop = new THREE.Group();
+stoffel.add(kop);
+for (const sx of [-1, 1]) {
+  const oog = new THREE.Group();
+  const wit = new THREE.Mesh(new THREE.SphereGeometry(0.145, 56, 38), MAT.oogwit);
+  wit.scale.set(1, 1.18, 0.72);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.108, 44, 30), MAT.iris);
+  iris.position.set(-sx * 0.010, -0.006, 0.078); iris.scale.set(1, 1.12, 0.55);
+  const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.060, 36, 26), MAT.pupil);
+  pupil.position.set(-sx * 0.010, -0.004, 0.122); pupil.scale.set(1, 1.15, 0.5);
+  const vang = new THREE.Mesh(new THREE.SphereGeometry(0.029, 20, 14),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  vang.position.set(-sx * 0.046, 0.056, 0.152);
+  const glinster = new THREE.Mesh(new THREE.SphereGeometry(0.013, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffe9bd }));
+  glinster.position.set(sx * 0.036, -0.05, 0.154);
+  oog.add(wit, iris, pupil, vang, glinster);
+  oog.position.set(sx * 0.20, 1.50, 1.28);
+  oog.rotation.y = sx * 0.34;
+  kop.add(oog);
+  for (let j = 0; j < 3; j++) {
+    const wimper = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.058, 4, 10), MAT.donker);
+    wimper.position.set(sx * (0.315 + j * 0.036), 1.675 + j * 0.012, 1.37);
+    wimper.rotation.z = sx * (0.7 + j * 0.22);
+    wimper.rotation.x = -0.35;
+    kop.add(wimper);
+  }
+  const neusgat = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), MAT.donker);
+  neusgat.position.set(sx * 0.056, 1.275, 1.565);
+  kop.add(neusgat);
+  const blos = new THREE.Mesh(new THREE.SphereGeometry(0.088, 28, 20),
+    klei(0xf2a65e, { roughness: 0.7, transparent: true, opacity: 0.5 }));
+  blos.scale.set(1, 0.62, 0.4);
+  blos.position.set(sx * 0.38, 1.30, 1.33);
+  kop.add(blos);
 }
-function ringGeometrie(seg=56,buis=10){
-  const pos=[],nor=[],uv=[],idx=[];
-  for(let j=0;j<=buis;j++){const v=j/buis*2*Math.PI;
-    for(let i=0;i<=seg;i++){const u=i/seg*2*Math.PI;
-      const cx=Math.cos(u),cz=Math.sin(u),r=1+0.09*Math.cos(v);
-      pos.push(r*cx,0.09*Math.sin(v),r*cz);
-      nor.push(Math.cos(v)*cx,Math.sin(v),Math.cos(v)*cz);uv.push(i/seg,j/buis)}}
-  for(let j=0;j<buis;j++)for(let i=0;i<seg;i++){
-    const a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}
-  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
-  return{pos:buffer(new Float32Array(pos)),nor:buffer(new Float32Array(nor)),
-         uv:buffer(new Float32Array(uv)),idx:ib,aantal:idx.length};
+const lachPunten = [];
+for (let i = 0; i <= 24; i++) {
+  const t = i / 24 * 2 - 1;
+  lachPunten.push(new THREE.Vector3(0.24 * t, 1.15 + 0.085 * t * t, 1.565 - 0.055 * t * t));
 }
-const staafGeo=staafGeometrie(), ringGeo=ringGeometrie();
+kop.add(new THREE.Mesh(
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lachPunten), 56, 0.017, 12), MAT.donker));
 
-/* achtergrondsterren + vuurvliegjes bij Stoffel */
-function strooi(aantal,straal,seed,yMin,yMax){
-  const rand=randgen(seed),pos=[],kleur=[],grootte=[];
-  for(let i=0;i<aantal;i++){const th=rand()*2*Math.PI,ph=Math.acos(2*rand()-1);
-    const r=straal*(0.75+rand()*0.25);
-    pos.push(r*Math.sin(ph)*Math.cos(th),clamp(r*Math.cos(ph),yMin,yMax),r*Math.sin(ph)*Math.sin(th));
-    const warm=rand()<0.35;kleur.push(warm?1:0.78,warm?0.84:0.86,warm?0.62:1,0.3+rand()*0.6);
-    grootte.push(rand()<0.04?3:1.4)}
-  return puntenBuffer({pos:new Float32Array(pos),kleur:new Float32Array(kleur),
-    grootte:new Float32Array(grootte),aantal});
+/* ---------- Stoffels plek: grond, sterren, vuurvliegjes ---------- */
+const grond = new THREE.Mesh(new THREE.CircleGeometry(16, 80),
+  new THREE.MeshStandardMaterial({ map: grondTexture, transparent: true, roughness: 0.95, depthWrite: false }));
+grond.rotation.x = -Math.PI / 2;
+grond.receiveShadow = true;
+sceneStoffel.add(grond);
+const schaduwVlak = new THREE.Mesh(new THREE.CircleGeometry(9, 48),
+  new THREE.ShadowMaterial({ opacity: 0.36 }));
+schaduwVlak.rotation.x = -Math.PI / 2;
+schaduwVlak.position.y = 0.012;
+schaduwVlak.receiveShadow = true;
+sceneStoffel.add(schaduwVlak);
+function sterrenVeld(aantal, straal, seed, grootte = 2.4, plat = false) {
+  const rand = randgen(seed), pos = new Float32Array(aantal * 3), kleur = new Float32Array(aantal * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < aantal; i++) {
+    const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1), r = straal * (0.8 + rand() * 0.2);
+    pos.set([r * Math.sin(ph) * Math.cos(th),
+             plat ? Math.abs(r * Math.cos(ph)) * 0.9 - straal * 0.08 : r * Math.cos(ph),
+             r * Math.sin(ph) * Math.sin(th)], i * 3);
+    c.setHSL(rand() < 0.35 ? 0.1 : 0.62, 0.55, 0.72 + rand() * 0.26);
+    kleur.set([c.r, c.g, c.b], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(kleur, 3));
+  return new THREE.Points(geo, new THREE.PointsMaterial({
+    size: grootte, map: gloedTexture, vertexColors: true, transparent: true,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  }));
 }
-const hemel=strooi(1600,1500,777,-200,1400);
-const vuurvliegjes=(()=>{const rand=randgen(4242),pos=[],kleur=[],grootte=[];
-  for(let i=0;i<90;i++){const a=rand()*2*Math.PI,r=2.2+rand()*4.5;
-    pos.push(Math.cos(a)*r,0.3+rand()*2.6,Math.sin(a)*r);
-    kleur.push(1,0.83,0.5,0.25+rand()*0.55);grootte.push(1.6+rand()*1.6)}
-  return puntenBuffer({pos:new Float32Array(pos),kleur:new Float32Array(kleur),
-    grootte:new Float32Array(grootte),aantal:90})})();
-const melkwegData=maakMelkweg(innerWidth<700?5200:9500);
-const melkweg=puntenBuffer(melkwegData);
+sceneStoffel.add(sterrenVeld(1500, 95, 777, 1.6, true));
+const vuurvliegjes = (() => {
+  const rand = randgen(4242), pos = new Float32Array(46 * 3);
+  for (let i = 0; i < 46; i++) {
+    const a = rand() * Math.PI * 2, r = 2.6 + rand() * 4.4;
+    pos.set([Math.cos(a) * r, 0.35 + rand() * 2.6, Math.sin(a) * r], i * 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 0.07, map: gloedTexture, color: 0xffd98a, transparent: true,
+    depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.65,
+  }));
+  sceneStoffel.add(p);
+  return p;
+})();
+{
+  const rand = randgen(31337);
+  const bloemen = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 16, 12),
+    new THREE.MeshStandardMaterial({ emissive: 0xffb84d, emissiveIntensity: 1.15, color: 0x664411 }), 90);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < 90; i++) {
+    const a = rand() * Math.PI * 2, r = 2 + rand() * 4.8;
+    m.makeTranslation(Math.cos(a) * r, 0.06 + rand() * 0.16, Math.sin(a) * r);
+    bloemen.setMatrixAt(i, m);
+  }
+  sceneStoffel.add(bloemen);
+}
+sceneStoffel.add(new THREE.HemisphereLight(0x7ea2e8, 0x16332c, 0.32));
+const zonLicht = new THREE.DirectionalLight(0xffd9a0, 2.9);
+zonLicht.position.set(5, 8, 6);
+zonLicht.castShadow = true;
+zonLicht.shadow.mapSize.set(2048, 2048);
+zonLicht.shadow.camera.left = -4; zonLicht.shadow.camera.right = 4;
+zonLicht.shadow.camera.top = 4; zonLicht.shadow.camera.bottom = -4;
+zonLicht.shadow.radius = 7; zonLicht.shadow.bias = -0.0004;
+sceneStoffel.add(zonLicht);
+const randLicht = new THREE.PointLight(0x5fd4c8, 15, 32, 1.8);
+randLicht.position.set(-6, 3.5, -5);
+sceneStoffel.add(randLicht);
+const vuurLicht = new THREE.PointLight(0xff9a3c, 8, 15, 1.9);
+vuurLicht.position.set(2.6, 1.1, 3.4);
+sceneStoffel.add(vuurLicht);
 
-/* ---------- wereldopbouw ---------- */
-const ZON=[0,26,-300], MELKWEG=[0,30,-1150];
-const staat={scene:'stoffel',planeet:-1,tijd:0,baanTijd:0,
-  oog:[3.4,2.9,6.4],doel:[0,0.95,0],yaw:0.35,elev:0.42,afstand:150,
-  stoffelYaw:0.55,stoffelElev:0.40,stoffelAfstand:6.3,keten:null,flits:0,
-  vlucht:null,spin:0,labels:[]};
-PLANETEN.forEach((p,i)=>{p.hoek=i*2.4+0.6;p.pos=[0,0,0];p.spin=randgen(100+i)()*6});
-const hint=document.getElementById('hint'),kaart=document.getElementById('kaart'),
-  kaartNaam=document.getElementById('kaartNaam'),kaartTekst=document.getElementById('kaartTekst'),
-  kaartSchaal=document.getElementById('kaartSchaal'),status=document.getElementById('status'),
-  knopVerder=document.getElementById('knopVerder'),knopTerug=document.getElementById('knopTerug'),
-  knopPlaneten=document.getElementById('knopPlaneten');
-PLANETEN.forEach(p=>{const el=document.createElement('div');el.textContent=p.naam;
-  el.style.cssText='position:absolute;transform:translate(-50%,0);color:#ffe9bd;font-weight:700;'+
-   'font-size:15px;text-shadow:0 1px 8px #000;pointer-events:none;display:none';
-  document.getElementById('wereld').appendChild(el);p.label=el});
+/* ---------- zonnestelsel en Melkweg ---------- */
+const ZON = new THREE.Vector3(0, 26, -300);
+const MELKWEG = new THREE.Vector3(0, 30, -1250);
+const ruimteGroep = new THREE.Group();
+sceneRuimte.add(ruimteGroep);
+sceneRuimte.add(sterrenVeld(2600, 2200, 1234, 7));
+sceneRuimte.add(new THREE.AmbientLight(0x334466, 0.38));
+const zonPunt = new THREE.PointLight(0xffe2b0, 6200, 0, 2);
+zonPunt.position.copy(ZON);
+sceneRuimte.add(zonPunt);
 
-function vliegNaar(oog,doel,duur=2600,daarna){
-  if(verminderBeweging)duur=60;
-  staat.vlucht={vanOog:[...staat.oog],vanDoel:[...staat.doel],oog,doel,
-    start:performance.now(),duur,daarna};
+const zonMesh = new THREE.Mesh(new THREE.SphereGeometry(7, 72, 48),
+  new THREE.MeshBasicMaterial({ map: planeetTexture({ kleur: [1, 0.72, 0.25], kleur2: [0.98, 0.5, 0.1], type: 2, naam: 'Zon' }, 555) }));
+zonMesh.position.copy(ZON);
+ruimteGroep.add(zonMesh);
+const zonGloed = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: gloedTexture, color: 0xffc46b, transparent: true, opacity: 0.78,
+  depthWrite: false, blending: THREE.AdditiveBlending,
+}));
+zonGloed.scale.setScalar(44);
+zonGloed.position.copy(ZON);
+ruimteGroep.add(zonGloed);
+
+const atmosfeerMat = (kleur) => new THREE.ShaderMaterial({
+  uniforms: { kleur: { value: new THREE.Color(kleur) } },
+  vertexShader: `varying vec3 vN; varying vec3 vW;
+    void main(){ vN = normalize(normalMatrix * normal);
+      vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz;
+      gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform vec3 kleur; varying vec3 vN; varying vec3 vW;
+    void main(){ vec3 v = normalize(cameraPosition - vW);
+      float f = pow(1.0 - abs(dot(normalize(vN), v)), 2.6);
+      gl_FragColor = vec4(kleur, f * 0.75); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
+});
+PLANETEN.forEach((p, i) => {
+  p.hoek = i * 2.4 + 0.6;
+  p.mesh = new THREE.Mesh(new THREE.SphereGeometry(p.grootte, 64, 44),
+    new THREE.MeshStandardMaterial({ map: planeetTexture(p, 1000 + i * 37), roughness: 0.82, metalness: 0 }));
+  p.mesh.rotation.z = 0.18;
+  ruimteGroep.add(p.mesh);
+  const atm = new THREE.Mesh(new THREE.SphereGeometry(p.grootte * 1.14, 48, 32),
+    atmosfeerMat(new THREE.Color(...p.kleur).getHex()));
+  p.mesh.add(atm);
+  const baanPunten = [];
+  for (let j = 0; j <= 160; j++) {
+    const a = j / 160 * Math.PI * 2;
+    baanPunten.push(new THREE.Vector3(ZON.x + Math.cos(a) * p.baan, ZON.y, ZON.z + Math.sin(a) * p.baan));
+  }
+  const baan = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints(baanPunten),
+    new THREE.LineBasicMaterial({ color: 0x7d9bff, transparent: true, opacity: 0.30 }));
+  ruimteGroep.add(baan);
+  if (p.ring) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(p.grootte * 1.45, p.grootte * 2.45, 128, 1),
+      new THREE.MeshBasicMaterial({ map: ringTexture, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    const uv = ring.geometry.attributes.uv, posA = ring.geometry.attributes.position;
+    for (let j = 0; j < uv.count; j++) {
+      const r = Math.hypot(posA.getX(j), posA.getY(j));
+      uv.setXY(j, (r / p.grootte - 1.45), 0.5);
+    }
+    ring.rotation.x = -Math.PI / 2 + 0.42;
+    p.mesh.add(ring);
+  }
+  if (p.naam === 'Aarde') {
+    p.maan = new THREE.Mesh(new THREE.SphereGeometry(0.45, 36, 24),
+      new THREE.MeshStandardMaterial({ map: planeetTexture({ kleur: [0.82, 0.82, 0.8], kleur2: [0.58, 0.58, 0.56], type: 1, naam: 'Maan' }, 42), roughness: 0.95 }));
+    ruimteGroep.add(p.maan);
+  }
+  const el = document.createElement('div');
+  el.textContent = p.naam;
+  el.style.cssText = 'position:absolute;transform:translate(-50%,0);color:#ffe9bd;font-weight:700;' +
+    'font-size:15px;text-shadow:0 1px 8px #000;pointer-events:none;display:none;z-index:2';
+  document.getElementById('wereld').appendChild(el);
+  p.label = el;
+});
+function planeetPos(p, tijd) {
+  const a = p.hoek + tijd * p.snelheid * 0.14;
+  return new THREE.Vector3(ZON.x + Math.cos(a) * p.baan, ZON.y, ZON.z + Math.sin(a) * p.baan);
 }
-function zetUI(){
-  const s=staat.scene;
-  knopVerder.hidden=!(s==='zonnestelsel'||s==='planeet');
-  knopTerug.hidden=s==='stoffel';
-  knopPlaneten.hidden=s!=='planeet';
-  kaart.hidden=!(s==='planeet'||s==='melkweg');
-  hint.textContent=s==='stoffel'?'Sleep om Stoffel heen · tik op zijn schild'
-    :s==='zonnestelsel'?'Sleep om rond te kijken · tik op een planeet'
-    :s==='planeet'?'Sleep om de planeet te draaien'
-    :'Dit is ons sterrenstelsel: de Melkweg';
-  status.textContent=hint.textContent;
+/* Melkweg: geseed model uit de Melkwegatlas, als zachte sterpunten */
+const melkwegData = maakMelkweg(innerWidth < 700 ? 9000 : 16000);
+const melkwegGroep = new THREE.Group();
+melkwegGroep.position.copy(MELKWEG);
+sceneRuimte.add(melkwegGroep);
+{
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(melkwegData.pos, 3));
+  const kleur = new Float32Array(melkwegData.aantal * 3);
+  for (let i = 0; i < melkwegData.aantal; i++) {
+    kleur[i * 3] = melkwegData.kleur[i * 4];
+    kleur[i * 3 + 1] = melkwegData.kleur[i * 4 + 1];
+    kleur[i * 3 + 2] = melkwegData.kleur[i * 4 + 2];
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(kleur, 3));
+  const punten = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 3.6, map: gloedTexture, vertexColors: true, transparent: true, opacity: 0.82,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true,
+  }));
+  melkwegGroep.add(punten);
+  const kernGloed = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: gloedTexture, color: 0xffd9a0, transparent: true, opacity: 0.5,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  kernGloed.scale.set(150, 72, 1);
+  melkwegGroep.add(kernGloed);
+  const zonMarker = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: gloedTexture, color: 0xffe9a8, transparent: true, opacity: 1,
+    depthWrite: false, blending: THREE.AdditiveBlending,
+  }));
+  zonMarker.scale.setScalar(26);
+  zonMarker.position.set(Math.cos(2.2) * 128, 5, Math.sin(2.2) * 128);
+  melkwegGroep.add(zonMarker);
+  melkwegGroep.userData.zonMarker = zonMarker;
 }
-function stoffelOog(){
-  return[Math.sin(staat.stoffelYaw)*Math.cos(staat.stoffelElev)*staat.stoffelAfstand,
-         0.95+Math.sin(staat.stoffelElev)*staat.stoffelAfstand,
-         Math.cos(staat.stoffelYaw)*Math.cos(staat.stoffelElev)*staat.stoffelAfstand];
+
+/* ---------- post-processing: pmndrs + N8AO + SMAA + bloom ----------
+   pmndrs/postprocessing (Zlib) voegt effecten samen in minder passes met
+   HalfFloat-buffers; N8AO (CC0) geeft temporaal stabiele contactschaduw;
+   SMAA vervangt hardware-MSAA dat niet door een composer heen werkt. */
+renderer.antialias = false;
+const composer = new THREE.EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType });
+const renderPass = new THREE.RenderPass(sceneStoffel, camera);
+composer.addPass(renderPass);
+const aoPass = new THREE.N8AOPostPass(sceneStoffel, camera, innerWidth, innerHeight);
+aoPass.configuration.aoRadius = 0.55;
+aoPass.configuration.distanceFalloff = 1.0;
+aoPass.configuration.intensity = 2.6;
+aoPass.configuration.halfRes = true;
+composer.addPass(aoPass);
+const bloom = new THREE.BloomEffect({
+  intensity: 0.75, luminanceThreshold: 0.62, luminanceSmoothing: 0.25, mipmapBlur: true,
+});
+const effectPass = new THREE.EffectPass(camera, bloom,
+  new THREE.VignetteEffect({ darkness: 0.42, offset: 0.28 }),
+  new THREE.SMAAEffect({ preset: THREE.SMAAPreset.HIGH }));
+composer.addPass(effectPass);
+
+/* ---------- toestand, camera en vluchten ---------- */
+const staat = {
+  scene: 'stoffel', planeet: -1, tijd: 0, baanTijd: 0,
+  oog: new THREE.Vector3(3.1, 2.5, 6.2), doel: new THREE.Vector3(0, 1.0, 0.1),
+  yaw: 0.5, elev: 0.36, afstand: 138,
+  doelYaw: 0.5, doelElev: 0.36, doelAfstand: 138,
+  stoffelYaw: 0.52, stoffelElev: 0.30, stoffelAfstand: innerWidth < innerHeight ? 7.4 : 4.9,
+  doelStoffelYaw: 0.52, doelStoffelElev: 0.30,
+  vlucht: null, keten: null, flits: 0, spin: 0, fps: 0,
+};
+const hint = document.getElementById('hint'), kaart = document.getElementById('kaart'),
+  kaartNaam = document.getElementById('kaartNaam'), kaartTekst = document.getElementById('kaartTekst'),
+  kaartSchaal = document.getElementById('kaartSchaal'), status = document.getElementById('status'),
+  knopVerder = document.getElementById('knopVerder'), knopTerug = document.getElementById('knopTerug'),
+  knopPlaneten = document.getElementById('knopPlaneten');
+function zetUI() {
+  const s = staat.scene;
+  knopVerder.hidden = !(s === 'zonnestelsel' || s === 'planeet');
+  knopTerug.hidden = s === 'stoffel';
+  knopPlaneten.hidden = s !== 'planeet';
+  kaart.hidden = !(s === 'planeet' || s === 'melkweg');
+  hint.textContent = s === 'stoffel' ? 'Sleep om Stoffel heen · tik op zijn schild'
+    : s === 'zonnestelsel' ? 'Sleep om rond te kijken · tik op een planeet'
+    : s === 'planeet' ? 'Sleep om de planeet te draaien'
+    : 'Dit is ons sterrenstelsel: de Melkweg';
+  status.textContent = hint.textContent;
+  renderPass.scene = s === 'stoffel' ? sceneStoffel : sceneRuimte;
+  aoPass.scene = renderPass.scene;
+  aoPass.configuration.aoRadius = s === 'stoffel' ? 0.55 : 6;
+  aoPass.enabled = s === 'stoffel' || s === 'planeet';
+  melkwegGroep.visible = s === 'melkweg';
+  ruimteGroep.visible = s !== 'melkweg';
 }
-function vliegKeten(stappen){
-  staat.keten=stappen.slice();
-  const volgende=()=>{
-    const stap=staat.keten&&staat.keten.shift();
-    if(!stap){staat.keten=null;return}
-    if(stap.scene){staat.scene=stap.scene;zetUI()}
-    if(stap.flits!==undefined)staat.flits=stap.flits;
-    vliegNaar(stap.oog,stap.doel,stap.duur,volgende);
+function stoffelOog() {
+  return new THREE.Vector3(
+    Math.sin(staat.stoffelYaw) * Math.cos(staat.stoffelElev) * staat.stoffelAfstand,
+    1.0 + Math.sin(staat.stoffelElev) * staat.stoffelAfstand,
+    Math.cos(staat.stoffelYaw) * Math.cos(staat.stoffelElev) * staat.stoffelAfstand + 0.1);
+}
+function baanOog() {
+  const c = staat.scene === 'melkweg' ? MELKWEG : ZON;
+  return new THREE.Vector3(
+    c.x + staat.afstand * Math.cos(staat.elev) * Math.sin(staat.yaw),
+    c.y + staat.afstand * Math.sin(staat.elev),
+    c.z + staat.afstand * Math.cos(staat.elev) * Math.cos(staat.yaw));
+}
+function vliegNaar(oog, doel, duur = 2600, daarna) {
+  if (verminderBeweging) duur = 60;
+  staat.vlucht = { vanOog: staat.oog.clone(), vanDoel: staat.doel.clone(), oog, doel,
+    start: performance.now(), duur, daarna };
+}
+function vliegKeten(stappen) {
+  staat.keten = stappen.slice();
+  const volgende = () => {
+    const stap = staat.keten && staat.keten.shift();
+    if (!stap) { staat.keten = null; return; }
+    if (stap.scene) { staat.scene = stap.scene; zetUI(); }
+    if (stap.flits !== undefined) staat.flits = stap.flits;
+    vliegNaar(stap.oog, stap.doel, stap.duur, volgende);
   };
   volgende();
 }
-/* vanuit het schild de ruimte in: eerst boven het schild, dan duikend
-   naar de centrale zon, door een warme flits het zonnestelsel in */
-function naarZonnestelsel(){
-  staat.planeet=-1;staat.afstand=138;staat.yaw=0.35;staat.elev=0.34;
+function naarZonnestelsel() {
+  staat.planeet = -1;
+  staat.doelAfstand = staat.afstand = 138;
+  staat.doelYaw = staat.yaw = 0.35; staat.doelElev = staat.elev = 0.34;
   vliegKeten([
-    {oog:[0.6,4.4,2.6],doel:SCHILD_ZON,duur:1700},
-    {oog:[0,2.15,-0.02],doel:SCHILD_ZON,duur:1500,flits:1},
-    {scene:'zonnestelsel',oog:baanOog(),doel:ZON,duur:3000,flits:0},
+    { oog: new THREE.Vector3(0.7, 4.6, 2.4), doel: SCHILD_ZON.clone(), duur: 1700 },
+    { oog: new THREE.Vector3(0, 2.3, 0.15), doel: SCHILD_ZON.clone(), duur: 1500, flits: 1 },
+    { scene: 'zonnestelsel', oog: baanOog(), doel: ZON.clone(), duur: 3200, flits: 0 },
   ]);
   zetUI();
 }
-function naarMelkweg(){
-  staat.scene='melkweg';staat.planeet=-1;staat.afstand=620;staat.yaw=0.5;staat.elev=0.62;
-  kaartNaam.textContent='De Melkweg';
-  kaartTekst.textContent='Onze zon is maar één van honderden miljarden sterren. Kijk: daar woont de zon, in een spiraalarm.';
-  kaartSchaal.textContent='Een model van de Melkweg — geen foto. Sleep om eromheen te vliegen.';
-  vliegNaar(baanOog(),MELKWEG,3600);zetUI();
+function naarMelkweg() {
+  staat.scene = 'melkweg'; staat.planeet = -1;
+  staat.doelAfstand = 440; staat.doelYaw = 0.5; staat.doelElev = 0.72;
+  kaartNaam.textContent = 'De Melkweg';
+  kaartTekst.textContent = 'Onze zon is maar één van honderden miljarden sterren. Kijk: daar woont de zon, in een spiraalarm.';
+  kaartSchaal.textContent = 'Een model van de Melkweg — geen foto. Sleep om eromheen te vliegen.';
+  staat.afstand = 440; staat.yaw = 0.5; staat.elev = 0.72;
+  vliegNaar(baanOog(), MELKWEG.clone(), 3800);
+  zetUI();
 }
-/* terug landen bij Stoffel: door de schildzon terug, dan uitzoomen */
-function naarStoffel(){
-  staat.planeet=-1;
+function naarStoffel() {
+  staat.planeet = -1;
   vliegKeten([
-    {oog:[0,2.15,-0.02],doel:SCHILD_ZON,duur:2600,flits:1},
-    {scene:'stoffel',oog:stoffelOog(),doel:[0,0.95,0],duur:2400,flits:0},
+    { oog: new THREE.Vector3(0, 2.3, 0.15), doel: SCHILD_ZON.clone(), duur: 2800, flits: 1 },
+    { scene: 'stoffel', oog: stoffelOog(), doel: new THREE.Vector3(0, 1.0, 0.1), duur: 2400, flits: 0 },
   ]);
   zetUI();
 }
-function kiesPlaneet(i){
-  staat.scene='planeet';staat.planeet=i;staat.spin=0;
-  const p=PLANETEN[i];
-  kaartNaam.textContent=p.naam;kaartTekst.textContent=p.feit;
-  kaartSchaal.textContent='Planeet '+(i+1)+' van 8 vanaf de zon. Groottes en afstanden zijn verkleind om alles te kunnen zien.';
+function kiesPlaneet(i) {
+  staat.scene = 'planeet'; staat.planeet = i; staat.spin = 0;
+  const p = PLANETEN[i];
+  kaartNaam.textContent = p.naam; kaartTekst.textContent = p.feit;
+  kaartSchaal.textContent = 'Planeet ' + (i + 1) + ' van 8 vanaf de zon. Groottes en afstanden zijn verkleind om alles te kunnen zien.';
   zetUI();
 }
-function baanOog(){
-  const c=staat.scene==='melkweg'?MELKWEG:ZON;
-  return[c[0]+staat.afstand*Math.cos(staat.elev)*Math.sin(staat.yaw),
-         c[1]+staat.afstand*Math.sin(staat.elev),
-         c[2]+staat.afstand*Math.cos(staat.elev)*Math.cos(staat.yaw)];
-}
-knopVerder.onclick=naarMelkweg;
-knopTerug.onclick=naarStoffel;
-knopPlaneten.onclick=naarZonnestelsel;
+knopVerder.onclick = naarMelkweg;
+knopTerug.onclick = naarStoffel;
+knopPlaneten.onclick = naarZonnestelsel;
 
-/* ---------- tekenen ---------- */
-let breedte=0,hoogte=0;
-function maat(){
-  const dpr=Math.min(devicePixelRatio||1,1.7);
-  breedte=innerWidth;hoogte=innerHeight;
-  canvas.width=Math.round(breedte*dpr);canvas.height=Math.round(hoogte*dpr);
-  gl.viewport(0,0,canvas.width,canvas.height);
+/* ---------- maat, adaptieve resolutie (FPS-watchdog) ---------- */
+let pixelRatio = Math.min(devicePixelRatio || 1, 1.75);
+function maat() {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
 }
-addEventListener('resize',maat);maat();
+addEventListener('resize', maat); maat();
 
-function tekenBol(mvp,modelM,kleur,kleur2,type,zonPos,licht=1,geo=bol){
-  gl.useProgram(bolProg.p);
-  const aPos=gl.getAttribLocation(bolProg.p,'pos'),aNor=gl.getAttribLocation(bolProg.p,'nor'),
-        aUv=gl.getAttribLocation(bolProg.p,'uv');
-  gl.bindBuffer(gl.ARRAY_BUFFER,geo.pos);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,geo.nor);gl.enableVertexAttribArray(aNor);gl.vertexAttribPointer(aNor,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,geo.uv);gl.enableVertexAttribArray(aUv);gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,0,0);
-  gl.uniformMatrix4fv(bolProg.u.mvp,false,mul(mvp,modelM));
-  gl.uniformMatrix4fv(bolProg.u.model,false,modelM);
-  gl.uniform3fv(bolProg.u.kleur,kleur);gl.uniform3fv(bolProg.u.kleur2,kleur2);
-  gl.uniform3fv(bolProg.u.zonPos,zonPos);gl.uniform3fv(bolProg.u.oog,staat.oog);
-  gl.uniform1f(bolProg.u.type,type);gl.uniform1f(bolProg.u.tijd,staat.tijd);
-  gl.uniform1f(bolProg.u.licht,licht);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geo.idx);
-  gl.drawElements(gl.TRIANGLES,geo.aantal,gl.UNSIGNED_SHORT,0);
-}
-function tekenPunten(mvp,data,schaal,twinkel=0.5){
-  gl.useProgram(puntProg.p);
-  const aPos=gl.getAttribLocation(puntProg.p,'pos'),aK=gl.getAttribLocation(puntProg.p,'kleur'),
-        aG=gl.getAttribLocation(puntProg.p,'grootte');
-  gl.bindBuffer(gl.ARRAY_BUFFER,data.pos);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,data.kleur);gl.enableVertexAttribArray(aK);gl.vertexAttribPointer(aK,4,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,data.grootte);gl.enableVertexAttribArray(aG);gl.vertexAttribPointer(aG,1,gl.FLOAT,false,0,0);
-  gl.uniformMatrix4fv(puntProg.u.mvp,false,mvp);
-  gl.uniform1f(puntProg.u.schaal,schaal);gl.uniform1f(puntProg.u.tijd,staat.tijd);
-  gl.uniform1f(puntProg.u.twinkel,verminderBeweging?0:twinkel);
-  gl.drawArrays(gl.POINTS,0,data.aantal);
-}
-function tekenVlak(mvp,modelM,kleur,alpha,ring=0){
-  gl.useProgram(vlakProg.p);
-  const aPos=gl.getAttribLocation(vlakProg.p,'pos'),aUv=gl.getAttribLocation(vlakProg.p,'uv');
-  gl.bindBuffer(gl.ARRAY_BUFFER,schijf.pos);gl.enableVertexAttribArray(aPos);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,schijf.uv);gl.enableVertexAttribArray(aUv);gl.vertexAttribPointer(aUv,2,gl.FLOAT,false,0,0);
-  gl.uniformMatrix4fv(vlakProg.u.mvp,false,mul(mvp,modelM));
-  gl.uniform3fv(vlakProg.u.kleur,kleur);gl.uniform1f(vlakProg.u.alpha,alpha);
-  gl.uniform1f(vlakProg.u.ring,ring);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,schijf.idx);
-  gl.drawElements(gl.TRIANGLES,schijf.aantal,gl.UNSIGNED_SHORT,0);
-}
-
-let baanBuffer=null;
-function tekenBaan(vp,straal){
-  if(!baanBuffer){const pts=[];for(let i=0;i<=128;i++){const a=i/128*2*Math.PI;
-    pts.push(Math.cos(a),0,Math.sin(a))}baanBuffer=buffer(new Float32Array(pts))}
-  gl.useProgram(vlakProg.p);
-  const aPos=gl.getAttribLocation(vlakProg.p,'pos');
-  gl.bindBuffer(gl.ARRAY_BUFFER,baanBuffer);gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);
-  gl.uniformMatrix4fv(vlakProg.u.mvp,false,mul(vp,model(ZON,0,0,0,[straal,1,straal])));
-  gl.uniform3fv(vlakProg.u.kleur,[0.65,0.75,1]);gl.uniform1f(vlakProg.u.alpha,0.28);
-  gl.uniform1f(vlakProg.u.ring,0);
-  gl.drawArrays(gl.LINE_STRIP,0,129);
-}
-function planeetPos(p){
-  const a=p.hoek+staat.baanTijd*p.snelheid*0.14;
-  return[ZON[0]+Math.cos(a)*p.baan,ZON[1],ZON[2]+Math.sin(a)*p.baan];
-}
-const STOFFEL_LICHT=[6,9,7]; /* warm licht, als kampvuur onder sterren */
-function tekenStoffel(vp){
-  /* zachte grondgloed onder Stoffel */
-  gl.enable(gl.BLEND);gl.depthMask(false);
-  tekenVlak(vp,model([0,0.01,0],0,0,0,[3.9,1,3.9]),[0.05,0.13,0.15],0.92);
-  tekenVlak(vp,model([0,0.03,0],0,0,0,[2.3,1,2.3]),[0.62,0.40,0.14],0.30);
-  gl.depthMask(true);
-  const adem=verminderBeweging?0:Math.sin(staat.tijd*1.4)*0.012;
-  for(const d of STOFFEL){
-    const geo=d.k==='staaf'?staafGeo:d.k==='ring'?ringGeo:bolKlein;
-    const kleur=hexRGB(d.c);
-    const y=d.p[1]+(d.label==='kop'||d.label==='gezicht'?adem:0);
-    tekenBol(vp,model([d.p[0],y,d.p[2]],d.r[1],d.r[0],d.r[2],d.s),
-      kleur,kleur,0,STOFFEL_LICHT,1.05,geo);
-  }
-  gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-  tekenPunten(vp,vuurvliegjes,26,0.8);
-  gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-}
-function tekenZonnestelsel(vp){
-  /* zon met warme gloed */
-  tekenBol(vp,model(ZON,staat.tijd*0.02,0,0,[7,7,7]),[1,0.72,0.25],[0.98,0.5,0.1],2,ZON,2.2);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  tekenBol(vp,model(ZON,0,0,0,[8.6,8.6,8.6]),[1,0.62,0.18],[1,0.5,0.1],0,ZON,0.35);
-  gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  for(const p of PLANETEN){
-    tekenBaan(vp,p.baan);
-    p.pos=planeetPos(p);
-    const spin=p.spin+staat.tijd*0.25+(staat.planeet===PLANETEN.indexOf(p)?staat.spin:0);
-    tekenBol(vp,model(p.pos,spin,0.18,0,[p.grootte,p.grootte,p.grootte]),
-      p.kleur,p.kleur2,p.type,ZON,1.15);
-    if(p.ring)tekenVlak(vp,model(p.pos,0,0.42,0.18,[p.grootte*2.5,1,p.grootte*2.5]),
-      [0.92,0.82,0.62],0.85,1);
-    if(p.naam==='Aarde'){ /* maan */
-      const ma=staat.tijd*0.9;
-      tekenBol(vp,model(add(p.pos,[Math.cos(ma)*3.4,0.7,Math.sin(ma)*3.4]),0,0,0,[0.45,0.45,0.45]),
-        [0.82,0.82,0.8],[0.6,0.6,0.58],1,ZON,1.1);
+/* ---------- hoofdloop met gedempte camera ---------- */
+let vorig = performance.now(), fpsTeller = 0, fpsVenster = performance.now();
+function frame(nu) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (nu - vorig) / 1000); vorig = nu;
+  fpsTeller++;
+  if (nu - fpsVenster > 1000) {
+    staat.fps = Math.round(fpsTeller * 1000 / (nu - fpsVenster));
+    fpsTeller = 0; fpsVenster = nu;
+    if (staat.fps < 42 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); maat(); }
+    else if (staat.fps > 58 && pixelRatio < Math.min(devicePixelRatio || 1, 1.75)) {
+      pixelRatio = Math.min(Math.min(devicePixelRatio || 1, 1.75), pixelRatio + 0.25); maat();
     }
   }
-}
-function tekenMelkweg(vp){
-  const draai=verminderBeweging?0.4:0.4+staat.tijd*0.008;
-  const m=model(MELKWEG,draai,0,0,[1,1,1]);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-  tekenPunten(mul(vp,m),melkweg,460,0.25);
-  /* warme kern */
-  tekenBol(vp,model(MELKWEG,0,0,0,[15,7,15]),[1,0.8,0.52],[0.95,0.62,0.3],0,MELKWEG,0.15);
-  /* onze zon in een spiraalarm */
-  const zonInMelkweg=add(MELKWEG,[Math.cos(2.2)*128,4,Math.sin(2.2)*128]);
-  tekenBol(vp,model(zonInMelkweg,0,0,0,[3.2,3.2,3.2]),[1,0.85,0.4],[1,0.7,0.2],0,zonInMelkweg,2.4);
-  staat.zonInMelkweg=zonInMelkweg;
-  gl.depthMask(true);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-}
-function projecteer(punt,vp){
-  const m=vp,x=punt[0],y=punt[1],z=punt[2];
-  const cx=m[0]*x+m[4]*y+m[8]*z+m[12],cy=m[1]*x+m[5]*y+m[9]*z+m[13],
-        cz=m[2]*x+m[6]*y+m[10]*z+m[14],cw=m[3]*x+m[7]*y+m[11]*z+m[15];
-  if(cw<=0)return null;
-  return{x:(cx/cw*0.5+0.5)*breedte,y:(0.5-cy/cw*0.5)*hoogte,diepte:cz/cw};
-}
-let vorig=performance.now();
-function frame(nu){
-  const dt=Math.min(0.05,(nu-vorig)/1000);vorig=nu;
-  if(!verminderBeweging){staat.tijd+=dt;staat.baanTijd+=dt*(staat.scene==='planeet'?0.25:1)}
-  if(staat.vlucht){
-    const v=staat.vlucht,t=clamp((nu-v.start)/v.duur,0,1),e=ease(t);
-    staat.oog=v.vanOog.map((a,i)=>lerp(a,v.oog[i],e));
-    staat.doel=v.vanDoel.map((a,i)=>lerp(a,v.doel[i],e));
-    if(t>=1){staat.vlucht=null;if(v.daarna)v.daarna()}
-  }else if(staat.scene==='stoffel'){
-    staat.oog=stoffelOog();staat.doel=[0,0.95,0];
-  }else if(staat.scene==='zonnestelsel'||staat.scene==='melkweg'){
-    staat.oog=baanOog();staat.doel=staat.scene==='melkweg'?MELKWEG:ZON;
-  }else if(staat.scene==='planeet'){
-    const p=PLANETEN[staat.planeet];p.pos=planeetPos(p);
-    const afstand=p.grootte*5.2+4;
-    staat.doel=p.pos;
-    staat.oog=add(p.pos,[Math.sin(staat.yaw)*Math.cos(staat.elev)*afstand,
-      Math.sin(staat.elev)*afstand+1.2,Math.cos(staat.yaw)*Math.cos(staat.elev)*afstand]);
+  if (!verminderBeweging) {
+    staat.tijd += dt;
+    staat.baanTijd += dt * (staat.scene === 'planeet' ? 0.25 : 1);
   }
-  gl.clearColor(0.016,0.045,0.13,1); /* diep indigo, lio-stars.jpg */gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-  const vp=mul(persp(0.92,breedte/hoogte,0.1,4200),look(staat.oog,staat.doel,[0,1,0]));
-  staat.vp=vp;
-  gl.depthMask(false);tekenPunten(vp,hemel,1500,0.6);gl.depthMask(true);
-  if(staat.scene==='stoffel')tekenStoffel(vp);
-  else if(staat.scene!=='melkweg')tekenZonnestelsel(vp);else tekenMelkweg(vp);
-  const flitsEl=document.getElementById('flits');
-  if(flitsEl){const doelFlits=staat.vlucht&&staat.flits?0.92:0;
-    const nuFlits=parseFloat(flitsEl.style.opacity||'0');
-    flitsEl.style.opacity=String(nuFlits+(doelFlits-nuFlits)*0.045)}
-  /* labels alleen in het overzicht */
-  for(const p of PLANETEN){
-    if(staat.scene!=='zonnestelsel'){p.label.style.display='none';continue}
-    const s=projecteer(add(p.pos,[0,p.grootte+1.6,0]),vp);
-    if(!s||s.x<0||s.x>breedte||s.y<0||s.y>hoogte){p.label.style.display='none';continue}
-    p.label.style.display='block';p.label.style.left=s.x+'px';p.label.style.top=s.y+'px';
-  }
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);zetUI();
+  const demping = 1 - Math.exp(-dt * 7);
+  staat.yaw += (staat.doelYaw - staat.yaw) * demping;
+  staat.elev += (staat.doelElev - staat.elev) * demping;
+  staat.afstand += (staat.doelAfstand - staat.afstand) * demping;
+  staat.stoffelYaw += (staat.doelStoffelYaw - staat.stoffelYaw) * demping;
+  staat.stoffelElev += (staat.doelStoffelElev - staat.stoffelElev) * demping;
 
-/* ---------- bediening: tikken, slepen, knijpen ---------- */
-const pointers=new Map();let sleepStart=null,knijpAfstand=0;
-canvas.addEventListener('pointerdown',e=>{
-  canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  sleepStart={x:e.clientX,y:e.clientY,t:performance.now()};
-  if(pointers.size===2){const p=[...pointers.values()];
-    knijpAfstand=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
-});
-canvas.addEventListener('pointermove',e=>{
-  if(!pointers.has(e.pointerId))return;
-  const vorigP=pointers.get(e.pointerId);
-  const dx=e.clientX-vorigP.x,dy=e.clientY-vorigP.y;
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pointers.size===2){
-    const p=[...pointers.values()],d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-    if(knijpAfstand>0)zoom(knijpAfstand/d);knijpAfstand=d;return;
+  if (staat.vlucht) {
+    const v = staat.vlucht, t = clamp((nu - v.start) / v.duur, 0, 1), e = ease(t);
+    staat.oog.lerpVectors(v.vanOog, v.oog, e);
+    staat.oog.y += Math.sin(e * Math.PI) * 0.35;
+    staat.doel.lerpVectors(v.vanDoel, v.doel, e);
+    if (t >= 1) { staat.vlucht = null; if (v.daarna) v.daarna(); }
+  } else if (staat.scene === 'stoffel') {
+    staat.oog.copy(stoffelOog()); staat.doel.set(0, 1.0, 0.1);
+  } else if (staat.scene === 'zonnestelsel' || staat.scene === 'melkweg') {
+    staat.oog.copy(baanOog());
+    staat.doel.copy(staat.scene === 'melkweg' ? MELKWEG : ZON);
+    if (staat.scene === 'melkweg') staat.doel.y -= 64;
+  } else if (staat.scene === 'planeet') {
+    const p = PLANETEN[staat.planeet];
+    const pos = planeetPos(p, staat.baanTijd);
+    const afstand = p.grootte * 7.6 + 6;
+    staat.doel.copy(pos); staat.doel.y -= p.grootte * 0.55;
+    staat.oog.set(pos.x + Math.sin(staat.yaw) * Math.cos(staat.elev) * afstand,
+      pos.y + Math.sin(staat.elev) * afstand + 1.2,
+      pos.z + Math.cos(staat.yaw) * Math.cos(staat.elev) * afstand);
   }
-  if(staat.scene==='stoffel'&&!staat.vlucht){
-    staat.stoffelYaw-=dx*0.006;
-    staat.stoffelElev=clamp(staat.stoffelElev+dy*0.004,0.08,1.25);
+  camera.position.copy(staat.oog);
+  camera.lookAt(staat.doel);
+
+  /* leven: ademhaling, kop wiebelt zacht, vuurvliegjes drijven */
+  if (!verminderBeweging) {
+    const adem = Math.sin(staat.tijd * 1.5) * 0.012;
+    lichaam.scale.set(1, 1 + adem, 1);
+    kop.position.y = Math.sin(staat.tijd * 1.5) * 0.018;
+    kop.rotation.z = Math.sin(staat.tijd * 0.7) * 0.03;
+    kop.rotation.y = Math.sin(staat.tijd * 0.45) * 0.08;
+    vuurvliegjes.position.y = Math.sin(staat.tijd * 0.6) * 0.18;
+    vuurvliegjes.rotation.y = staat.tijd * 0.03;
+    vuurLicht.intensity = 8 + Math.sin(staat.tijd * 7.3) * 1.1 + Math.sin(staat.tijd * 13.7) * 0.7;
   }
-  if(staat.scene==='zonnestelsel'||staat.scene==='melkweg'||staat.scene==='planeet'){
-    staat.yaw-=dx*0.005;staat.elev=clamp(staat.elev+dy*0.004,-0.15,1.25);
-    if(staat.scene==='planeet')staat.spin+=dx*0.01;
+  for (const p of PLANETEN) {
+    p.mesh.position.copy(planeetPos(p, staat.baanTijd));
+    p.mesh.rotation.y += dt * 0.22 + (staat.planeet === PLANETEN.indexOf(p) ? staat.spin * dt * 3 : 0);
+    if (p.maan) {
+      const ma = staat.tijd * 0.9;
+      p.maan.position.copy(p.mesh.position).add(new THREE.Vector3(Math.cos(ma) * 3.6, 0.7, Math.sin(ma) * 3.6));
+    }
   }
-});
-function zoom(factor){
-  if(staat.scene==='zonnestelsel')staat.afstand=clamp(staat.afstand*factor,55,260);
-  if(staat.scene==='melkweg')staat.afstand=clamp(staat.afstand*factor,300,1100);
+  zonMesh.rotation.y += dt * 0.02;
+  melkwegGroep.rotation.y = 0.4 + (verminderBeweging ? 0 : staat.tijd * 0.008);
+
+  const flitsEl = document.getElementById('flits');
+  if (flitsEl) {
+    const doelFlits = staat.vlucht && staat.flits ? 0.94 : 0;
+    const nuFlits = parseFloat(flitsEl.style.opacity || '0');
+    flitsEl.style.opacity = String(nuFlits + (doelFlits - nuFlits) * 0.05);
+  }
+  for (const p of PLANETEN) {
+    if (staat.scene !== 'zonnestelsel') { p.label.style.display = 'none'; continue; }
+    const s = p.mesh.position.clone(); s.y += p.grootte + 1.8; s.project(camera);
+    if (s.z > 1 || Math.abs(s.x) > 1 || Math.abs(s.y) > 1) { p.label.style.display = 'none'; continue; }
+    p.label.style.display = 'block';
+    p.label.style.left = ((s.x * 0.5 + 0.5) * innerWidth) + 'px';
+    p.label.style.top = ((0.5 - s.y * 0.5) * innerHeight) + 'px';
+  }
+  composer.render(dt);
 }
-canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.09:0.92)},{passive:false});
-canvas.addEventListener('pointerup',e=>{
-  pointers.delete(e.pointerId);
-  if(!sleepStart)return;
-  const bewogen=Math.hypot(e.clientX-sleepStart.x,e.clientY-sleepStart.y);
-  const duur=performance.now()-sleepStart.t;sleepStart=null;
-  if(bewogen>14||duur>600)return; /* het was slepen, geen tik */
-  tik(e.clientX,e.clientY);
+requestAnimationFrame(frame); zetUI();
+
+/* ---------- bediening: tikken, slepen met inertie, knijpen ---------- */
+const pointers = new Map(); let sleepStart = null, knijpAfstand = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  sleepStart = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (pointers.size === 2) {
+    const p = [...pointers.values()];
+    knijpAfstand = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+  }
 });
-canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);sleepStart=null});
-function tik(x,y){
-  if(staat.scene==='stoffel'&&!staat.vlucht&&staat.vp){
-    const s=projecteer(SCHILD_ZON,staat.vp),kop=projecteer([0,1.19,0.88],staat.vp);
-    const bijSchild=s&&Math.hypot(s.x-x,s.y-y)<Math.min(breedte,hoogte)*0.34;
-    const bijKop=kop&&Math.hypot(kop.x-x,kop.y-y)<Math.min(breedte,hoogte)*0.22;
-    if(bijSchild||bijKop)naarZonnestelsel();
+canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  const vorigP = pointers.get(e.pointerId);
+  const dx = e.clientX - vorigP.x, dy = e.clientY - vorigP.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const p = [...pointers.values()], d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+    if (knijpAfstand > 0) zoom(knijpAfstand / d);
+    knijpAfstand = d; return;
+  }
+  if (staat.scene === 'stoffel' && !staat.vlucht) {
+    staat.doelStoffelYaw -= dx * 0.006;
+    staat.doelStoffelElev = clamp(staat.doelStoffelElev + dy * 0.004, 0.06, 1.25);
+  } else if (staat.scene !== 'stoffel') {
+    staat.doelYaw -= dx * 0.005;
+    staat.doelElev = clamp(staat.doelElev + dy * 0.004, -0.15, 1.25);
+    if (staat.scene === 'planeet') staat.spin += dx * 0.012;
+  }
+});
+function zoom(factor) {
+  if (staat.scene === 'zonnestelsel') staat.doelAfstand = clamp(staat.doelAfstand * factor, 55, 270);
+  if (staat.scene === 'melkweg') staat.doelAfstand = clamp(staat.doelAfstand * factor, 300, 1150);
+}
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY > 0 ? 1.09 : 0.92); }, { passive: false });
+canvas.addEventListener('pointerup', (e) => {
+  pointers.delete(e.pointerId);
+  if (!sleepStart) return;
+  const bewogen = Math.hypot(e.clientX - sleepStart.x, e.clientY - sleepStart.y);
+  const duur = performance.now() - sleepStart.t; sleepStart = null;
+  if (bewogen > 14 || duur > 600) return;
+  tik(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointercancel', (e) => { pointers.delete(e.pointerId); sleepStart = null; });
+function schermPunt(v3) {
+  const s = v3.clone().project(camera);
+  return { x: (s.x * 0.5 + 0.5) * innerWidth, y: (0.5 - s.y * 0.5) * innerHeight, achter: s.z > 1 };
+}
+function tik(x, y) {
+  if (staat.scene === 'stoffel' && !staat.vlucht) {
+    const s = schermPunt(SCHILD_ZON), kopP = schermPunt(new THREE.Vector3(0, 1.34, 1.02));
+    const drempel = Math.min(innerWidth, innerHeight);
+    if ((!s.achter && Math.hypot(s.x - x, s.y - y) < drempel * 0.36) ||
+        (!kopP.achter && Math.hypot(kopP.x - x, kopP.y - y) < drempel * 0.24)) naarZonnestelsel();
     return;
   }
-  if(staat.scene==='zonnestelsel'&&staat.vp){
-    let beste=-1,besteAfstand=1e9;
-    PLANETEN.forEach((p,i)=>{const s=projecteer(p.pos,staat.vp);if(!s)return;
-      const d=Math.hypot(s.x-x,s.y-y),drempel=Math.max(44,p.grootte*14);
-      if(d<drempel&&d<besteAfstand){beste=i;besteAfstand=d}});
-    if(beste>=0)kiesPlaneet(beste);
+  if (staat.scene === 'zonnestelsel') {
+    let beste = -1, besteAfstand = 1e9;
+    PLANETEN.forEach((p, i) => {
+      const s = schermPunt(p.mesh.position); if (s.achter) return;
+      const d = Math.hypot(s.x - x, s.y - y), drempel = Math.max(48, p.grootte * 15);
+      if (d < drempel && d < besteAfstand) { beste = i; besteAfstand = d; }
+    });
+    if (beste >= 0) kiesPlaneet(beste);
   }
 }
-addEventListener('keydown',e=>{
-  if(e.key==='Escape')naarStoffel();
-  if(e.key==='Enter'&&staat.scene==='stoffel')naarZonnestelsel();
-  if(e.key==='ArrowRight'&&staat.scene==='planeet')kiesPlaneet((staat.planeet+1)%8);
-  if(e.key==='ArrowLeft'&&staat.scene==='planeet')kiesPlaneet((staat.planeet+7)%8);
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') naarStoffel();
+  if (e.key === 'Enter' && staat.scene === 'stoffel') naarZonnestelsel();
+  if (e.key === 'ArrowRight' && staat.scene === 'planeet') kiesPlaneet((staat.planeet + 1) % 8);
+  if (e.key === 'ArrowLeft' && staat.scene === 'planeet') kiesPlaneet((staat.planeet + 7) % 8);
 });
 
 /* ---------- testhaken + startscene via URL ---------- */
-window.__sterren={staat,PLANETEN,STOFFEL,melkwegAantal:melkwegData.aantal,
-  naarZonnestelsel,naarMelkweg,naarStoffel,kiesPlaneet,tik,maakMelkweg};
-const q=new URLSearchParams(location.search);
-if(q.get('scene')==='zonnestelsel'){naarZonnestelsel();staat.vlucht=null;staat.keten=null;staat.scene='zonnestelsel';staat.oog=baanOog();staat.doel=ZON;zetUI()}
-if(q.get('scene')==='melkweg'){naarMelkweg();staat.vlucht=null;staat.oog=baanOog();staat.doel=MELKWEG}
-if(q.get('scene')==='planeet')kiesPlaneet(clamp(parseInt(q.get('planeet')||'2',10),0,7));
-if(q.has('test')){
-  const uit=[];
-  uit.push('stoffelonderdelen='+STOFFEL.length);
-  uit.push('schildplaneten='+STOFFEL.filter(d=>d.label.startsWith('planeetcirkel')).length);
-  uit.push('poten='+STOFFEL.filter(d=>d.label==='poot').length);
-  uit.push('tenen='+STOFFEL.filter(d=>d.label==='teen').length);
-  uit.push('planeten='+PLANETEN.map(p=>p.naam).join(','));
-  uit.push('melkwegpunten='+melkwegData.aantal);
-  naarZonnestelsel();uit.push('scene='+staat.scene);
-  kiesPlaneet(5);uit.push('planeet='+PLANETEN[staat.planeet].naam);
-  naarMelkweg();uit.push('scene='+staat.scene);
-  naarStoffel();uit.push('terugketen='+(staat.keten?staat.keten.length+1:0));
-  status.textContent='TEST '+uit.join(' | ');
-  document.title='TEST '+uit.join(' | ');
+window.__sterren = { staat, PLANETEN, STOFFEL, melkwegAantal: melkwegData.aantal,
+  naarZonnestelsel, naarMelkweg, naarStoffel, kiesPlaneet, tik, maakMelkweg,
+  stoffelDelen: DELEN.length, drieVersie: THREE.REVISION };
+const q = new URLSearchParams(location.search);
+if (q.get('scene') === 'zonnestelsel') {
+  staat.scene = 'zonnestelsel'; staat.oog.copy(baanOog()); staat.doel.copy(ZON); zetUI();
 }
-if(typeof module!=='undefined'&&module.exports)
-  module.exports={PLANETEN,maakMelkweg,randgen,ease,STOFFEL,bouwStoffel};
+if (q.get('scene') === 'melkweg') {
+  staat.scene = 'melkweg'; staat.afstand = staat.doelAfstand = 440;
+  staat.yaw = staat.doelYaw = 0.5; staat.elev = staat.doelElev = 0.72;
+  kaartNaam.textContent = 'De Melkweg';
+  kaartTekst.textContent = 'Onze zon is maar één van honderden miljarden sterren.';
+  kaartSchaal.textContent = 'Een model van de Melkweg — geen foto.';
+  staat.oog.copy(baanOog()); staat.doel.copy(MELKWEG); zetUI();
+}
+if (q.get('scene') === 'planeet') kiesPlaneet(clamp(parseInt(q.get('planeet') || '2', 10), 0, 7));
+if (q.has('hoek')) {
+  staat.doelStoffelYaw = staat.stoffelYaw = parseFloat(q.get('hoek'));
+  staat.doelStoffelElev = staat.stoffelElev = parseFloat(q.get('elev') || '0.34');
+}
+if (q.has('test')) {
+  const uit = [];
+  uit.push('stoffelonderdelen=' + STOFFEL.length);
+  uit.push('schildplaneten=' + STOFFEL.filter(d => d.label.startsWith('planeetcirkel')).length);
+  uit.push('poten=' + STOFFEL.filter(d => d.label === 'poot').length);
+  uit.push('tenen=' + STOFFEL.filter(d => d.label === 'teen').length);
+  uit.push('sdfdelen=' + DELEN.length);
+  uit.push('planeten=' + PLANETEN.map(p => p.naam).join(','));
+  uit.push('melkwegpunten=' + melkwegData.aantal);
+  uit.push('three=' + THREE.REVISION);
+  naarZonnestelsel(); uit.push('scene=' + staat.scene);
+  kiesPlaneet(5); uit.push('planeet=' + PLANETEN[staat.planeet].naam);
+  naarMelkweg(); uit.push('scene=' + staat.scene);
+  naarStoffel(); uit.push('terugketen=' + (staat.keten ? staat.keten.length + 1 : 0));
+  setTimeout(() => {
+    status.textContent = 'TEST ' + uit.join(' | ') + ' | fps=' + staat.fps;
+    document.title = 'TEST ' + uit.join(' | ') + ' | fps=' + staat.fps;
+  }, 2600);
+}

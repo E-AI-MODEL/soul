@@ -62,3 +62,16 @@ const schild = STOFFEL.find(d => d.label === 'schild');
 assert(schild.s[2] > schild.s[0] && schild.s[0] > schild.s[1]);
 
 console.log('sterrenwereld: alle logica-tests geslaagd');
+
+/* herbouw op openbare techniek: vendor-bundle aanwezig, module-import klopt */
+const vendorPad = path.join(__dirname, '..', 'source', 'public', 'sterrenwereld', 'vendor', 'three.bundle.js');
+assert(fs.existsSync(vendorPad), 'vendor/three.bundle.js ontbreekt');
+assert(fs.statSync(vendorPad).size > 400000, 'vendor-bundle verdacht klein');
+assert(src.includes("from './vendor/three.bundle.js'"), 'import van vendor-bundle ontbreekt');
+assert(src.includes('N8AOPostPass') && src.includes('BloomEffect') && src.includes('SMAAEffect'),
+  'post-processing-keten ontbreekt');
+assert(src.includes('bakStoffel') && src.includes('stoffelVeld'), 'SDF-bakker ontbreekt');
+const indexHtml = fs.readFileSync(
+  path.join(__dirname, '..', 'source', 'public', 'sterrenwereld', 'index.html'), 'utf8');
+assert(indexHtml.includes('type="module"'), 'index laadt sterren.js niet als module');
+console.log('sterrenwereld: vendor/post/SDF-controles geslaagd');

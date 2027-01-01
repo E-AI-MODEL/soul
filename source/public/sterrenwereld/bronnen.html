@@ -13,34 +13,42 @@
 afstanden, groottes en snelheden zijn verkleind en vertraagd zodat alles in één beeld past.
 De Melkweg is een synthetisch model met een schijf, centrale verdikking, balk en spiraalarmen — geen foto en geen
 catalogus van echte sterren. De zon staat in een spiraalarm, op ongeveer 26.000 lichtjaar van het centrum.</p>
+<h2>Stoffel</h2>
+<p>De 3D-Stoffel volgt het definitieve ontwerp uit de SOUL-bronbestanden
+(<code>references/stoffel-reference.jpg</code>): jonge vriendelijke schildpad, precies vier poten met
+drie crèmekleurige tenen per poot, grote warme bruine ogen met wimpers, gladde groene kop,
+geel-goud buikpantser, bruin schild met oranje rand en daarin het zonnestelsel — één centrale
+zoncirkel plus acht planeetcirkels op concentrische banen. Het kleurenpalet is in dat ontwerp
+gemeten. Het is een zachte klei-benadering van de illustratie, geen fotorealistische kopie.</p>
 <h2>Hergebruikte techniek en gegevens</h2>
 <ul>
-<li>Melkwegmodel en -techniek: EAI Melkwegatlas
+<li><a href="https://github.com/mrdoob/three.js">three.js</a> 0.188.0 (MIT-licentie), lokaal
+meegeleverd in <code>vendor/three.bundle.js</code> — geen CDN. Renderer met ACES-filmic
+tone mapping, zachte schaduwen en <code>MeshPhysicalMaterial</code> (sheen, clearcoat,
+diffuseRoughness) voor de klei-look.</li>
+<li>Stoffels lichaam is een <em>signed distance function</em> (ellipsoïden en capsules,
+smooth-min-versmelting naar Inigo Quilez, MIT) die één keer wordt gebakken tot een mesh met
+surface nets, met ambient occlusion uit hetzelfde veld in de vertexkleuren. De aanpak volgt
+<a href="https://github.com/fournarin/claymation">fournarin/claymation</a> (MIT): SDF-vormen
+smelten als aangedrukte klei in plaats van elkaar te snijden. Eigen implementatie, geen
+code of assets overgenomen.</li>
+<li>Post-processing: <a href="https://github.com/pmndrs/postprocessing">pmndrs/postprocessing</a>
+(Zlib-licentie) met bloom, SMAA en vignette in samengevoegde passes met HalfFloat-buffers, en
+<a href="https://github.com/N8python/n8ao">N8AO</a> (CC0) voor temporaal stabiele
+contactschaduw. Een FPS-watchdog schroeft de resolutie terug op zwakkere apparaten.</li>
+<li>Melkwegmodel: EAI Melkwegatlas
 (<a href="https://github.com/E-AI-MODEL/website/tree/main/tools/science-observatory/labs/melkweg">website/tools/science-observatory/labs/melkweg</a>) —
 geseede stochastische sterverdeling, exponentiële schijf, logaritmische spiraalarmen met pitchhoek,
-centrale verdikking, balk, halo en stof; camera met yaw/elevatie/zoom; begrensde pixelratio;
-respect voor <em>prefers-reduced-motion</em>. Voor kinderen vereenvoudigd en opnieuw geïmplementeerd in WebGL.</li>
+centrale verdikking, balk, halo en stof; voor kinderen vereenvoudigd.</li>
 <li><a href="https://www.esa.int/content/view/full/423444">ESA: structuur van de Melkweg</a></li>
 <li><a href="https://www.esa.int/Science_Exploration/Space_Science/Gaia">ESA: Gaia-missie en gegevensreleases</a></li>
 <li><a href="https://doi.org/10.1051/0004-6361/202346474">A&amp;A (2023): rotatiekromme uit Gaia DR3</a></li>
 <li>Planeetfeiten: volgorde, ringen van Saturnus, rode vlek van Jupiter, ijsreuzen Uranus en Neptunus —
 algemene, breed gedragen astronomische kennis zoals ook ESA en NASA die publiceren.</li>
-<li>Beeld: de begin- en terugkeerplek is de originele SOUL-illustratie zelf
-(<code>source/public/assets/allfour.webp</code>, bron: <code>references/all-four-cave.jpg</code>,
-sha256 af58b7ae… in <code>references/manifest.json</code>, eigenaar-geautoriseerd SOUL-gebruik).
-Er is geen karakter hertekend of nagemaakt in 3D: Stoffel, Uliya, Otis en Lio verschijnen alleen
-als de originele illustratie. De schildmotieven (centrale zon + acht planeten) zijn in die illustratie
-zichtbaar; de reis begint met een tik op dat schild. Kleuren van de 3D-ruimte (diep nachtblauw,
-warm amber/goud) volgen de sterrennacht-illustraties (<code>references/lio-stars.jpg</code>,
-<code>references/campfire.jpg</code>).</li>
-<li>Geleende technieken uit eigen repos (zie ook <code>docs/reuse-inventory.md</code>):
-camera-vlucht met easing en tikken op het zichtbare object in plaats van knoppen —
-House of Talents 3D (<code>website/houseoftalents/3d</code>); gelaagde scène met
-laden/klaar/fout-levenscyclus — Anatomiespiegel
-(<code>website/content/anatomie/labs/anatomiespiegel</code>); continue camerasnelheid en
-ease-in-out — BlueprintEAI (<code>houses/courtyard/film.py</code>). Alleen techniek en contracten
-zijn overgenomen en opnieuw geïmplementeerd; geen code, modellen of beelden uit die repos gekopieerd,
-dus geen aanvullende licentieverplichting. De enige externe verwijzingen zijn de ESA/DOI-links hierboven.</li>
+<li>Kleuren en sfeer volgen de SOUL-illustraties: diep indigo sterrennacht
+(<code>references/lio-stars.jpg</code>), warm vuurlicht (<code>references/campfire.jpg</code>) en
+warm goud tegen diepblauw/teal uit de vier-vrienden-scène. Er zijn geen externe assets,
+lettertypen of betaalde diensten gebruikt; alle textures zijn procedureel getekend.</li>
 </ul>
 <p><a href="index.html">Terug naar de sterrenwereld</a></p>
 </main>
