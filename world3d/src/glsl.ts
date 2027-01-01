@@ -4,7 +4,10 @@ precision highp float;
 uniform float uTime, uE, uSky;
 uniform mat4 uHero;
 uniform sampler2D uMap, uNoise;
-uniform vec3 uSun;
+uniform vec3 uSun, uSunC;
+uniform float uNight, uPass;
+uniform vec3 uTP, uTD; uniform float uTI; uniform mat4 uTM; uniform sampler2D uTS;
+#define SUNC uSunC
 #define PI 3.14159265
 vec3 lin(vec3 c){ return pow(max(c, 0.), vec3(2.2)); }
 float sat(float x){ return clamp(x, 0., 1.); }
@@ -40,6 +43,12 @@ vec3 sky(vec3 d){
   vec3 top = vec3(.05, .13, .37);
   vec3 c = mix(hor, mid, smoothstep(0., .15, h)); c = mix(c, top, smoothstep(.10, .7, h));
   c += vec3(1.5, .95, .45) * (pow(s, 7.) * .28 + pow(s, 60.) * .7);
+  if (uNight > .001) { // the deep teal night of the four friends, with a few large stars
+    vec3 n = mix(vec3(.012, .070, .115), vec3(.004, .020, .052), smoothstep(0., .55, h));
+    vec2 g = vec2(atan(d.x, -d.z) * 22., d.y * 26.), id = floor(g), q = fract(g) - .5; float r = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
+    q += (vec2(fract(r * 57.), fract(r * 91.)) - .5) * .6; n += vec3(.75, .88, 1.) * step(.80, r) * smoothstep(.10, .0, length(q)) * (.3 + 1.6 * fract(r * 13.)) * smoothstep(.05, .3, h);
+    c = mix(c, n, uNight);
+  }
   return c;
 }
 vec3 haze(vec3 c, vec3 wp, float amt){
@@ -51,10 +60,24 @@ vec3 haze(vec3 c, vec3 wp, float amt){
   float sd = pow(sat(dot(v / d, uSun) * .5 + .5), 3.5);
   float gold = smoothstep(170., 420., d);
   vec3 air = mix(mix(vec3(.15, .20, .25), mix(vec3(.34, .29, .24), vec3(.98, .62, .28), sd), gold), mix(vec3(.055, .095, .185), vec3(.20, .20, .28), sd), smoothstep(1., 42., wp.y));
-  return mix(c, air, f * .90);
+  return mix(c, mix(air, vec3(.006, .034, .055), uNight), f * .90);
 }
-const vec3 SUNC = vec3(3.55, 2.50, 1.28);
-vec3 amb(float up){ return mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5); }
+vec3 amb(float up){ return mix(mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5), mix(vec3(.004, .012, .020), vec3(.012, .040, .075), up * .5 + .5), uNight); }
+// ---- the torch: one real spot light with a shadow map. What it shines on and what hangs in the air use the same function.
+float torchSeen(vec3 p){
+  vec3 d = uTP - p; vec4 q = uTM * vec4(p + d / max(length(d), .01) * .055, 1.); if (q.w <= 0.) return 0.;
+  vec3 s = q.xyz / q.w * .5 + .5; if (abs(s.x - .5) > .5 || abs(s.y - .5) > .5) return 0.;
+  vec2 e = 1.3 / vec2(textureSize(uTS, 0)); float v = 0.;
+  for (int i = 0; i < 4; i++) v += step(s.z, texture2D(uTS, s.xy + e * (vec2(i & 1, i >> 1) * 2. - 1.) * .75).r);
+  return v * .25;
+}
+float torchCone(vec3 p){ vec3 d = p - uTP; float c = dot(d / max(length(d), .001), uTD); return smoothstep(.848, .985, c) * .62 + smoothstep(.962, .998, c) * .9 + smoothstep(.55, .95, c) * .035; }
+const vec3 TORCHC = vec3(1.0, .70, .36);
+vec3 torch(vec3 p, vec3 n, vec3 alb){
+  if (uTI < .001) return vec3(0.);
+  vec3 d = uTP - p; float r2 = dot(d, d), k = torchCone(p); if (k < .002) return vec3(0.);
+  return alb * TORCHC * uTI * k / (r2 + .5) * torchSeen(p) * (sat(dot(n, d) / sqrt(r2)) * .8 + .2);
+}
 vec4 reveal(vec3 c, vec3 wp, float m){
   float rim = 4. * m * (1. - m);
   return vec4(mix(paint(wp), c, m) + vec3(1.5, .70, .16) * rim * rim * .20, 1.);

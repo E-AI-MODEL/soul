@@ -59,6 +59,8 @@ def scatter(H, l):
 
     def add(kind, x, z, size, var=0.34, sink=0.05):
         y = G(H, x, z) - sink * size
+        sea = ~((np.abs(x - cu + 5.9) < 3.4) & (z - cv > 1) & (z - cv < 15)) | (kind in ('shrub', 'tuft'))   # the way in from the shore stays open
+        x, y, z, size = (np.broadcast_to(q, x.shape)[sea] for q in (x, y, z, size))
         for a in zip(x, y, z, size * (1 + rng.uniform(-var, var, len(x))), rng.uniform(0, 2 * np.pi, len(x)), rng.random(len(x))):
             out[kind].append(a)
 

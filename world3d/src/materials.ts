@@ -5,6 +5,8 @@ export type Shared = Record<string, THREE.IUniform>;
 const V = (c: number[]) => new THREE.Vector3(...(c as [number, number, number]));
 
 function make(shared: Shared, own: Shared, vs: string, fs: string, opt: Partial<THREE.ShaderMaterialParameters> = {}) {
+  // in the torch's own shadow picture only the depth counts
+  const i = fs.lastIndexOf('void main(){') + 12; if (!opt.transparent && !fs.includes('/*pass*/')) fs = fs.slice(0, i) + ' if (uPass > .5) { gl_FragColor = vec4(1.); return; }' + fs.slice(i);
   const m = new THREE.ShaderMaterial({ uniforms: { ...shared, ...own }, vertexShader: COMMON + vs, fragmentShader: COMMON + fs, ...opt });
   // uniforms are shared by reference: one clock for everything
   for (const k of Object.keys(shared)) m.uniforms[k] = shared[k];
@@ -22,7 +24,7 @@ float dapple(vec3 p){
 }
 vec3 lamp(vec3 p, vec3 n, vec3 alb){ vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec3 d = uLamp[i] - p; float r = dot(d, d); s += sat(dot(n, d) / sqrt(r) * .6 + .4) / (r + .25); } return alb * vec3(2.6, 1.25, .38) * s * .55 * uIn; }
 vec3 glade(vec3 c, vec3 p){ float d = distance(p, cameraPosition); float f = (1. - exp(-pow(max(d - 5., 0.) * .042, 1.5))) * uIn; vec3 v = (p - cameraPosition) / d; float s = pow(sat(dot(v, uSun) * .5 + .5), 3.);
-  return mix(c, mix(vec3(.010, .066, .078), vec3(.13, .21, .11), s), f * .74); }
+  return mix(c, mix(mix(vec3(.010, .066, .078), vec3(.13, .21, .11), s), vec3(.004, .030, .050), uNight), f * .74); }
 `;
 
 export function landMaterial(sh: Shared, own: Shared) {
@@ -64,6 +66,7 @@ export function landMaterial(sh: Shared, own: Shared) {
       c *= 1. - .45 * wet;
       float lava = smoothstep(.12, .8, lv) * smoothstep(5.6, 7.2, uE);
       float fl = texture2D(uNoise, vP.xz * .12 + vec2(0., -uTime * .03)).b;
+      c += torch(vP, gn.y < 0. ? -gn : gn, alb);
       c += vec3(3.3, .46, .03) * lava * (.22 + 1.1 * fl) ;
       c = glade(haze(c, vP, 1.), vP);
       gl_FragColor = reveal(c, vP, k.y);
@@ -116,7 +119,7 @@ export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: num
     void main(){
       vec4 t = texture2D(uLeaf, vU);
       float a = (t.a - uCut) / max(fwidth(t.a), .06) + .5;
-      if (a < .05) discard;
+      if (a < .05) discard; /*pass*/ if (uPass > .5) { gl_FragColor = vec4(1.); return; }
       vec3 N = normalize(vN), Vw = normalize(cameraPosition - vP);
       float petal = smoothstep(.06, .16, t.b - t.g);
       float hue = fract(vI.x * 7.31), pick = vI.x;
@@ -134,6 +137,7 @@ export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: num
       c += alb * vec3(1.25, 1.0, .25) * thru * 1.7;
       vec3 h = normalize(uSun + Vw);
       c += SUNC * pow(sat(dot(N, h)), 22.) * uGloss * ao * lit * t.g;
+      c += torch(vP, N, alb) * (.55 + .45 * ao) + alb * vec3(1.1, 1., .3) * torch(vP, -N, vec3(1.)) * .25;
       float m = born(vI.y - .15, uDur, vP).y;
       c *= mix(vec3(1.), vec3(.74, .88, 1.04), uIn * smoothstep(3., 9., distance(vP, cameraPosition)));
       c = glade(haze(c, vP, 1.), vP);
@@ -151,7 +155,7 @@ export function barkMaterial(sh: Shared, tex: THREE.Texture, c0: number[], c1: n
       float ms = smoothstep(.42, .75, texture2D(uNoise, vP.xz * .3 + vP.y * .1).r + .3 * vC.b - .12 * step(vC.b, .01)) * uIn; alb = mix(alb, lin(vec3(.30, .38, .11)) * (.5 + t), ms * .55);
       vec3 c = alb * (SUNC * sat(dot(N, uSun)) * vI.z * vC.a * .8 * mix(1., dapple(vP), uIn) + amb(N.y) * vC.r * mix(1., .7, uIn));
       vec3 Vw = normalize(cameraPosition - vP);
-      c += alb * SUNC * pow(1. - sat(dot(N, Vw)), 3.) * sat(dot(N, uSun) + .4) * .4 * vC.r;
+      c += alb * SUNC * pow(1. - sat(dot(N, Vw)), 3.) * sat(dot(N, uSun) + .4) * .4 * vC.r; c += torch(vP, N, alb);
       gl_FragColor = reveal(glade(haze(c, vP, 1.), vP), vP, born(vI.y - .15, uDur, vP).y);
     }`);
 }
@@ -166,7 +170,7 @@ export function rockMaterial(sh: Shared, tex: THREE.Texture, dur = .8) {
       vec3 alb = lin(mix(vec3(.30, .26, .25), vec3(.72, .64, .54), t) * mix(.82, 1.12, vI.x));
       alb = mix(alb, lin(vec3(.35, .42, .14)) * (.6 + .8 * t), vC.b * step(1.2, vP.y) * .7);
       vec3 c = alb * (SUNC * sat(dot(N, uSun)) * vI.z * .95 + amb(N.y) * vC.r);
-      c *= 1. - .45 * smoothstep(.35, .05, vP.y);
+      c *= 1. - .45 * smoothstep(.35, .05, vP.y); c += torch(vP, N, alb);
       gl_FragColor = reveal(glade(haze(c, vP, 1.), vP), vP, born(vI.y - .1, uDur, vP).y);
     }`);
 }
@@ -201,7 +205,7 @@ export function seaMaterial(sh: Shared, own: Shared) {
       // patches where the low sun breaks on the swell
       float patch_ = smoothstep(.50, .68, texture2D(uNoise, vP.xz * .0075 + .37).r) * smoothstep(3., 11., d); float gl = smoothstep(.66, .80, texture2D(uNoise, vP.xz * vec2(.17, .52) + uTime * vec2(.011, .019)).r * .6 + n2 * .4);
       c += vec3(2.2, 1.25, .42) * patch_ * gl * .42 * uSky;
-      c = haze(c, vP, .9);
+      c *= mix(vec3(1.), vec3(.05, .10, .15), uNight); c = haze(c, vP, .9);
       float m = born(min(.15 + length(vP.xz - uWhale) * .012, 3.2), 1.2, vP).y;
       vec4 r = reveal(c, vP, m);
       float al = mix(1., smoothstep(-.55, .9, d + foam), m);
@@ -228,7 +232,7 @@ export function streamMaterial(sh: Shared, own: Shared = {}) {
       vec3 c = mix(water(body, N, Vw, .5), mix(body * .75, vec3(.05, .16, .10), .25 + .55 * pow(1. - sat(dot(N, Vw)), 4.)) + vec3(.5, .45, .2) * smoothstep(.62, .75, s1 * .5 + s2 * .5), uIn);
       float foam = smoothstep(.60, .80, s2 * .5 + s1 * .25 + vC.r * .42) * mix(1., .30, smoothstep(40., 14., dist)); c *= mix(1., .62, uIn);
       float front = smoothstep(.5, 0., uE - start - .25);
-      c = mix(c, vec3(1.15, 1.16, 1.1), sat(foam * .8 + front));
+      c = mix(c, vec3(1.15, 1.16, 1.1), sat(foam * .8 + front)); c *= mix(vec3(1.), vec3(.05, .10, .15), uNight); c += torch(vP, N, vec3(.06, .24, .25));
       gl_FragColor = vec4(glade(haze(c, vP, 1.), vP), m * smoothstep(1., .955, vC.a + .016 * (s1 - .5)));
     }`, { transparent: true, side: THREE.DoubleSide });
 }
@@ -249,6 +253,7 @@ export function fallMaterial(sh: Shared, speed = 1) {
       vec3 c = mix(deep, mid, smoothstep(.22, .52, s)); c = mix(c, pale, smoothstep(.46, .74, s * .55 + st * .5)); c *= mix(.72, 1.05, smoothstep(.2, .8, vC.g));
       float e = min(vU.x, 1. - vU.x) * w; float al = smoothstep(.0, .22, e - (b - .45) * .3) * mix(.75, 1., s);
       al *= mix(1., smoothstep(.22, .5, s + .12), vC.g * .35);
+      c = c * mix(vec3(1.), vec3(.035, .075, .115), uNight) + torch(vP, normalize(cameraPosition - vP), pale * .5);
       gl_FragColor = vec4(haze(c, vP, 1.), sat(al) * m);
     }`, { transparent: true, side: THREE.DoubleSide, depthWrite: false });
 }
@@ -263,10 +268,11 @@ export function skyMaterial(sh: Shared) {
       float n = texture2D(uNoise, p * .05 + uTime * .0006).r * .6 + texture2D(uNoise, p * vec2(.13, .22) - uTime * .0009).b * .4;
       float k = smoothstep(.48, .78, n) * smoothstep(.01, .16, d.y);
       float s = pow(sat(dot(d, uSun)), 3.);
-      c = mix(c, mix(vec3(.72, .62, .76), vec3(1.55, 1.1, .74), s + .25), k * .62);
+      c = mix(c, mix(vec3(.72, .62, .76), vec3(1.55, 1.1, .74), s + .25) * mix(vec3(1.), vec3(.022, .050, .085), uNight), k * .62);
       // in the camp the wood goes on behind the last trunks: only high up does the sky come through
       float lf = texture2D(uNoise, vec2(atan(d.x, -d.z) * .55, d.y * .5), 4.).r;
-      c = mix(c, mix(vec3(.010, .058, .066), vec3(.07, .15, .085), pow(sat(dot(d, uSun) * .5 + .5), 2.4)) * mix(.55, 1.3, smoothstep(.35, .65, lf)) + vec3(.10, .15, .05) * smoothstep(.30, .90, texture2D(uNoise, vec2(atan(d.x, -d.z) * .5, d.y * .8), 3.5).r) * smoothstep(.02, .6, d.y), uIn * smoothstep(1.1, .70, d.y + (lf - .5) * .4));
+      c = mix(c, mix(vec3(.010, .058, .066), vec3(.07, .15, .085), pow(sat(dot(d, uSun) * .5 + .5), 2.4)) * mix(.55, 1.3, smoothstep(.35, .65, lf)) + vec3(.10, .15, .05) * smoothstep(.30, .90, texture2D(uNoise, vec2(atan(d.x, -d.z) * .5, d.y * .8), 3.5).r) * smoothstep(.02, .6, d.y), uIn * (1. - uNight) * smoothstep(1.1, .70, d.y + (lf - .5) * .4));
+      if (uNight > .001) { c *= 1. - .5 * k * uNight; float tr = smoothstep(.40, .30, d.y + (lf - .5) * .5); c = mix(c, vec3(.003, .018, .030), tr * uNight * uIn); }
       vec3 far = cameraPosition + d * 900.;
       gl_FragColor = vec4(mix(paint(far), c, uSky), 1.);
     }`, { side: THREE.BackSide, depthWrite: false });
@@ -294,6 +300,7 @@ export function puffMaterial(sh: Shared, tex: THREE.Texture, smoke: boolean) {
       float l = smoothstep(.35, .98, t.r);
       ${smoke ? `vec3 c = mix(vec3(.085, .06, .075), mix(vec3(.50, .36, .32), vec3(.95, .66, .46), s), l); c += vec3(2.4, .55, .10) * pow(1. - vK, 7.) * (1.1 - l * .6);`
       : `vec3 c = mix(mix(vec3(.22, .23, .44), vec3(.50, .33, .42), s), mix(vec3(.98, .84, .86), vec3(2.3, 1.62, .98), s), l); c = mix(c, vec3(1.0, .62, .55), t.g * .30 * (1. - l));`}
+      c *= mix(vec3(1.), vec3(.016, .038, .066), uNight);
       gl_FragColor = vec4(haze(c, vP, ${smoke ? '.5' : '.10'}), t.a * vA);
     }`, { transparent: true, depthWrite: false });
 }
@@ -305,7 +312,7 @@ export function solidMaterial(sh: Shared, kind: Kind, o: { tex?: THREE.Texture; 
   return make(sh, { uTex: { value: o.tex ?? null }, uA: { value: V(o.a) }, uTB: { value: V(o.b ?? o.a) }, uBirth: { value: o.birth }, uGr: { value: o.ground }, uvScale: { value: 1 } }, /* glsl */ `
     attribute vec4 color; uniform float uvScale, uBirth, uGr; varying vec3 vP, vN, vO; varying vec2 vU; varying vec4 vC;
     void main(){
-      vec4 w = modelMatrix * vec4(position, 1.); vO = w.xyz; vC = color; vU = uv * uvScale; vN = normal;
+      vec4 w = modelMatrix * vec4(position, 1.); vO = w.xyz; vC = color; vU = uv * uvScale; vN = normalize(mat3(modelMatrix) * normal);
       float g = back(sat((uE - uBirth) / 1.1)); w.y = uGr + (w.y - uGr) * g; if (g <= 0.) w.y = -40.;
       ${cloth ? `float t = uTime * 1.7 + w.x * 1.9 + w.z * 1.3; float k = color.g; w.xyz += vec3(.06 * sin(t) + .03 * sin(t * 2.3 + w.y * 4.), .012 * sin(t * 1.7), .09 * sin(t * .9 + w.y * 2.) ) * k * ${kind === 'flag' ? '1.' : '.35'}; vN = normalize(vN + k * vec3(.25 * cos(t), 0., .25 * cos(t * .9 + w.y * 2.)));` : ''}
       vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
@@ -337,7 +344,7 @@ export function solidMaterial(sh: Shared, kind: Kind, o: { tex?: THREE.Texture; 
       vec3 hv = normalize(uSun + Vw); float sp = pow(sat(dot(N, hv)), mix(180., 8., rough));
       float fr = .04 + .96 * pow(1. - sat(dot(N, Vw)), 5.);
       c += SUNC * sp * spec * sh * mix(2.2, .35, rough) + sky(reflect(-Vw, N)) * fr * spec * ao * (1. - rough) * .8;
-      ${o.dapple ? 'c += lamp(vP, N, alb) * ao;' : ''}
+      ${o.dapple ? 'c += (lamp(vP, N, alb) * mix(1., 1.25, uNight) + torch(vP, N, alb)) * ao; vec3 tl = normalize(uTP - vP); c += torch(vP, tl, vec3(1.)) * pow(sat(dot(N, normalize(tl + Vw))), mix(120., 10., rough)) * spec * .9;' : ''}
       c = haze(c, vP, 1.); ${o.dapple ? 'c = glade(c, vP);' : ''}
       float m = smoothstep(.15, .6, (uE - uBirth) / 1.1);
       gl_FragColor = reveal(c, vP, m);
@@ -345,7 +352,7 @@ export function solidMaterial(sh: Shared, kind: Kind, o: { tex?: THREE.Texture; 
 }
 
 export function glowMaterial(sh: Shared, birth: number, ground: number) {
-  return make(sh, { uBirth: { value: birth }, uGr: { value: ground } }, /* glsl */ `uniform float uBirth, uGr; varying vec3 vP; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); float g = back(sat((uE - uBirth) / 1.1)); w.y = g <= 0. ? -40. : uGr + (w.y - uGr) * g; vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`, /* glsl */ `
+  return make(sh, { uBirth: { value: birth }, uGr: { value: ground } }, /* glsl */ `uniform float uBirth, uGr; varying vec3 vP; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); float g = back(sat((uE - uBirth) / 1.1)); w.y = g <= 0. ? -40. : uGr + (w.y - uGr) * g; vP = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`, /* glsl */ `
     uniform float uBirth; varying vec3 vP, vN; void main(){ float f = .9 + .1 * sin(uTime * 7. + vP.x * 3.) * sin(uTime * 4.3 + vP.z * 5.); float e = sat(abs(dot(normalize(vN), normalize(cameraPosition - vP)))); gl_FragColor = vec4(vec3(5.2, 2.3, .55) * f * mix(.55, 1.15, e) * smoothstep(uBirth + .7, uBirth + 1.6, uE), 1.); }`, { side: THREE.DoubleSide });
 }
 
@@ -363,16 +370,16 @@ export function poolMaterial(sh: Shared, env: THREE.Texture, fall: THREE.Vector2
       vec3 R = reflect(-Vw, N); R.y = abs(R.y);
       // the mirror image was taken from the middle of the pool: bend the ray so that near things stay near
       vec3 o = vP - uCamp; float B = dot(o, R), T = -B + sqrt(max(B * B - dot(o, o) + 190., 0.)); vec3 q = o + R * T;
-      vec3 mir = textureCube(uEnv, vec3(-q.x, q.y, q.z)).rgb;
+      vec3 mir = textureCube(uEnv, vec3(-q.x, q.y, q.z)).rgb; mir = mix(mir, mir * vec3(.035, .075, .13) + vec3(.002, .010, .018), uNight);
       float edge = smoothstep(.72, 1.02, vC.r), sun = dapple(vP);
       vec3 body = mix(vec3(.006, .165, .235), vec3(.022, .36, .39), edge * .8 + near * .35) * (.62 + .75 * sun);
       float ca = texture2D(uNoise, p * .42 + a * .6 + uTime * .012).b; body += vec3(.07, .32, .26) * smoothstep(.70, .92, ca) * sun * .55;
-      vec3 c = mix(body, mir, sat(fr * .80 + .06));
+      body *= mix(1., .07, uNight); vec3 c = mix(body, mir, sat(fr * .80 + .06)); c += torch(vP, N, vec3(.05, .22, .24)); { vec3 tl = normalize(uTP - vP); c += torch(vP, tl, vec3(1.)) * pow(sat(dot(N, normalize(tl + Vw))), 90.) * 1.6; }
       c += SUNC * pow(sat(dot(normalize(R), uSun)), 260.) * 5. * sun;
       float lace = texture2D(uNoise, p * .55 - away * uTime * .10).g * .6 + texture2D(uNoise, p * 1.5 - away * uTime * .22).r * .4;
       float foam = smoothstep(3.2, .2, r) * smoothstep(.36, .60, lace + .28 * smoothstep(1.6, .2, r)) + smoothstep(.95, 1.0, vC.r) * smoothstep(.5, .62, lace) * .4;
       float spark = smoothstep(.86, .93, texture2D(uNoise, p * 1.3 + uTime * .05).g * .5 + texture2D(uNoise, p * 2.1 - uTime * .04).r * .5) * sun * f;
-      c = mix(c, vec3(1.0, 1.12, 1.10) * (.62 + .5 * sun), sat(foam)); c += vec3(1.3, 1.3, 1.0) * spark;
+      c = mix(c, vec3(1.0, 1.12, 1.10) * (.62 + .5 * sun) * mix(vec3(1.), vec3(.035, .07, .10), uNight) + torch(vP, N, vec3(.8)), sat(foam)); c += vec3(1.3, 1.3, 1.0) * spark * (1. - .9 * uNight);
       float m = smoothstep(5.9, 6.5, uE); gl_FragColor = vec4(mix(haze(c, vP, 1.), glade(c, vP), uIn), m);
     }`, { transparent: true });
 }
@@ -388,11 +395,64 @@ export function airMaterial(sh: Shared, mode: 'shaft' | 'ray' | 'spray' | 'flame
     mote: `vec3 c = i0.xyz + vec3(sin(uTime * .21 + i1.z * 50.), sin(uTime * .17 + i1.z * 23.) * .5, cos(uTime * .19 + i1.z * 71.)) * .7; vL = .5 + .5 * sin(uTime * .9 + i1.z * 90.); vP = c + (r * position.x + u * position.y) * i0.w;`,
   }[mode];
   const fs = {
-    shaft: `float e = sat(1. - abs(vU.x * 2. - 1.)); float n = texture2D(uNoise, vec2(vU.x * .35 + vK, uTime * .006)).r; float a = pow(e, 1.6) * smoothstep(0., .22, vU.y) * smoothstep(1., .45, vU.y) * smoothstep(.34, .70, n); gl_FragColor = vec4(vec3(1.5, 1.22, .58) * a * .24 * uIn * smoothstep(3.5, 9., distance(vP, cameraPosition)), 1.);`,
-    ray: `float e = sat(1. - abs(vU.x * 2. - 1.)); float n = texture2D(uNoise, vec2(vU.x * .2 + vK, uTime * .003)).r; gl_FragColor = vec4(vec3(1.35, .95, .48) * pow(e, 1.5) * smoothstep(0., .10, vU.y) * smoothstep(.62, .12, vU.y) * (.35 + n) * .17 * uSky * (1. - uIn), 1.);`,
-    spray: `float e = smoothstep(1., .0, length(vU * 2. - 1.)); float a = e * e * smoothstep(0., .12, vL) * (1. - vL) * smoothstep(6.6, 7.6, uE); gl_FragColor = vec4(vec3(.72, .90, .92) * a * .20, 1.);`,
+    shaft: `float e = sat(1. - abs(vU.x * 2. - 1.)); float n = texture2D(uNoise, vec2(vU.x * .35 + vK, uTime * .006)).r; float a = pow(e, 1.6) * smoothstep(0., .22, vU.y) * smoothstep(1., .45, vU.y) * smoothstep(.34, .70, n); gl_FragColor = vec4(vec3(1.5, 1.22, .58) * a * .24 * uIn * (1. - uNight) * smoothstep(3.5, 9., distance(vP, cameraPosition)), 1.);`,
+    ray: `float e = sat(1. - abs(vU.x * 2. - 1.)); float n = texture2D(uNoise, vec2(vU.x * .2 + vK, uTime * .003)).r; gl_FragColor = vec4(vec3(1.35, .95, .48) * pow(e, 1.5) * smoothstep(0., .10, vU.y) * smoothstep(.62, .12, vU.y) * (.35 + n) * .17 * uSky * (1. - uIn) * (1. - uNight), 1.);`,
+    spray: `float e = smoothstep(1., .0, length(vU * 2. - 1.)); float a = e * e * smoothstep(0., .12, vL) * (1. - vL) * smoothstep(6.6, 7.6, uE); gl_FragColor = vec4(vec3(.72, .90, .92) * a * .20 * mix(1., .05, uNight), 1.);`,
     flame: `vec2 q = vU * 2. - 1.; q.x *= 1. + .8 * max(q.y, 0.); float e = smoothstep(1., .1, length(q)); gl_FragColor = vec4(mix(vec3(3.6, 1.9, .5), vec3(2.2, .35, .04), vL) * e * (1. - vL) * .8 * smoothstep(7., 8., uE), 1.);`,
-    mote: `float e = smoothstep(1., 0., length(vU * 2. - 1.)); gl_FragColor = vec4(vec3(1.9, 1.5, .6) * e * e * vL * uIn, 1.);`,
+    mote: `float e = smoothstep(1., 0., length(vU * 2. - 1.)); gl_FragColor = vec4(mix(vec3(1.9, 1.5, .6), vec3(4.6, 2.5, .5), uNight) * e * e * vL * uIn, 1.);`,
   }[mode];
   return make(sh, {}, DAPPLE + `attribute vec4 i0, i1; varying vec2 vU; varying vec3 vP; varying float vL, vK; void main(){ ${common} vU = uv; vL = 0.; vK = i1.z; ${vs} gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`, DAPPLE + `varying vec2 vU; varying vec3 vP; varying float vL, vK; void main(){ ${fs} }`, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+}
+
+/** mist in the beam, seen from the reader's eye: single scattering along the line of sight, as far as the scene allows */
+export function beamMaterial(sh: Shared, own: Shared) {
+  return make(sh, own, 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0., 1.); }', /* glsl */ `
+    uniform sampler2D uDepth; uniform mat4 uInv; uniform vec3 uEye; varying vec2 vU;
+    void main(){
+      if (uTI < .001) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
+      float z = texture2D(uDepth, vU).r; vec4 e = uInv * vec4(vec3(vU, z) * 2. - 1., 1.); vec3 v = e.xyz / e.w - uEye; float end = min(length(v), 24.); v = normalize(v);
+      // more samples where the lamp is near: equal steps of angle, as seen from the lamp
+      float mid = dot(uTP - uEye, v), D = max(length(uEye + v * mid - uTP), .012), a = atan(-mid, D), b = atan(end - mid, D);
+      float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), L = 0.;
+      for (int i = 0; i < STEPS; i++) {
+        float t = clamp(mid + D * tan(mix(a, b, (float(i) + j) / float(STEPS))), 0., end); vec3 p = uEye + v * t, d = normalize(p - uTP);
+        float c = dot(d, -v), g = .45, ph = .20 + .18 * (1. - g * g) / pow(1. + g * g - 2. * g * c, 1.5);
+        float mist = .55 + .9 * texture2D(uNoise, p.xz * .05 + vec2(p.y * .07 + uTime * .006, uTime * .004)).r;
+        L += torchCone(p) * torchSeen(p) * ph * mist;
+      }
+      gl_FragColor = vec4(TORCHC * uTI * .017 * L * (b - a) / (D * float(STEPS)), 1.);
+    }`, { depthTest: false, depthWrite: false, defines: { STEPS: 18 }, transparent: true, blending: THREE.NoBlending });
+}
+
+/** a printed or painted sheet. In the world it takes part in the light; held before the eye it shows exactly the colours of its picture */
+export function artMaterial(sh: Shared, tex: THREE.Texture | null) {
+  return make(sh, { uTex: { value: tex }, uHas: { value: tex ? 1 : 0 }, uShow: { value: 0 }, uvScale: { value: 1 } }, /* glsl */ `
+    attribute vec4 color; uniform float uvScale; varying vec3 vP, vN; varying vec2 vU; varying vec4 vC; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vU = uv * uvScale; vC = color; gl_Position = projectionMatrix * viewMatrix * w; }`, DAPPLE + /* glsl */ `
+    uniform sampler2D uTex; uniform float uShow, uHas; varying vec3 vP, vN; varying vec2 vU; varying vec4 vC;
+    void main(){
+      vec3 t = mix(vec3(.86, .76, .58), texture2D(uTex, vU).rgb, uHas), a = lin(t); vec3 N = normalize(vN);
+      vec3 c = a * (SUNC * sat(dot(N, uSun) * .7 + .3) * mix(1., .35 + .65 * dapple(vP), uIn) * .62 + amb(.6) * 1.1 + vec3(.34, .24, .13) * mix(1., .5, uNight)) * mix(1., vC.r, .7) + torch(vP, N, a) + lamp(vP, N, a) * .5;
+      c = glade(haze(c, vP, 1.), vP); gl_FragColor = vec4(mix(c, ungrade(a), uShow), 1.);
+    }`, { side: THREE.DoubleSide });
+}
+/** the glass of the torch: brightest when it looks straight at you */
+export function lensMaterial(sh: Shared) {
+  return make(sh, {}, 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', /* glsl */ `
+    varying vec3 vP; void main(){ float f = sat(dot(normalize(cameraPosition - vP), uTD)); gl_FragColor = vec4(mix(vec3(.05, .06, .07), TORCHC * (.5 + 7. * pow(f, 6.)), sat(uTI * .05)), 1.); }`, { side: THREE.DoubleSide });
+}
+/** the golden butterfly of the four friends */
+export function butterflyMaterial(sh: Shared, tex: THREE.Texture) {
+  return make(sh, { uTex: { value: tex } }, /* glsl */ `
+    attribute vec4 i0, i1; attribute float side; varying vec2 vU; varying float vS, vE; varying vec3 vP;
+    void main(){
+      float beat = sin(uTime * 7.5 + i1.y * 9.), open = .52 + .42 * beat * (.55 + .45 * sin(uTime * .9 + i1.y * 5.));
+      vec3 p = vec3(position.x * side * cos(open), position.y * .96, position.x * sin(open) * abs(side)); if (side == 0.) p = position;
+      float t = -.42 + .1 * beat; p.yz = mat2(cos(t), sin(t), -sin(t), cos(t)) * p.yz; float r = .28 * sin(i1.y * 17.); p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy;
+      float c = cos(i1.x), s = sin(i1.x); p.xz = vec2(c * p.x + s * p.z, -s * p.x + c * p.z);
+      vec3 w = i0.xyz + p * i0.w + vec3(.25 * sin(uTime * .8 + i1.y * 11.), .22 * sin(uTime * 1.3 + i1.y * 7.) + .05 * beat, .2 * cos(uTime * .7 + i1.y * 3.)) * i0.w;
+      vP = w; vU = uv; vS = i1.z; vE = i1.w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
+    }`, /* glsl */ `
+    uniform sampler2D uTex; varying vec2 vU; varying float vS, vE; varying vec3 vP;
+    void main(){ float a = texture2D(uTex, vU).r; if (a < .06) discard; float l = smoothstep(.45, .95, a);
+      gl_FragColor = vec4(mix(vec3(2.6, .92, .06), vec3(5.2, 3.7, 1.15), l) * (1. + .8 * vE), smoothstep(.06, .36, a) * mix(.62, 1., l) * vS); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
 }

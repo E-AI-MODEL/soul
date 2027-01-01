@@ -273,6 +273,18 @@ def twig(seed=1):
     return leaf, wood
 
 
+def far(seed, cell, R, H, cy, n, r, cards=3, h0=.5, tr=.05):
+    """the same tree for the far distance: a handful of leaf masses, the outline kept"""
+    rng = np.random.default_rng(seed); leaf, wood = Mesh(), Mesh()
+    tube(wood, curve((0, -.04, 0), (0, h0, 0), (.02, 0, .01), 3), (tr * 1.5, tr, tr * .5), 4, (.6, 0, 0, .8), 3, 1)
+    cl = [((0, cy + H * .66, 0), r * 1.1)]
+    for i in range(n - 1):
+        q = (i + .5) / (n - 1); y = .62 - 1.15 * q; a = i * 2.39996 + seed; k = math.sqrt(max(.15, 1 - y * y)) * rng.uniform(.82, 1.08)
+        cl.append(((math.cos(a) * R * k, cy + y * H * (1 if y > 0 else .6), math.sin(a) * R * k), r * rng.uniform(.9, 1.15)))
+    crown(leaf, None, cl, cell, cards, 1.95, seed, (0, cy - .14, 0), sub=0)
+    return leaf, wood
+
+
 def main():
     out = {}
     def put(k, pair):
@@ -283,6 +295,9 @@ def main():
     put("acacia", acacia(False, 3)); put("palm", palm(False, 2)); put("blossom", broad(False, 7, False, "flower"))
     out["shrub.leaf"] = shrub(False, 2); out["dead.wood"] = dead(4); out["rock.stone"] = rock(3, 1)
     put("king", king(True, 3)); put("spar", spar())
+    put("broadL", far(1, "leafA", .25, .28, .66, 6, .175)); put("wideL", far(4, "leafB", .37, .18, .68, 7, .185)); put("roundL", far(11, "fine", .25, .28, .66, 6, .175)); put("blossomL", far(7, "flower", .25, .28, .66, 6, .175))
+    put("tallL", far(3, "leafA", .22, .20, .80, 7, .125, 4, .72, .030)); put("coniferL", conifer(False, 2, 6, 6))
+    lf, _ = far(5, "leafB", .30, .16, .44, 2, .40, 5); out["shrubL.leaf"] = lf
     save_meshes("plants", out)
     near = {}
     def putn(k, pair):

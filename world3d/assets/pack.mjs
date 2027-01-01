@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const work = path.join(here, '../.work'), out = path.join(here, '../../source/public/voorproef/wereld');
+const work = path.join(here, '../.work'), out = path.join(here, '../../source/public/assets/wereld');
 fs.mkdirSync(out, { recursive: true });
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 
@@ -64,7 +64,7 @@ function load(name) {
 const has = n => fs.existsSync(path.join(work, n + '.json'));
 const pick = process.argv.slice(2), want = n => !pick.length || pick.includes(n);
 
-for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp']) if (want(n) && has(n)) {
+for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp', 'things']) if (want(n) && has(n)) {
   const g = new Glb(); let tris = 0;
   for (const [k, m] of Object.entries(load(n))) tris += g.mesh(k, m).tris;
   g.write(n + '.glb'); console.log('  ', tris, 'triangles');

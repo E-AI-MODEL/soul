@@ -10,7 +10,7 @@ import layout as L
 from common import *
 from surface import KINDS, births
 
-OUT = ROOT / "source/public/voorproef/wereld"
+OUT = ROOT / "source/public/assets/wereld"
 OUT.mkdir(parents=True, exist_ok=True)
 
 
