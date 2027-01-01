@@ -12,12 +12,13 @@ const monitor=()=>{
  }
 };
 const events=p=>p.evaluate(()=>window.__entranceEvents);
+const samples={};
 async function shot(p,n){
  const actual=await p.evaluate(()=>({time:Number(document.getElementById('soul-opening')?.dataset.elapsed)||0,
    state:document.getElementById('soul-opening')?.hidden?'home':'opening',
    art:document.getElementById('soul-opening')?.dataset.art||'none'}));
  const bytes=await p.screenshot({type:'jpeg',quality:42,path:'entrance-frames/'+n+'.jpg'});
- console.log('ENTRANCE_CAPTURE '+n+' '+JSON.stringify(actual));
+ samples[n]=actual;console.log('ENTRANCE_CAPTURE '+n+' '+JSON.stringify(actual));
  const b=bytes.toString('base64');
  for(let i=0;i<b.length;i+=8000)console.log('ENTRANCE_FRAME '+n+' '+i+' '+b.slice(i,i+8000));
 }
@@ -115,3 +116,25 @@ for(const [n,engine,settings] of [
  await browser.close();
  console.log('ENTRANCE_VERIFIED '+n+' bounded cached narrative, original images, before and after screenshots, repeat, user skip, failed/slow network, reduced motion, noJS and real event contract');
 }
+
+// Contact sheets are composed solely from the real captured browser frames,
+// not from reconstructed visuals or interpolated illustration states.
+const review=await chromium.launch();
+const sheet=await review.newPage({viewport:{width:1540,height:710},deviceScaleFactor:1});
+let rows='';
+for(const name of ['chromium-desktop','webkit-phone']){
+ const captures=['180ms','620ms','1120ms','1660ms','world'];
+ let cells='';
+ for(const c of captures){
+  const n=name+'-after-'+c;
+  const bytes=await fs.readFile('entrance-frames/'+n+'.jpg');
+  const label=c==='world'?'Immersive scene':'Actual '+samples[n].time+' ms';
+  cells+='<figure><img src="data:image/jpeg;base64,'+bytes.toString('base64')+'"><figcaption>'+label+'</figcaption></figure>';
+ }
+ rows+='<section class="'+name+'"><h2>'+name+'</h2><div>'+cells+'</div></section>';
+}
+await sheet.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#061621;color:#ecd5a4;font-family:system-ui}h1{font-size:20px;margin:0 0 10px}h2{font-size:14px;font-weight:600;margin:12px 0 8px}section div{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}figure{margin:0;text-align:center}img{width:100%;height:auto;object-fit:contain;display:block}.webkit-phone img{height:360px}.chromium-desktop img{height:172px}figcaption{font-size:13px;margin:4px}</style><h1>SOUL · actual captured browser entrance</h1>'+rows);
+await sheet.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
+await sheet.screenshot({path:'entrance-frames/intro-contact-sheet.jpg',type:'jpeg',quality:90,fullPage:true});
+await review.close();
+console.log('Contact sheet: source browser frames collected without interpolation');
