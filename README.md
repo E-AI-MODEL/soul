@@ -23,8 +23,10 @@ Open http://localhost:8000. Python 3.11+ and Node.js are sufficient for the pres
 | `source/` | Page generator and approved public assets |
 | `scripts/` | Build, validation and release tools |
 | `docs/` | Design decisions, validation, publication |
+| `references/` | 15 original illustrations, character designs and source brief |
+| `research/v2/` | Rejected 3D experiments preserved for learning |
 
-No raw character reference sheets or unpublished manuscript files are tracked here. Keep the private authoring reference kit off this public repository and out of the web distribution. Public assets retain their existing rights; the repository does not grant a new licence to the artwork.
+All 15 distinct supplied illustrations (including the four new references) and the original supplied series description are in the public repository with source hashes, as authorized by the owner. Reference sheets and archived experiments remain outside the website distribution. Public assets retain their existing rights; this repository does not grant a new licence to the artwork.
 
 ## Release
 

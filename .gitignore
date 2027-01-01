@@ -3,8 +3,6 @@
 /asset-manifest.json
 /*.zip
 /private-reference/
-/references/
-/research/
 **/__pycache__/
 .env
 .env.*

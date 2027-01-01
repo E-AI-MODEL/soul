@@ -1,0 +1,137 @@
+[
+  {
+    "name": "campfire.jpg",
+    "sha256": "ce210badcc5b160c17c07cb56df173dd9d085b3ef20dc18781dca74360cdd22a",
+    "original_file": "f9ca7818-0bc4-4012-a44c-49849997d1a9.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1600,
+    "height": 902
+  },
+  {
+    "name": "water-encounter.jpg",
+    "sha256": "cb832c24447d70fc22f4a7e90901ebd6b34c58b1419729c81f76faec4ba4c44c",
+    "original_file": "867ade5b-5c3b-402d-8347-4a3213c6c97d.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1600,
+    "height": 902
+  },
+  {
+    "name": "lio-stars.jpg",
+    "sha256": "2d1fca8e6701d4c48d1f1f41d7ef332014ff980a9f15c57df269229ec03eae61",
+    "original_file": "cecb0f5a-6cfe-40a1-ae64-32c4c87fc8bc.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1600,
+    "height": 902
+  },
+  {
+    "name": "world-map.jpg",
+    "sha256": "ba3147218749e6c50475be77af032833a41d3d2204f8ac1f4e7065919e5a9095",
+    "original_file": "92490a4d-f607-467c-84c7-cb4067a904cf.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "stoffel-reference.jpg",
+    "sha256": "4dbaa3f6ef22f0cd8997e53955a261d893ad8ccb669fc5944548cfcfa2f4694e",
+    "original_file": "ee8fc35d-cd26-4df6-bdd1-09e08061f4bd.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "private reference; design sheet never publish",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "all-four-cave.jpg",
+    "sha256": "af58b7aeb84fd963f15103ab1bfdec81312866e044fd7a67854800194165ff56",
+    "original_file": "00456741-4b04-40b9-a7f2-8374405ed1b4.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1600,
+    "height": 901
+  },
+  {
+    "name": "otis-reference.jpg",
+    "sha256": "41ec9adfa80027a0b9ae3eb2a0511be1fc42cc36cf7822a97d9d7037b564b9c4",
+    "original_file": "c4398b2e-d444-4f5a-a13b-68616d9a5e1f.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "private reference; design sheet never publish",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "kamp-otterstroom.jpg",
+    "sha256": "0047da3c3f39b96e8da9c158dd3d0e1bab689b95feb0c72e7e669456239e4f43",
+    "original_file": "f1fcc020-6055-4265-b139-372d0f61b2e9.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "uliya-reference.jpg",
+    "sha256": "705113d1dec96951ed887a3701bc3452fa08de7979b8ae86bbce55adfb68cdfd",
+    "original_file": "713e459c-6044-4059-91e9-2941e68817b6.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "private reference; design sheet never publish",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "uliya-tree.jpg",
+    "sha256": "71fdf08c0723f3bc3e1fa0aef565ddc66cf0e72a19ea155d37013da30ae0f5bc",
+    "original_file": "28ebcf2e-56e4-47b6-8f6c-d0217a7dfb1c.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "owner-authorized SOUL use; retain provenance",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "lio-reference.jpg",
+    "sha256": "ca829949707a8a31808f878445bbd973201bada0802c0b3d51d8393c3a1d62a3",
+    "original_file": "a9985849-8ab9-4b27-a3a3-94ac8ec07e30.jpeg",
+    "source": "Owner-supplied illustration",
+    "visibility": "private reference; design sheet never publish",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "world-panorama.jpg",
+    "sha256": "b3cd6df0ced2367d031fabcc372b5c63e89d06560823b66d70412a59bb2f8a47",
+    "original_file": "3D36B225-1184-45A1-949A-94344F9EC350.jpg",
+    "source": "Owner-supplied illustration, 1 January 2027",
+    "visibility": "Owner-authorized public SOUL repository; source reference, not automatically part of the website",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "four-friends-portrait.jpg",
+    "sha256": "9b7137a57a3a83f87d65993453927f87519847ac60e952f696618329c9b6ad3a",
+    "original_file": "2886D64C-AC5B-4266-B09A-790EEE04BB73.jpg",
+    "source": "Owner-supplied illustration, 1 January 2027",
+    "visibility": "Owner-authorized public SOUL repository; source reference, not automatically part of the website",
+    "width": 864,
+    "height": 1536
+  },
+  {
+    "name": "four-landscapes.jpg",
+    "sha256": "8a05095f3681c75e3dfee2bf00ca3247dde86309f4ad26a86376c854ed964dfc",
+    "original_file": "25009D33-DFB6-4BE1-80B3-D83F0DB8C1B3.jpg",
+    "source": "Owner-supplied illustration, 1 January 2027",
+    "visibility": "Owner-authorized public SOUL repository; source reference, not automatically part of the website",
+    "width": 1536,
+    "height": 1024
+  },
+  {
+    "name": "four-friends-landscape.jpg",
+    "sha256": "f308434e4321d64d2518ea0617d98e6cc40839a0c3aa8b62a8fb41aa5b7d4579",
+    "original_file": "036417EE-3805-4012-B593-92CFD8007986.jpg",
+    "source": "Owner-supplied illustration, 1 January 2027",
+    "visibility": "Owner-authorized public SOUL repository; source reference, not automatically part of the website",
+    "width": 1536,
+    "height": 864
+  }
+]

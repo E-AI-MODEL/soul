@@ -14,7 +14,7 @@ Verwijder alle opgelegde UI-ankerpunten, vaste vorige secties, het grote alles-i
 
 ## Stap A — breed verkennen (niet direct convergeren)
 
-Onderzoek de originele 11 unieke beelden, de tekst over de serie en alle vier karakterreferenties, en lees gericht de onderstaande projecten:
+Onderzoek de 15 unieke beelden (inclusief de vier aanvullende referenties), de tekst over de serie en alle vier karakterreferenties, en lees gericht de onderstaande projecten:
 - [BlueprintEAI](https://github.com/E-AI-MODEL/blueprintEAI): numerieke wereldopbouw, afzonderlijke 3D-onderdelen, keyframecontrole, filmische camera, overgang van plat beeld naar levende scène.
 - [EAI Melkwegatlas](https://github.com/E-AI-MODEL/website/tree/main/tools/science-observatory/labs/melkweg/): sterverdeling en projectie, camera, performance, leerzame interacties zonder volwassen dashboard.
 - Anatomiespiegel / 3Dscan: gelaagde scene state, oriëntatie, coherente overlay en vloeiende terugkeer. Kijk gericht naar de uitvoering in de repo's, inclusief de eerder geteste beperkingen.
