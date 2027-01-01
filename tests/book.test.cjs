@@ -1,0 +1,62 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {PageQueue,curveSheet,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
+
+test("exactly the six existing unique illustrations",()=>{
+  assert.equal(PAGES.length,6); assert.equal(new Set(PAGES.map(x=>x[0])).size,6);
+});
+test("rapid input is accumulated, clamped and executed as consecutive turns",()=>{
+  const q=new PageQueue(6);
+  for(let i=0;i<20;i++)q.add(1);
+  assert.equal(q.desired,5);
+  for(let i=1;i<=5;i++){ assert.equal(q.next(),i);q.commit(i); }
+  assert.equal(q.next(),5);
+  q.add(-1); q.add(-1); q.add(1);
+  assert.equal(q.next(),4);q.commit(4);assert.equal(q.next(),4);
+});
+test("back while next is loading cancels obsolete target",()=>{
+  const q=new PageQueue(6);q.add(1);const target=q.next();q.add(-1);
+  assert.equal(target,1);assert.equal(q.next(),0);assert.equal(q.index,q.desired);
+});
+test("bounds, error reset and non-adjacent commit",()=>{
+  const q=new PageQueue(6);q.add(-1);assert.equal(q.desired,0);q.add(1);q.reset();
+  assert.equal(q.desired,0);assert.throws(()=>q.commit(4),RangeError);
+});
+test("portrait and landscape images fit without cropping or stretching",()=>{
+  for(const [w,h,sw,sh] of [[400,280,1600,902],[800,500,1536,1024],[390,844,864,1536]]) {
+    const f=contain(w,h,sw,sh);
+    assert.ok(f.width<=w+1e-10 && f.height<=h+1e-10);
+    assert.ok(Math.abs(f.width/f.height-sw/sh)<1e-10);
+    assert.ok(Math.abs(f.x*2+f.width-w)<1e-10 && Math.abs(f.y*2+f.height-h)<1e-10);
+  }
+});
+test("the leaf begins flat, bends towards the viewer and exits about its hinge",()=>{
+  const w=780,n=40;
+  const flat=curveSheet(w,n,0,1), mid=curveSheet(w,n,.53,1), end=curveSheet(w,n,1,1);
+  assert.ok(flat.every((s,i)=>Math.abs(s.x-(i+.5)*w/n)<1e-9 && Math.abs(s.z)<1e-9));
+  assert.ok(mid.some(s=>s.z>100));
+  assert.ok(new Set(mid.map(s=>s.angle.toFixed(5))).size>10);
+  assert.ok(end.every(s=>s.x<0 && Math.abs(s.z)<1e-9));
+});
+test("strips share physical edges throughout the turn; backward mirrors forward",()=>{
+  const w=720,n=36;
+  for(let k=0;k<=20;k++) {
+    const f=curveSheet(w,n,k/20,1),b=curveSheet(w,n,k/20,-1);
+    for(let i=0;i<n;i++) {
+      const s=f[i],r=b[i];
+      assert.ok(Math.abs(s.x+r.x-w)<1e-8 && Math.abs(s.z-r.z)<1e-8);
+      assert.equal(r.sourceIndex,n-1-i);
+      if(i+1<n) {
+        const t=f[i+1],half=s.step/2;
+        const ex=s.x+half*Math.cos(s.angle),ez=s.z-half*Math.sin(s.angle);
+        const sx=t.x-half*Math.cos(t.angle),sz=t.z+half*Math.sin(t.angle);
+        assert.ok(Math.hypot(ex-sx,ez-sz)<1e-8);
+      }
+    }
+  }
+});
+test("horizontal swipe only; vertical scroll and tap do not change page",()=>{
+  assert.equal(swipeDirection(-70,4),1);assert.equal(swipeDirection(90,10),-1);
+  assert.equal(swipeDirection(10,4),0);assert.equal(swipeDirection(70,80),0);assert.equal(swipeDirection(50,41),0);
+});

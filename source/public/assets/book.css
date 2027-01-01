@@ -1,0 +1,58 @@
+/* The reading route alone. The illustration is a printed leaf, never cropped. */
+.reader-page { --book-paper: #f5e7cc; --book-edge: #7d5032; --book-ink: #3a2a1c; }
+.reader-intro { display:flex; align-items:flex-end; justify-content:space-between; gap:1.75rem; margin-bottom:clamp(22px,4vw,36px); }
+.reader-intro h1 { font-size:clamp(44px,6.8vw,82px); letter-spacing:-.05em; margin-top:.4rem; }
+.reader-intro>p { font-size:clamp(15px,1.35vw,18px); line-height:1.5; color:#e4d4b8; max-width:295px; }
+.picture-book { position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); align-items:stretch; gap:0; max-width:1320px; margin:auto; padding:9px 9px 13px; border:1px solid #c18b52; border-radius:14px 14px 18px 18px; background:linear-gradient(120deg,#805333,#41271b 48%,#67422a 100%); box-shadow:0 30px 60px #03120db3,0 6px 0 #3b2519,0 9px 0 #b18a5c; }
+.book-cover { min-width:0; position:relative; align-self:center; padding:0; background:#e2c89d; border-radius:7px 2px 2px 8px; box-shadow:0 3px 0 #c6a579,0 5px 0 #f4dfb9,0 7px 0 #ac875d; }
+.reading-stage { --paper-inset:clamp(10px,1.7vw,22px); position:relative; overflow:hidden; min-width:0; aspect-ratio:3/2; background:var(--book-paper); perspective:1300px; perspective-origin:50% 50%; border-radius:6px 1px 1px 7px; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.reading-stage>img { position:absolute; inset:var(--paper-inset); width:calc(100% - 2*var(--paper-inset)); height:calc(100% - 2*var(--paper-inset)); object-fit:contain; object-position:center; -webkit-user-drag:none; user-select:none; }
+.reading-stage::after { position:absolute; inset:0; content:""; pointer-events:none; z-index:5; box-shadow:inset -12px 0 23px -17px #402713c0,inset 0 0 0 1px #b9926a50; }
+.reading-shadow { position:absolute; z-index:1; inset:0; pointer-events:none; opacity:0; background:linear-gradient(90deg,transparent 58%,#3826174f 91%,transparent); }
+.reading-shadow.back { transform:scaleX(-1); }
+.paper-leaf { display:none; position:absolute; inset:0; z-index:3; pointer-events:none; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; }
+.paper-leaf.is-turning { display:block; }
+.paper-strip { position:absolute; top:0; height:100%; transform-origin:center center; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; }
+.paper-face { position:absolute; inset:0; background-color:var(--book-paper); background-repeat:no-repeat; backface-visibility:hidden; -webkit-backface-visibility:hidden; }
+.paper-front::after { content:""; position:absolute; inset:0; background:rgba(77,45,19,var(--strip-shade,0)); }
+.paper-back { transform:rotateY(180deg); background:linear-gradient(180deg,#f8ebd1,#e9d7b4); }
+.paper-back::after { content:""; position:absolute; inset:0; background:rgba(93,56,25,var(--strip-shade,0)); }
+.book-ribbon { position:absolute; bottom:-16px; left:clamp(18px,4vw,55px); width:13px; height:29px; z-index:2; clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%); background:linear-gradient(90deg,#7f3e32,#ba7451,#86513a); pointer-events:none; }
+.reading-copy { min-width:0; position:relative; align-self:stretch; display:flex; flex-direction:column; justify-content:center; padding:clamp(24px,4.2vw,58px) clamp(20px,3.8vw,48px); border-radius:1px 7px 7px 1px; background:radial-gradient(ellipse at 68% 30%,#fff5dc,#edd8b3 85%); color:var(--book-ink); box-shadow:inset 17px 0 20px -17px #60402180; }
+.reading-kicker { color:#78512f; font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
+.reading-copy h2 { font-size:clamp(35px,4.5vw,62px); line-height:1.04; letter-spacing:-.04em; max-width:24ch; margin:.8rem 0 1rem; text-wrap:balance; }
+.reading-description { font-size:clamp(16px,1.48vw,19px); line-height:1.6; min-height:4.8em; color:#58402e; max-width:35ch; }
+.reading-progress { width:100%; height:3px; margin:clamp(20px,3vw,34px) 0 14px; border-radius:4px; background:#b28e6663; overflow:hidden; }
+.reading-progress span { height:100%; display:block; width:16.66667%; background:#805534; border-radius:4px; transition:width 220ms ease; }
+.reading-controls { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:5px; }
+.reading-controls button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px; min-width:44px; padding:9px 10px; white-space:nowrap; border:1px solid #ac8559; border-radius:7px; background:#dfc298; color:#4e321d; font-size:14px; font-weight:700; }
+.reading-controls button:last-child { background:#795235; border-color:#795235; color:#fff5e3; }
+.reading-controls button span { font-size:26px; font-weight:400; line-height:1; }
+.reading-controls button:disabled { opacity:.38; cursor:default; }
+.reading-controls button:focus-visible { outline:3px solid #48351f; outline-offset:3px; }
+@media(hover:hover) { .reading-controls button:not(:disabled):hover { filter:brightness(1.09); } }
+.reading-count { font-variant-numeric:tabular-nums; color:#6b482d; font-size:13px; padding:0 4px; white-space:nowrap; }
+.reading-hint { margin-top:11px; color:#76593f; font-size:12px; line-height:1.4; }
+.reader-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); margin:-1px; white-space:nowrap; }
+.reading-nojs { margin-top:18px; }
+@media(max-width:850px) {
+  .reader-intro { align-items:start; display:block; }
+  .reader-intro>p { margin-top:10px; }
+  .picture-book { grid-template-columns:1fr; max-width:680px; padding:7px 7px 10px; }
+  .reading-copy { border-radius:1px 1px 7px 7px; padding:24px clamp(19px,5vw,37px) 21px; box-shadow:inset 0 12px 20px -14px #60402185; }
+  .reading-description { min-height:0; }
+  .reading-copy h2 { margin:.6rem 0 .65rem; }
+  .reading-progress { margin:20px 0 12px; }
+  .book-cover { border-radius:7px 7px 1px 1px; box-shadow:none; }
+  .reading-stage { border-radius:6px 6px 1px 1px; }
+  .book-ribbon { display:none; }
+}
+@media(max-width:380px) {
+  .reading-controls button { font-size:13px; gap:3px; padding:8px 5px; }
+  .reading-copy { padding:20px 15px 19px; }
+  .reading-count { font-size:12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .reading-progress span { transition:none; }
+  .paper-leaf { display:none!important; }
+}

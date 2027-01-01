@@ -1,0 +1,71 @@
+"use strict";
+// Real engine acceptance. Install the pinned Playwright from the workflow first.
+const {chromium,webkit}=require("playwright");
+const cp=require("node:child_process"), fs=require("node:fs"), path=require("node:path"), assert=require("node:assert/strict");
+const root=path.resolve(__dirname,".."),out=path.join(root,"book-browser-results");
+fs.mkdirSync(out,{recursive:true});
+const server=cp.spawn("python3",["-m","http.server","8743","--directory",path.join(root,"dist"),"--bind","127.0.0.1"],{stdio:"ignore"});
+const address="http://127.0.0.1:8743/verhalen/";
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function start() {
+  for(let i=0;i<50;i++) {try{if((await fetch(address)).ok)return;}catch{}await pause(100);}
+  throw Error("Local server did not start");
+}
+async function inspect(page,expected) {
+  await page.waitForFunction(value=>document.getElementById("readingCount")?.textContent===value+" / 6" && !document.querySelector(".paper-leaf.is-turning"),expected,{timeout:15000});
+  const state=await page.evaluate(()=>{
+    const art=document.getElementById("readingArt"),image=document.getElementById("readingImage"),b=image.getBoundingClientRect(),r=art.getBoundingClientRect();
+    return {imageReady:image.complete&&image.naturalWidth>0,fit:getComputedStyle(image).objectFit,
+      visible:b.width>0&&b.height>0&&b.left>=r.left-.01&&b.right<=r.right+.01&&b.top>=r.top-.01&&b.bottom<=r.bottom+.01,
+      noOverflow:document.documentElement.scrollWidth<=window.innerWidth,leafParts:document.querySelectorAll(".paper-strip").length};
+  });
+  assert.deepEqual(state,{imageReady:true,fit:"contain",visible:true,noOverflow:true,leafParts:0});
+}
+async function scenario(engine,name,viewport,reduced=false) {
+  const b=await engine.launch({headless:true}); const p=await b.newPage({viewport,reducedMotion:reduced?"reduce":"no-preference",
+    hasTouch:viewport.width<500,isMobile:viewport.width<500,deviceScaleFactor:1});
+  const errors=[]; p.on("pageerror",e=>errors.push(String(e)));
+  await p.goto(address,{waitUntil:"load"});await inspect(p,1);
+  await p.screenshot({path:path.join(out,name+"-01-start.png"),fullPage:true});
+  await p.getByRole("button",{name:"Volgende bladzijde"}).click();
+  if(!reduced) {
+    await p.locator(".paper-leaf.is-turning").waitFor({state:"visible"});
+    await pause(225);
+    const geometry=await p.evaluate(()=>Array.from(document.querySelectorAll(".paper-strip"),e=>getComputedStyle(e).transform));
+    assert.ok(geometry.length>=24 && new Set(geometry).size>=23 && geometry.every(x=>x!=="none"));
+    await p.screenshot({path:path.join(out,name+"-02-turn.png"),fullPage:true});
+  } else {
+    assert.equal(await p.locator(".paper-leaf").evaluate(e=>getComputedStyle(e).display),"none");
+  }
+  await inspect(p,2);
+  await p.screenshot({path:path.join(out,name+"-03-settled.png"),fullPage:true});
+  // Real click, then keyboard; these work without tapping tiny hit areas.
+  await p.getByRole("button",{name:"Vorige bladzijde"}).click();await inspect(p,1);
+  assert.equal(await p.getByRole("button",{name:"Vorige bladzijde"}).isDisabled(),true);
+  await p.keyboard.press("ArrowRight");await inspect(p,2);
+  // Synchronous rapid intents while the first animation is still pending.
+  await p.evaluate(()=>{const n=document.getElementById("readingNext"),v=document.getElementById("readingPrev"); n.click();n.click();n.click();v.click();});
+  await inspect(p,4);
+  // Horizontal pointer gesture on the image; no content crop.
+  await p.locator("#readingArt").scrollIntoViewIfNeeded();
+  const a=await p.locator("#readingArt").boundingBox(),y=a.y+a.height*.5;
+  await p.mouse.move(a.x+a.width*.75,y);await p.mouse.down();await p.mouse.move(a.x+a.width*.25,y,{steps:8});await p.mouse.up();
+  await inspect(p,5);
+  // A vertical movement or tap must not turn.
+  await p.mouse.move(a.x+a.width*.5,y);await p.mouse.down();await p.mouse.move(a.x+a.width*.5,y+65,{steps:6});await p.mouse.up();
+  await pause(100);await inspect(p,5);
+  await p.getByRole("button",{name:"Volgende bladzijde"}).click();await inspect(p,6);
+  assert.equal(await p.getByRole("button",{name:"Volgende bladzijde"}).isDisabled(),true);
+  await p.screenshot({path:path.join(out,name+"-04-last.png"),fullPage:true});
+  assert.deepEqual(errors,[]);
+  console.log(name+": PASS (buttons, keyboard, rapid intent, horizontal pointer gesture, bounds, geometry, aspect and overflow)");
+  await b.close();
+}
+(async()=>{try{
+  await start();
+  for(const [engine,n] of [[chromium,"chromium"],[webkit,"webkit"]]) {
+    await scenario(engine,n+"-desktop",{width:1366,height:900});
+    await scenario(engine,n+"-phone",{width:390,height:844});
+    await scenario(engine,n+"-reduced",{width:390,height:844},true);
+  }
+}finally{server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
