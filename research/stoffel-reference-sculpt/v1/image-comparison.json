@@ -1,0 +1,81 @@
+{
+  "same_camera": true,
+  "resolution": [
+    1024,
+    1024
+  ],
+  "silhouette_iou_512": 0.9985229327425065,
+  "subject": {
+    "mean_absolute_srgb_8bit": 7.373716354370117,
+    "rmse_srgb_8bit": 12.684995651245117,
+    "masked_ssim_rgb": 0.852005124092102,
+    "pixels": 313672
+  },
+  "near_eye": {
+    "mean_absolute_srgb_8bit": 13.22339916229248,
+    "rmse_srgb_8bit": 27.81632423400879,
+    "masked_ssim_rgb": 0.7904037833213806,
+    "pixels": 15600,
+    "roi_xyxy": [
+      615,
+      375,
+      735,
+      505
+    ]
+  },
+  "far_eye": {
+    "mean_absolute_srgb_8bit": 16.377239227294922,
+    "rmse_srgb_8bit": 32.652442932128906,
+    "masked_ssim_rgb": 0.7357239127159119,
+    "pixels": 5178,
+    "roi_xyxy": [
+      810,
+      342,
+      871,
+      467
+    ]
+  },
+  "shell_medallions": {
+    "mean_absolute_srgb_8bit": 10.468873977661133,
+    "rmse_srgb_8bit": 13.91397476196289,
+    "masked_ssim_rgb": 0.8434889912605286,
+    "pixels": 65247,
+    "roi_xyxy": [
+      217,
+      274,
+      530,
+      515
+    ]
+  },
+  "front_leg": {
+    "mean_absolute_srgb_8bit": 6.363375663757324,
+    "rmse_srgb_8bit": 10.593648910522461,
+    "masked_ssim_rgb": 0.7791143655776978,
+    "pixels": 53214,
+    "roi_xyxy": [
+      365,
+      564,
+      565,
+      856
+    ]
+  },
+  "glb": {
+    "bytes": 8000896,
+    "sha256": "c12d4fca27e0f8b0d100ca475867dc0985ef19a79653b4278c8131440fd02c34",
+    "triangles": 29131,
+    "meshes": 47,
+    "primitives": 65,
+    "skins": 1,
+    "skin_weighted_primitives": 1,
+    "images": 12,
+    "textures": 12,
+    "external_image_uris": [],
+    "nonmetallic_materials": 18,
+    "materials": 18,
+    "basecolor_texture_materials": 4,
+    "normal_texture_materials": 4,
+    "metalrough_texture_materials": 4,
+    "occlusion_texture_materials": 4,
+    "extensions": []
+  }
+}

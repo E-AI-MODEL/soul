@@ -32,3 +32,12 @@ STOFFEL_LOD_OUT=/tmp/stoffel-low blender -b /tmp/stoffel-high/stoffel-pilot.blen
 ```
 
 Follow the BlueprintEAI workflow of measuring source features before modeling, rendering from matching views, and iterating visibly. No architectural geometry, external generator, sound, or source asset was copied into the character. Current discrepancies are the reason this remains a research branch, not a PR for main.
+
+## Completed 3D and hybrid LOD evidence (v1, rejected)
+
+- [Genuine rotated view](quarter-render.jpg), [top view with exactly eight planets](top-render.jpg), [deformed pose](pose-render.jpg), [group illustration comparison](group-quarter-comparison.jpg).
+- [High/low native image comparison](high-low-comparison.jpg), [LOD geometry report](lod-report.json), [measured image/export report](image-comparison.json), [evaluation script](evaluate_lod.py).
+
+All 16 primary PBR maps were generated in Blender. Actual exported GLB: 8,000,896 bytes, 29,131 triangles vs 337,920 high, one skinned primitive with joint/weight attributes, 12 embedded images, four materials with basecolor/normal/metalrough/occlusion maps, 18/18 nonmetallic materials, no external image URIs. The glTF exporter packs roughness and AO maps, hence 12 embedded images from 16 baked source maps. No browser decoder or mobile performance has been established.
+
+Silhouette IoU is 0.99852, but masked beauty SSIM only 0.852 overall, 0.790 near eye and 0.736 far eye. **The low mesh is rejected:** generic decimation mangled pupil caps, flattened embossed medallions into visibly faceted shapes, and introduced light shading artifacts on limbs. High silhouette score must never substitute for feature-level visual acceptance. Regular radial resampling instead of generic collapse is the next LOD experiment. This v1 is not an asset for the site.
