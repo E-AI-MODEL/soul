@@ -1,40 +1,188 @@
-/* The illustrated opening is entirely optional. It ends on actual hero readiness,
- * and never prevents reading if loading fails. No telemetry or audio. */
+/* SOUL first-visit entrance v2. A short intentional story beat, never a fake
+ * loader. Original illustrated pixels are composited with a soft beam only;
+ * there is no 3D geometry in this layer. */
 (() => {
   const opening=document.getElementById('soul-opening');
   const hero=document.querySelector('.soul-start .soul-art img');
-  if(!opening||!hero||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  try { if(sessionStorage.getItem('soul.opened'))return; sessionStorage.setItem('soul.opened','1'); } catch {}
-  const art=opening.querySelector('img');
-  const skip=opening.querySelector('button');
-  let ended=false, fallback;
-  const finish=()=>{
+  if(!opening||!hero)return;
+  const VERSION=2, DURATION=2100, FADE=220;
+  const canvas=opening.querySelector('canvas'), tiny=opening.querySelector('img');
+  const skip=opening.querySelector('button'), shell=document.querySelector('.shell');
+  const jump=document.querySelector('.soul-skip');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let world=null, complete=false;
+  // A real renderer can advertise a fully rendered, connected root. It receives
+  // a scoped enter event only when this narrative has actually completed.
+  const validRoot=root=>root instanceof HTMLElement&&root.isConnected&&!root.hidden&&root.getClientRects().length>0&&root.dataset.soulWorldReady==='true';
+  const worldEvent=e=>{if(!complete&&e.detail?.ready===true&&validRoot(e.detail.root))world=e.detail.root;};
+  window.addEventListener('soul:world-ready',worldEvent);
+  const known=document.querySelector('[data-soul-world-ready="true"]');
+  if(validRoot(known))world=known;
+  function handoff(reason,elapsed){
+    if(complete)return;
+    complete=true;
+    window.removeEventListener('soul:world-ready',worldEvent);
+    const target=validRoot(world)?world:null;
+    const detail={version:VERSION,reason,elapsedMs:Math.round(elapsed),worldReady:!!target,mode:target?'world':'reader'};
+    opening.dataset.result=reason;
+    if(target)target.dispatchEvent(new CustomEvent('soul:world-enter',{detail}));
+    window.dispatchEvent(new CustomEvent('soul:entrance-complete',{detail}));
+  }
+  if(reduced.matches){handoff('reduced-motion',0);return;}
+  try {
+    if(sessionStorage.getItem('soul.entrance.v2')){handoff('returning',0);return;}
+    sessionStorage.setItem('soul.entrance.v2','1');
+  } catch {}
+  const ctx=canvas.getContext('2d',{alpha:false});
+  const mask=document.createElement('canvas'), mx=mask.getContext('2d');
+  if(!ctx||!mx){handoff('canvas-unavailable',0);return;}
+  const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
+  // Cone path in normalized illuminated frame coordinates, not percentages in
+  // the user interface. Pool widens and intensity gently increases as the
+  // lamp turns toward the reader, without a white flash.
+  const shots=[
+    [0,.08,1.08,.14,.76,.13,.69],
+    [.23,.13,1.07,.42,.67,.22,.82],
+    [.50,.29,1.07,.76,.48,.22,.88],
+    [.70,.44,1.06,.59,.44,.30,.90],
+    [.86,.49,1.06,.51,.51,.53,.98],
+    [1,.50,1.09,.50,.50,1.06,1]
+  ];
+  const sample=t=>{
+    let i=1;while(i<shots.length-1&&t>shots[i][0])i++;
+    const a=shots[i-1],b=shots[i],u=smooth((t-a[0])/(b[0]-a[0]));
+    return a.slice(1).map((v,n)=>mix(v,b[n+1],u));
+  };
+  // Small stable motes, explicitly cosmetic, limited to the cone volume.
+  let seed=147;
+  const rand=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;};
+  const motes=Array.from({length:44},()=>({x:rand(),y:rand(),r:.5+rand()*1.7,phase:rand()*Math.PI*2}));
+  let w=0,h=0,dpr=1,raf=0,ended=false,deadline;
+  let start=performance.now(), source=null, fallback=null;
+  const fit=img=>{
+    const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+    const iw=img.naturalWidth*k,ih=img.naturalHeight*k;
+    return {x:(w-iw)/2,y:(h-ih)/2,w:iw,h:ih};
+  };
+  const measure=()=>{
+    w=Math.max(1,opening.clientWidth);h=Math.max(1,opening.clientHeight);
+    dpr=Math.min(devicePixelRatio||1,1.5);
+    canvas.width=mask.width=Math.round(w*dpr);canvas.height=mask.height=Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);mx.setTransform(dpr,0,0,dpr,0,0);
+  };
+  const good=img=>img?.complete&&img.naturalWidth>0;
+  let tinyFailed=false, heroFailed=false;
+  const tinyLoad=()=>{fallback=tiny;};
+  const tinyError=()=>{tinyFailed=true;if(heroFailed)finish('image-unavailable');};
+  const heroError=()=>{heroFailed=true;if(tinyFailed)finish('image-unavailable');};
+  tiny.addEventListener('load',tinyLoad,{once:true});tiny.addEventListener('error',tinyError,{once:true});
+  hero.addEventListener('error',heroError,{once:true});
+  // Pick exactly the same original responsive artwork as the homepage.
+  // Tiny derivative is a fast safety net; full decoded artwork replaces it.
+  tiny.src=matchMedia('(max-width:700px)').matches?tiny.dataset.mobile:tiny.dataset.src;
+  if(good(tiny))tinyLoad();
+  if(good(hero))source=hero;
+  function pool(x,y,r,stretch,strength) {
+    mx.save();mx.translate(x,y);mx.scale(1,stretch);
+    const g=mx.createRadialGradient(0,0,0,0,0,Math.max(1,r));
+    g.addColorStop(0,'rgba(0,0,0,'+strength+')');
+    g.addColorStop(.36,'rgba(0,0,0,'+(strength*.93)+')');
+    g.addColorStop(.68,'rgba(0,0,0,'+(strength*.42)+')');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    mx.fillStyle=g;mx.fillRect(-r,-r,r*2,r*2);mx.restore();
+  }
+  function cone(ox,oy,x,y,r,t,strength){
+    const dx=x-ox,dy=y-oy,len=Math.hypot(dx,dy)||1;
+    const nx=-dy/len,ny=dx/len;
+    // Broad soft edge; a pointed origin and widening pool make the light
+    // read as a beam in depth, not a moving circular CSS spotlight.
+    mx.save();
+    const g=mx.createLinearGradient(ox,oy,x,y);
+    g.addColorStop(0,'rgba(0,0,0,0)');
+    g.addColorStop(.27,'rgba(0,0,0,'+(strength*.15)+')');
+    g.addColorStop(.82,'rgba(0,0,0,'+(strength*.34)+')');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    mx.fillStyle=g;mx.shadowColor='rgba(0,0,0,.4)';mx.shadowBlur=22;
+    mx.beginPath();mx.moveTo(ox+nx*2,oy+ny*2);
+    mx.lineTo(x+nx*r*.78,y+ny*r*.78);mx.lineTo(x-nx*r*.78,y-ny*r*.78);
+    mx.lineTo(ox-nx*2,oy-ny*2);mx.closePath();mx.fill();mx.restore();
+    // Atmospheric scattering: warm, transparent cone with soft far edge.
+    ctx.save();ctx.globalCompositeOperation='screen';
+    const glow=ctx.createLinearGradient(ox,oy,x,y);
+    glow.addColorStop(0,'rgba(255,215,145,.015)');glow.addColorStop(.34,'rgba(255,218,156,.061)');
+    glow.addColorStop(.72,'rgba(255,229,182,.078)');glow.addColorStop(1,'rgba(255,229,182,0)');
+    ctx.fillStyle=glow;ctx.shadowColor='rgba(255,219,150,.09)';ctx.shadowBlur=25;
+    ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(x+nx*r*.70,y+ny*r*.70);ctx.lineTo(x-nx*r*.70,y-ny*r*.70);ctx.closePath();ctx.fill();ctx.restore();
+    return {dx,dy,len,nx,ny};
+  }
+  function draw(nu) {
+    if(ended)return;
+    const elapsed=nu-start,t=clamp(elapsed/DURATION);
+    opening.dataset.elapsed=String(Math.round(elapsed));
+    if(good(hero))source=hero;
+    const img=source||fallback;
+    ctx.fillStyle='#06121d';ctx.fillRect(0,0,w,h);
+    const backdrop=ctx.createRadialGradient(w*.5,h*.48,0,w*.5,h*.48,Math.hypot(w,h)*.6);
+    backdrop.addColorStop(0,'#133331');backdrop.addColorStop(1,'#020a13');ctx.fillStyle=backdrop;ctx.fillRect(0,0,w,h);
+    const rect=img?fit(img):{x:0,y:0,w,h};
+    if(img){
+      ctx.drawImage(img,rect.x,rect.y,rect.w,rect.h);
+      opening.dataset.art=source?'full':'tiny';
+    }
+    const [ex,ey,lx,ly,rr,strength]=sample(t);
+    const originX=rect.x+ex*rect.w,originY=rect.y+ey*rect.h;
+    const x=rect.x+lx*rect.w,y=rect.y+ly*rect.h,r=Math.max(2,rr*Math.min(rect.w,rect.h));
+    const dim=mix(.93,.02,smooth((t-.68)/.32));
+    mx.clearRect(0,0,w,h);mx.globalCompositeOperation='source-over';mx.fillStyle='rgba(1,11,21,'+dim+')';mx.fillRect(0,0,w,h);
+    mx.globalCompositeOperation='destination-out';
+    // The soft cone is drawn into the darkness mask first; the brighter pool
+    // follows the actual artwork and expands into the source composition.
+    const ray=cone(originX,originY,x,y,r,t,strength);
+    pool(x,y,r,1.13,strength);mx.globalCompositeOperation='source-over';
+    ctx.drawImage(mask,0,0,w,h);
+    // Motes stay behind the reader controls and inside the illuminated cone.
+    // These are tiny warm flecks, not images of new characters or real stars.
+    if(img){
+      ctx.save();ctx.globalCompositeOperation='screen';
+      for(const m of motes){
+        const px=rect.x+m.x*rect.w,py=rect.y+m.y*rect.h+Math.sin(t*2+m.phase)*5;
+        const vx=px-originX,vy=py-originY,u=(vx*ray.dx+vy*ray.dy)/(ray.len*ray.len);
+        const perp=Math.abs(vx*ray.nx+vy*ray.ny);
+        if(u<=0||u>=1||perp>r*u*.65)continue;
+        const edge=1-perp/(r*u*.65);
+        ctx.fillStyle='rgba(255,218,155,'+(edge*.24*Math.sin(Math.PI*u)*(1-t*.7))+')';
+        ctx.beginPath();ctx.arc(px,py,m.r,0,Math.PI*2);ctx.fill();
+      }
+      ctx.restore();
+    }
+    if(t>=1){finish('narrative-complete');return;}
+    raf=requestAnimationFrame(draw);
+  }
+  function finish(reason) {
     if(ended)return;
     ended=true;
-    clearTimeout(fallback);
-    document.removeEventListener('keydown',key);
-    opening.setAttribute('data-fading','');
-    // Keep an intentional skip focused in the document after the opening closes.
-    if(document.activeElement===skip)document.querySelector('.soul-brand')?.focus();
-    opening.inert=true;
-    setTimeout(()=>{opening.hidden=true;},450);
-  };
-  const key=(event)=>{if(event.key==='Escape')finish();};
-  const visible=()=>{if(!ended)opening.setAttribute('data-art','');};
-  // Cached/very fast hero: no separate splash. The opening is never timed for spectacle.
-  if(hero.complete&&hero.naturalWidth)return;
-  opening.hidden=false;
-  opening.inert=false;
-  skip.addEventListener('click',finish,{once:true});
+    cancelAnimationFrame(raf);clearTimeout(deadline);
+    opening.inert=true;shell&&(shell.inert=false);jump&&(jump.inert=false);
+    opening.dataset.fading='';
+    document.removeEventListener('keydown',key);document.removeEventListener('visibilitychange',visibility);
+    removeEventListener('resize',measure);reduced.removeEventListener?.('change',motion);
+    if(document.activeElement===skip)document.querySelector('.soul-brand')?.focus({preventScroll:true});
+    const elapsed=performance.now()-start;
+    handoff(reason,elapsed);
+    setTimeout(()=>{opening.hidden=true;},reduced.matches?0:FADE);
+  }
+  const key=e=>{if(e.key==='Escape')finish('skip');};
+  const motion=e=>{if(e.matches)finish('reduced-motion');};
+  const visibility=()=>{if(document.hidden)finish('background');};
+  opening.hidden=false;opening.inert=false;shell&&(shell.inert=true);jump&&(jump.inert=true);
+  measure();start=performance.now();
+  skip.addEventListener('click',()=>finish('skip'),{once:true});
   document.addEventListener('keydown',key);
-  art.addEventListener('load',visible,{once:true});
-  art.addEventListener('error',finish,{once:true});
-  hero.addEventListener('load',finish,{once:true});
-  hero.addEventListener('error',finish,{once:true});
-  art.src=matchMedia('(max-width:700px)').matches?art.dataset.mobile:art.dataset.src;
-  if(art.complete&&art.naturalWidth)visible();
-  fallback=setTimeout(finish,2600);
-  // Integration hook for a future scene only; home still works independently.
-  window.addEventListener('soul:ready',finish,{once:true});
-  if(hero.complete)finish();
+  document.addEventListener('visibilitychange',visibility);addEventListener('resize',measure);
+  reduced.addEventListener?.('change',motion);
+  window.dispatchEvent(new CustomEvent('soul:entrance-start',{detail:{version:VERSION,durationMs:DURATION,deadlineMs:DURATION+FADE}}));
+  deadline=setTimeout(()=>finish('deadline'),DURATION+45);
+  draw(start);
 })();

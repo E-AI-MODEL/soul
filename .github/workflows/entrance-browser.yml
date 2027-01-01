@@ -1,0 +1,42 @@
+name: SOUL cinematic entrance browsers
+on:
+  push:
+    branches: [feature/cinematic-entrance]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  entrance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 scripts/build.py && python3 scripts/validate.py && python3 -m unittest discover -s tests -v
+      - run: npm install --no-save --ignore-scripts playwright@1.58.2
+      - run: npx playwright install --with-deps chromium webkit
+      - run: |
+          git worktree add --detach /tmp/soul-entrance-before 5d30c7faae74b9a581c0211147d12990fcef6888
+          python3 /tmp/soul-entrance-before/scripts/build.py
+          python3 - <<'PY' &
+          import threading
+          from functools import partial
+          from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
+          class Handler(SimpleHTTPRequestHandler):
+              def end_headers(self):
+                  self.send_header('Cache-Control','public, max-age=3600')
+                  super().end_headers()
+          a=ThreadingHTTPServer(('127.0.0.1',8125),partial(Handler,directory='dist'))
+          b=ThreadingHTTPServer(('127.0.0.1',8126),partial(Handler,directory='/tmp/soul-entrance-before/dist'))
+          threading.Thread(target=a.serve_forever,daemon=True).start()
+          b.serve_forever()
+          PY
+          node tests/entrance-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: SOUL-cinematic-before-after
+          path: entrance-frames/
+          if-no-files-found: warn
+          retention-days: 30

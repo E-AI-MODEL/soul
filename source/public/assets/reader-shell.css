@@ -36,23 +36,14 @@
 .soul-story-entry {padding:2.5rem 4% 4rem;max-width:1600px;margin:0 auto;display:grid;grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(1rem,5vw,5rem)}
 .soul-story-entry .soul-art {overflow:hidden;border-radius:.5rem 2.6rem .5rem .5rem}
 .soul-reader-main {scroll-margin-top:1rem}
-/* Progressive opening: invisible unless the tiny external script has started
-   the actual eager image load. Never hides the underlying document. */
+/* First visit narrative entrance. Actual owner artwork; all illumination is
+ * an ephemeral Canvas 2D composite. This is not a loader or a 3D simulation. */
 .soul-opening[hidden] {display:none!important}
-.soul-opening {position:fixed;inset:0;z-index:9000;background:#071e2b;display:grid;grid-template-rows:1fr auto;place-items:center;opacity:1;transition:opacity .42s ease;isolation:isolate}
+.soul-opening {position:fixed;inset:0;z-index:9000;background:#040d15;display:grid;place-items:end center;opacity:1;transition:opacity .22s ease-out;isolation:isolate}
 .soul-opening[data-fading] {opacity:0;pointer-events:none}
-.soul-opening-art {position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;z-index:-1}
-.soul-opening-art img {width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease}
- .soul-opening[data-art] img {opacity:1}
-.soul-opening-art::after {position:absolute;inset:0;content:'';background:radial-gradient(ellipse 32% 38% at var(--beam-x,18%) var(--beam-y,65%),#06192713 0%,#061927a8 50%,#061927f0 100%);pointer-events:none;animation:soul-beam 1.65s ease-in-out forwards}
-.soul-opening[data-fading] .soul-opening-art::after {opacity:0;transition:opacity .35s ease}
-@keyframes soul-beam {0%{--beam-x:18%;--beam-y:70%;opacity:.94}33%{--beam-x:39%;--beam-y:55%;opacity:.9}68%{--beam-x:65%;--beam-y:46%;opacity:.76}100%{--beam-x:50%;--beam-y:54%;opacity:.34}}
-@property --beam-x {syntax:'<percentage>';inherits:false;initial-value:18%}
-@property --beam-y {syntax:'<percentage>';inherits:false;initial-value:65%}
-.soul-opening-glow {position:absolute;width:24vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffe4a62a,transparent 68%);pointer-events:none;left:50%;top:75%;transform:translateX(-50%);mix-blend-mode:screen}
-.soul-opening-name {align-self:start;margin:clamp(2rem,7vh,4rem) 0;color:#ffe7a7;text-shadow:0 2px 12px #001c29;font:500 clamp(3rem,10vw,7.5rem)/1 Georgia,serif;letter-spacing:.17em}
-.soul-opening-skip {align-self:end;margin:1.3rem;padding:.7rem 1.1rem;min-height:44px;background:#102a2bec;color:#fff4db;border:1px solid #d9b66b;border-radius:99px;cursor:pointer;font:600 .9rem/1.2 system-ui,sans-serif}
-
+.soul-opening-canvas {position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1}
+.soul-opening-source {position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+.soul-opening-skip {position:relative;align-self:end;margin:0 0 max(1.3rem,env(safe-area-inset-bottom));padding:.7rem 1.1rem;min-height:44px;background:#102a2bd9;color:#fff4db;border:1px solid #d9b66b90;border-radius:99px;cursor:pointer;font:600 .88rem/1.2 system-ui,sans-serif}
 @media(max-width:700px){
  .soul-header {gap:.1rem;flex-wrap:wrap;justify-content:center;padding:.3rem 3% .3rem}
  .soul-brand {justify-content:center;flex-basis:100%;min-height:36px;font-size:1.85rem}
@@ -71,6 +62,6 @@
  .soul-story-entry .soul-art {order:2}
  .soul-home h2 {font-size:2.4rem}
  .soul-footer {flex-direction:column;text-align:center;gap:.6rem;font-size:.8rem}
- .soul-opening-name {margin-top:5vh;font-size:4rem}
+
 }
-@media(prefers-reduced-motion:reduce){.soul-cta,.soul-opening,.soul-opening-art img {transition:none}.soul-opening-glow {animation:none}}
+@media(prefers-reduced-motion:reduce){.soul-cta,.soul-opening {transition:none}}
