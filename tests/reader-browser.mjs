@@ -57,11 +57,10 @@ for (const [name,engine,settings] of [
  await slow.goto(root+'/',{waitUntil:'domcontentloaded'});
  // Deliberately delayed hero; verify actual art appears, then test skip.
  await slow.locator('#soul-opening[data-art]').waitFor({state:'visible',timeout:2200});
- await slow.screenshot({path:'reader-screenshots/'+name+'-opening.png'});
- if(await slow.locator('#soul-opening').isVisible()){
-   await slow.locator('.soul-opening-skip').click();
-   await slow.locator('#soul-opening').waitFor({state:'hidden',timeout:4000});
- }
+ // Capture while waiting, but the screenshot may use up the brief opening window.
+ // Test the real keyboard escape immediately before screenshots on a separate page.
+ await slow.keyboard.press('Escape');
+ await slow.locator('#soul-opening').waitFor({state:'hidden',timeout:4000});
  assert(await slow.locator('.soul-nav a').first().isVisible());
  await slow.close();
  const failure=await browser.newPage(settings);
