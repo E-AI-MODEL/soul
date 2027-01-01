@@ -22,3 +22,10 @@ blender -b --factory-startup --python-exit-code 1 --python research/otis/blender
 python research/otis/compare_source.py
 ```
 The workflow saves PNGs, a source comparison sheet, landmark overlay/metrics, the Blender scene and an experimental actual skinned GLB in a research-only artifact. Neither `source/public/` nor the deployment pipeline changes. No merge or publish.
+
+
+## Iteration 2 — reject v1 visually, correct before optimization
+
+The first contact sheet failed the human likeness gate. In particular neon-green ear, eyelid, nose, mouth and whisker materials came from a hex decoder that skipped the first nibble when called without a hash prefix; both hex forms are now regression-asserted. Rebuild the eye surface with a smaller and more recessed globe, warm darker iris and stronger upper lid; broaden the sitting haunches and the real curved tail, reduce shoulder width, improve cheek pads and brown grasping paws, add irregular speckled contact pebble material, and increase the directional groom. The resulting in-memory geometry check still passes; actual visual re-evaluation is mandatory. Neither version is approved.
+
+After visual likeness is accepted, retain high-poly as canonical; retopology/UV baking then target about 20–30k triangles as an initial benchmark, not a budget guarantee. Preserve eye and muzzle silhouettes and tail articulation. Bake base color in sRGB and normal, roughness and AO as linear data; near LOD needs actual groom or thin hair cards at the silhouette, distant LOD may use baked normals. Test same-angle and rotated appearance with the actual browser/CSP/decoder and frame time before acceptance. GLB from this branch is a research payload only; previous exporter failed to preserve authored vertex-color material, so do not equate render quality with browser quality.

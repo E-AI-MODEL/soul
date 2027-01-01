@@ -27,8 +27,11 @@ def clamp(x,a=0,b=1):return min(b,max(a,x))
 def smooth(a,b,x):
  t=clamp((x-a)/(b-a));return t*t*(3-2*t)
 def srgb(h):
- rgb=[int(h[i:i+2],16)/255 for i in [1,3,5]]
+ h=h.lstrip('#'); assert len(h)==6, h
+ rgb=[int(h[i:i+2],16)/255 for i in [0,2,4]]
  return tuple(c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4 for c in rgb)
+assert srgb('#814d34')==srgb('814d34') and srgb('814d34')[0]>srgb('814d34')[1]>srgb('814d34')[2]
+assert srgb('a66d53')[0]>srgb('a66d53')[1]>srgb('a66d53')[2]
 COLORS={k:srgb(v) for k,v in {'base':'#995431','dark':'#522a16','light':'#e6b082','chest':'#fce8d0','muzzle':'#fde4c7','nose':'#814d34','iris':'#5c1f03','pupil':'#190601','paw':'#532812','stone':'#95847a','inner_ear':'#a66d53'}.items()}
 def blend(a,b,t):return tuple(x*(1-t)+y*t for x,y in zip(a,b))
 def mat_simple(name,hexcolor,rough=.55):
@@ -108,44 +111,44 @@ def uv_ellipsoid(name,c,s,segments=32,rings=20):
 parts=[]
 def add(o):parts.append(o);return o
 trunk=[
- (0,.055,.10,.10,.11),(0,.055,.20,.32,.27),(0,.04,.39,.425,.335),
- (0,.015,.61,.43,.345),(0,-.01,.80,.405,.325),(0,-.02,1.02,.37,.295),
+ (0,.055,.10,.10,.11),(0,.055,.20,.38,.30),(0,.04,.39,.49,.35),
+ (0,.015,.61,.43,.34),(0,-.01,.80,.35,.30),(0,-.02,1.02,.30,.275),
  (0,-.015,1.18,.31,.255),(0,-.02,1.32,.305,.25),
- (0,-.05,1.43,.425,.34),(0,-.060,1.59,.53,.395),
- (0,-.04,1.77,.555,.405),(0,-.015,1.93,.48,.34),
+ (0,-.05,1.43,.425,.34),(0,-.060,1.59,.49,.395),
+ (0,-.04,1.77,.515,.405),(0,-.015,1.93,.46,.34),
  (0,.00,2.035,.34,.245),(0,.01,2.12,.15,.13),(0,.01,2.15,.025,.025)
 ]
 add(axial_loft('continuous axial head neck trunk',trunk))
 # Muzzle pads/cheek soft tissue overlap the underlying head. The final seam is
 # eliminated by a unified voxel remesh, then low-pass sculpt smoothing.
 for side in [-1,1]:
- add(uv_ellipsoid('muzzle soft tissue',(.145*side,-.355,1.58),(.245,.185,.16)))
- add(uv_ellipsoid('cheek soft tissue',(.36*side,-.19,1.59),(.20,.20,.20)))
+ add(uv_ellipsoid('muzzle soft tissue',(.145*side,-.370,1.565),(.235,.180,.145)))
+ add(uv_ellipsoid('cheek soft tissue',(.33*side,-.23,1.56),(.22,.19,.175)))
  # Small close-fitting round ears, not exaggerated external teddy spheres.
- add(uv_ellipsoid('ear outer',(.50*side,.005,1.93),(.145,.105,.15)))
+ add(uv_ellipsoid('ear outer',(.475*side,.035,1.93),(.135,.105,.13)))
  # Upper and lower arm follows the source pose around the lucky pebble.
  add(tube('curved shoulder to paw',[
-  (.255*side,-.04,1.12,.155,.14),(.335*side,-.14,1.00,.15,.127),
-  (.37*side,-.29,.89,.135,.115),(.295*side,-.435,.80,.11,.105),
-  (.185*side,-.535,.84,.105,.09),(.11*side,-.54,.86,.065,.060)
+  (.24*side,-.025,1.12,.12,.115),(.31*side,-.12,.99,.125,.11),
+  (.32*side,-.28,.815,.117,.105),(.25*side,-.44,.76,.105,.092),
+  (.18*side,-.535,.79,.095,.082),(.11*side,-.54,.83,.052,.045)
  ]))
  # Five front paw digits are sculpted lobes merged into each paw.
  for i in range(5):
-  ang=(i-2)*.35;cx=side*(.14+.025*abs(i-2));z=.85+(i-2)*.035
+  ang=(i-2)*.35;cx=side*(.139+.027*abs(i-2));z=.805+(i-2)*.041
   add(tube('front paw digit '+str(i+1),[(side*.215,-.485,z,.040,.038),(cx,-.566,z+.012,.039,.037),(cx-side*.03,-.575,z+.010,.023,.023)],segments=20,steps=3))
  # Hind leg and plantar foot follow the upright reference. Four limbs remain
  # distinct anatomically even though their skin is a connected body surface.
  add(tube('haunch to ankle',[
-  (.26*side,.08,.43,.205,.17),(.305*side,.02,.29,.19,.16),
-  (.31*side,-.08,.16,.15,.13),(.31*side,-.18,.105,.13,.09),(.31*side,-.24,.09,.11,.07)
+  (.29*side,.08,.41,.224,.19),(.35*side,.02,.26,.205,.17),
+  (.36*side,-.08,.15,.16,.13),(.36*side,-.18,.105,.13,.09),(.36*side,-.24,.09,.11,.07)
  ]))
- add(uv_ellipsoid('foot sole',(.31*side,-.185,.095),(.175,.18,.09)))
+ add(uv_ellipsoid('foot sole',(.36*side,-.185,.095),(.175,.18,.09)))
  for i in range(5):
-  cx=side*.31+(i-2)*.065
+  cx=side*.36+(i-2)*.065
   add(tube('hind paw digit '+str(i+1),[(cx,-.22,.087,.045,.045),(cx,-.31,.074,.042,.042),(cx,-.36,.066,.029,.029)],segments=20,steps=3))
 # Long powerful taper: continuous tail with a low wave, not a short stump.
-tail_knots=[(0,.29,.35,.17,.16),(-.17,.43,.25,.175,.15),(-.40,.50,.16,.16,.12),
- (-.65,.53,.11,.13,.087),(-.91,.54,.085,.098,.067),(-1.12,.47,.075,.061,.042),(-1.30,.38,.07,.025,.024),(-1.35,.35,.07,.012,.012)]
+tail_knots=[(0,.29,.35,.175,.17),(-.20,.44,.28,.195,.16),(-.44,.51,.21,.19,.15),
+ (-.67,.53,.16,.17,.13),(-.90,.50,.14,.145,.12),(-1.10,.41,.13,.10,.10),(-1.21,.26,.13,.065,.067),(-1.25,.17,.13,.015,.015)]
 add(tube('long tapering tail',tail_knots,segments=48))
 # Join the sculpt inputs and remesh a SINGLE continuous skin. This is the only
 # body surface exported. Anatomical hard parts (stone, eyeballs, nose) remain separate.
@@ -189,10 +192,10 @@ def fur_tone(co):
  if z<.22:
   base=blend(base,COLORS['paw'],(1-smooth(.10,.29,z))*.62)
  if y<-.35 and .68<z<.96 and abs(x)>.08:
-  base=blend(base,COLORS['paw'],.32)
+  base=blend(base,COLORS['paw'],.78)
  front=smooth(.09,.30,-y)
  belly=math.exp(-((x/.33)**2+((z-.68)/.62)**2))
- cream_belly=smooth(.31,.67,belly)*front*(1-smooth(1.16,1.35,z))
+ cream_belly=smooth(.29,.80,belly)*front*(1-smooth(1.16,1.35,z))
  muzzle=math.exp(-((x/.45)**2+((z-1.57)/.245)**2))
  cream_muzzle=smooth(.26,.66,muzzle)*smooth(.22,.40,-y)*smooth(1.24,1.45,z)
  c=blend(base,COLORS['chest'],cream_belly*.96)
@@ -257,7 +260,7 @@ skin(body)
 # Ears have an integrated outer rim and a separate inset soft cartilage patch.
 inner=mat_simple('Warm inner ear','a66d53',.76)
 for side in [-1,1]:
- ob=uv_ellipsoid('inside of small rounded ear',(.52*side,-.082,1.94),(.084,.020,.092));ob.data.materials.append(inner);skin(ob,'head')
+ ob=uv_ellipsoid('inside of small rounded ear',(.49*side,-.052,1.94),(.079,.020,.079));ob.data.materials.append(inner);skin(ob,'head')
 
 # True curved eyeball, one surface with radial iris fibers and glossy pupil.
 eye_mat=bpy.data.materials.new('Wet expressive eye, source brown');eye_mat.use_nodes=True
@@ -266,7 +269,7 @@ vc=nd.new('ShaderNodeVertexColor');vc.layer_name='EyeTone';lk.new(vc.outputs['Co
 bs.inputs['Roughness'].default_value=.20
 if 'Coat Weight' in bs.inputs:bs.inputs['Coat Weight'].default_value=.40
 def eyeball(cx):
- c=V((cx,-.383,1.795));sx,sy,sz=.18,.145,.208;verts=[];faces=[];tones=[]
+ c=V((cx,-.296,1.770));sx,sy,sz=.157,.158,.162;verts=[];faces=[];tones=[]
  rings=52;segments=96
  for j in range(rings+1):
   th=math.pi*j/rings
@@ -275,14 +278,14 @@ def eyeball(cx):
    # pupil is large and warm, surrounded by a thin amber-brown iris.
    pos=c+V((sx*math.sin(th)*math.cos(phi),-sy*math.cos(th),sz*math.sin(th)*math.sin(phi)))
    verts.append(tuple(pos))
-   amber=.49+.32*math.sin(phi*39+.7*math.sin(phi*9))+.16*math.cos(phi*71+th*13)
-   iris=blend(srgb('#3b1405'),srgb('#b26827'),clamp(amber)*.75)
-   color=blend(COLORS['pupil'],iris,smooth(.39,.46,th))
-   color=blend(color,srgb('#ead8bf'),smooth(.90,.99,th))
+   amber=.42+.10*math.sin(phi*39+.7*math.sin(phi*9))+.05*math.cos(phi*71+th*13)
+   iris=blend(srgb('#331309'),srgb('#9d5622'),clamp(amber)*.55)
+   color=blend(COLORS['pupil'],iris,smooth(.59,.65,th))
+   color=blend(color,srgb('#ead8bf'),smooth(1.02,1.16,th))
    tones.append(color)
  for j in range(rings):
   for i in range(segments):
-   a=j*segments+i;b=j*segments+(i+1)%segments;faces.append((a,b,b+segments,a+segments))
+   a=j*segments+i;b=j*segments+(i+1)%segments;faces.append((a,a+segments,b+segments,b))
  ob=mesh_obj('Anatomical curved iris and pupil',verts,faces)
  a=ob.data.color_attributes.new(name='EyeTone',type='FLOAT_COLOR',domain='POINT')
  for i,t in enumerate(tones):a.data[i].color=(*t,1)
@@ -302,12 +305,12 @@ brow_mat=mat_simple('Dark warm brow','674020',.72)
 for side in [-1,1]:
  cx=.255*side
  # Upper and lower lid are real narrow curved edges, not painted white eyediscs.
- for arc,thick in [(range(0,181,9),.012),(range(180,361,9),.008)]:
+ for arc,thick in [(range(0,181,9),.023),(range(180,361,9),.009)]:
   pts=[]
   for deg in arc:
-   t=math.radians(deg);pts.append(((cx+.177*math.cos(t),-.433-.018*math.sin(t),1.795+.199*math.sin(t)),.9))
+   t=math.radians(deg);pts.append(((cx+.141*math.cos(t),-.406-.017*math.sin(t),1.77+.140*math.sin(t)),.9))
   stroke('fine natural eyelid',pts,thick,lid_mat)
- pts=[((cx+.125*math.cos(t),-.395,1.997+.032*math.sin(t)),.7+.3*math.sin(t)) for t in [math.pi*i/20 for i in range(21)]]
+ pts=[((cx+.125*math.cos(t),-.365,1.970+.043*math.sin(t)),.7+.3*math.sin(t)) for t in [math.pi*i/20 for i in range(21)]]
  stroke('soft eyebrow',pts,.017,brow_mat)
 nosemat=mat_simple('Otis soft brown nose','814d34',.38)
 nose=uv_ellipsoid('small rounded triangular otter nose',(0,-.525,1.607),(.14,.095,.075))
@@ -318,7 +321,7 @@ nostril=mat_simple('Nostril shadow','3c2417',.47)
 for side in [-1,1]:
  ob=uv_ellipsoid('subtle nostril',(.070*side,-.606,1.605),(.030,.010,.014));ob.data.materials.append(nostril);skin(ob,'head')
 mouth=mat_simple('Smile crease, source warm brown','532d1b',.65)
-pts=[((x,-.517-.018*(1-(x/.18)**2),1.49+.041*(x/.18)**2),.9) for x in [-.18+i*.36/32 for i in range(33)]]
+pts=[((x,-.548-.007*(1-(x/.18)**2),1.49+.041*(x/.18)**2),.9) for x in [-.18+i*.36/32 for i in range(33)]]
 stroke('small gentle smile',pts,.012,mouth)
 stroke('nose to smile', [((0,-.580,1.558),.55),((0,-.55,1.530),.8),((0,-.536,1.495),.55)],.009,mouth)
 whisker=mat_simple('Short fine ivory whiskers','e2c7af',.70)
@@ -333,18 +336,18 @@ for side in [-1,1]:
 stone=uv_ellipsoid('Otis lucky stone | grey speckled pebble',(0,-.598,.85),(.137,.086,.117),48,32)
 for v in stone.data.vertices:
  c=V((0,-.598,.85));d=v.co-c
- amp=1+.025*math.sin(d.x*87+d.z*46)*math.sin(d.y*91-d.z*53)
+ amp=1+.055*math.sin(d.x*17+d.z*31)*math.sin(d.y*21-d.z*19)+.02*math.sin(d.x*87+d.z*46)*math.sin(d.y*91-d.z*53)
  v.co=c+d*amp
 peb=mat_simple('Grey stone source','95847a',.91);nd=peb.node_tree.nodes;lk=peb.node_tree.links;bs=nd.get('Principled BSDF')
-noi=nd.new('ShaderNodeTexNoise');noi.inputs['Scale'].default_value=110;noi.inputs['Detail'].default_value=4
-ramp=nd.new('ShaderNodeValToRGB');ramp.color_ramp.elements[0].color=(*srgb('#625b56'),1);ramp.color_ramp.elements[1].color=(*srgb('#b7ada4'),1)
+noi=nd.new('ShaderNodeTexNoise');noi.inputs['Scale'].default_value=15;noi.inputs['Detail'].default_value=4
+ramp=nd.new('ShaderNodeValToRGB');ramp.color_ramp.elements[0].position=.39;ramp.color_ramp.elements[0].color=(*srgb('#5f524a'),1);ramp.color_ramp.elements[1].position=.57;ramp.color_ramp.elements[1].color=(*srgb('#b7ada4'),1)
 lk.new(noi.outputs['Fac'],ramp.inputs['Fac']);lk.new(ramp.outputs['Color'],bs.inputs['Base Color'])
 bump=nd.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.23;bump.inputs['Distance'].default_value=.012;lk.new(noi.outputs['Fac'],bump.inputs['Height']);lk.new(bump.outputs['Normal'],bs.inputs['Normal'])
 stone.data.materials.append(peb);skin(stone,'paw.R')
 
 # Fur is actual short tapered strand geometry with skinned weights, not a
 # surface photo or decorative balls. Use a deterministic area-weighted groom.
-def groom(count=11000):
+def groom(count=42000):
  body.data.calc_loop_triangles()
  tri=list(body.data.loop_triangles);areas=[t.area for t in tri];total=sum(areas)
  cumulative=[];acc=0
@@ -359,11 +362,11 @@ def groom(count=11000):
   normal=(vs[0].normal*(1-r1-r2)+vs[1].normal*r1+vs[2].normal*r2).normalized()
   if p.z<.15 or (p.z>1.49 and p.y<-.30 and abs(p.x)<.45):continue
   down=V((0,0,-1));tangent=(down-normal*down.dot(normal)).normalized()
-  direction=(normal*.82+tangent*.55).normalized()
-  length=(.012+rng.random()*.018)*(1.12 if .3<p.z<1.2 else .72)
+  direction=(normal*.48+tangent*.88).normalized()
+  length=(.017+rng.random()*.023)*(1.15 if .3<p.z<1.2 else .83)
   side=direction.cross(V((0,1,0)))
   if side.length<.05:side=direction.cross(V((1,0,0)))
-  side.normalize();radius=.0011+rng.random()*.0006
+  side.normalize();radius=.00075+rng.random()*.0004
   base=p-normal*.001;q=p+direction*length*.55;tip=p+direction*length
   j=len(verts)
   verts.extend([tuple(base-side*radius),tuple(base+side*radius),tuple(q-side*radius*.55),tuple(q+side*radius*.55),tuple(tip)])
@@ -408,7 +411,7 @@ def world_rotate_bone(name,angle,axis='Y'):
  pb=arm.pose.bones[name];rest=pb.bone.matrix_local.copy();pivot=rest.translation
  pb.matrix=Matrix.Translation(pivot)@Matrix.Rotation(angle,4,axis)@Matrix.Translation(-pivot)@rest
  bpy.context.view_layer.update()
-world_rotate_bone('head',math.radians(-10),'Y')
+world_rotate_bone('head',math.radians(-15),'Y')
 # Compare exact surface before and after a real head/tail articulated pose.
 deps=bpy.context.evaluated_depsgraph_get()
 rest_eval=body.evaluated_get(deps)
@@ -424,11 +427,11 @@ arm.pose.bones['tail.3'].rotation_euler.z=0;world_rotate_bone('head',math.radian
 # Landmark anchors in world-space rest coordinates. Head-controlled landmarks
 # are transformed by the actual head pose, not a hand-tuned 2D screen warp.
 anchors={
- 'head_top':((0,.01,2.15),'head'),'left_eye':((-.255,-.528,1.795),'head'),'right_eye':((.255,-.528,1.795),'head'),
+ 'head_top':((0,.01,2.15),'head'),'left_eye':((-.255,-.454,1.770),'head'),'right_eye':((.255,-.454,1.770),'head'),
  'nose':((0,-.620,1.607),'head'),'mouth':((0,-.535,1.49),'head'),
  'left_ear':((-.52,-.082,1.94),'head'),'right_ear':((.52,-.082,1.94),'head'),
  'stone':((0,-.684,.85),'paw.R'),'left_foot':((-.31,-.36,.07),'foot.L'),'right_foot':((.31,-.36,.07),'foot.R'),
- 'tail_tip':((-1.35,.35,.07),'tail.7')
+ 'tail_tip':((-1.25,.17,.13),'tail.7')
 }
 def project_anchors():
  out={}
