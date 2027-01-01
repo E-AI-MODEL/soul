@@ -1,0 +1,37 @@
+name: SOUL book browsers
+on:
+  pull_request:
+    paths:
+      - source/build.py
+      - source/public/assets/book.*
+      - tests/book*
+      - tests/test_book.py
+      - .github/workflows/book-browser.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build.py && python3 scripts/validate.py
+      - name: Install pinned browser test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/soul-browser" --no-audit --no-fund --ignore-scripts --save-exact playwright@1.62.1
+          "$RUNNER_TEMP/soul-browser/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Real engine interaction tests
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
+          node tests/book-browser.cjs
+      - name: Preserve actual browser frames
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SOUL-book-browser-frames
+          path: book-browser-results/
+          if-no-files-found: ignore
+          retention-days: 7
