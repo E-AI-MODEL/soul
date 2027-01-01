@@ -39,6 +39,11 @@ def request(path, token, *, method='GET', obj=None, body=None, content_type=None
     if not result.get('success'):
         codes = [e.get('code') for e in result.get('errors',[])]
         raise RuntimeError(f'Cloudflare rejected {method} {path}, codes {codes}')
+    # Asset registration acknowledges success without a result payload.
+    if path == '/pages/assets/upsert-hashes' and method == 'POST' and 'result' not in result:
+        return None
+    if 'result' not in result:
+        raise RuntimeError(f'Cloudflare omitted expected result: {method} {path}')
     return result['result']
 
 def release_message(digest):
