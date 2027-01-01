@@ -24,12 +24,16 @@ Open http://localhost:8000. Python 3.11+ and Node.js are sufficient for the pres
 | `scripts/` | Build, validation and release tools |
 | `docs/` | Design decisions, validation, publication |
 | `references/` | 15 original illustrations, character designs and source brief |
-| `research/v2/` | Rejected 3D experiments preserved for learning |
+| `research/` | Previous HTML experiments and original Blender model archived for learning |
 
 All 15 distinct supplied illustrations (including the four new references) and the original supplied series description are in the public repository with source hashes, as authorized by the owner. Reference sheets and archived experiments remain outside the website distribution. Public assets retain their existing rights; this repository does not grant a new licence to the artwork.
 
+## Next milestone
+
+[Build roadmap](docs/build-roadmap.md): one complete world-to-character journey before the interface and other scenes expand.
+
 ## Release
 
-Use [Actions → Publish SOUL](../../actions/workflows/publish.yml) to build, validate and deploy a preview. For production, use the same validated distribution and the preview digest/deployment ID. The existing [Cloudflare dashboard](https://dash.cloudflare.com/c9d2470dc9f4606c0e706862a64b5a91/pages/view/soul) remains available for direct uploads and rollback. See [publication](docs/publication.md).
+The [SOUL checks](../../actions/workflows/ci.yml) workflow builds a dashboard-ready ZIP. [Publish SOUL](../../actions/workflows/publish.yml) is the dedicated Cloudflare deployment workflow (preview first; requires the configured environment secret). For production, use the same validated distribution and the preview digest/deployment ID. The existing [Cloudflare dashboard](https://dash.cloudflare.com/c9d2470dc9f4606c0e706862a64b5a91/pages/view/soul) remains available for direct uploads and rollback. See [publication](docs/publication.md).
 
 All deployment targets are isolated to the existing `soul` Pages project. No unrelated EAI sites, tools or DNS records are changed.
