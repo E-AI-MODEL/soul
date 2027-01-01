@@ -6,6 +6,9 @@ Build **SOUL**, a Dutch-language, browser-native interactive story world for chi
 
 The experience must make the reader want to explore, understand, wonder, return and share a discovery. A visitor with zero background knowledge must know what they can do within the first five seconds. No explanation of engineering decisions should be required to use it.
 
+
+**The visitor enters the SOUL world, not a conventional website.** The home entry is a full-screen interactive narrative scene with artwork or verified actual 3D as the primary layer. A short intentional dark-forest entry may reveal the original source illustration; thereafter the visitor stays in the scene. The world, friends and story are accessible through quiet scene-integrated direct controls that are native links and keyboard-operable. Editorial layouts and ordinary menus may serve accessible fallback or secondary pages, never the main home experience. Reduced motion bypasses the opening; the same navigation remains available. Do not claim an illustration is 3D, introduce unverified canon, block on a fake loader, or replace the original map registration required for true 3D with an invented entrance. The scene layer and navigation remain independent so the verified real 3D renderer can take over without losing routes.
+
 **Start from the source material, not the previous UI.** The previous layouts, sections, fixed anchors, hard-coded screen positions, anchor-driven navigation, primitive mesh assemblies and copy are NOT product requirements. Preserve proven capabilities and canonical facts only. Do not retain something because it is already implemented. Derive new visual, spatial and information architecture from the artwork, world and reader journey.
 
 ## Non-negotiable visual identity — source illustrations are the ground truth

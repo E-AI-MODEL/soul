@@ -36,23 +36,14 @@
 .soul-story-entry {padding:2.5rem 4% 4rem;max-width:1600px;margin:0 auto;display:grid;grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr);align-items:center;gap:clamp(1rem,5vw,5rem)}
 .soul-story-entry .soul-art {overflow:hidden;border-radius:.5rem 2.6rem .5rem .5rem}
 .soul-reader-main {scroll-margin-top:1rem}
-/* Progressive opening: invisible unless the tiny external script has started
-   the actual eager image load. Never hides the underlying document. */
+/* First visit narrative entrance. Actual owner artwork; all illumination is
+ * an ephemeral Canvas 2D composite. This is not a loader or a 3D simulation. */
 .soul-opening[hidden] {display:none!important}
-.soul-opening {position:fixed;inset:0;z-index:9000;background:#071e2b;display:grid;grid-template-rows:1fr auto;place-items:center;opacity:1;transition:opacity .42s ease;isolation:isolate}
+.soul-opening {position:fixed;inset:0;z-index:9000;background:#040d15;display:grid;place-items:end center;opacity:1;transition:opacity .22s ease-out;isolation:isolate}
 .soul-opening[data-fading] {opacity:0;pointer-events:none}
-.soul-opening-art {position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;z-index:-1}
-.soul-opening-art img {width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .25s ease}
- .soul-opening[data-art] img {opacity:1}
-.soul-opening-art::after {position:absolute;inset:0;content:'';background:radial-gradient(ellipse 32% 38% at var(--beam-x,18%) var(--beam-y,65%),#06192713 0%,#061927a8 50%,#061927f0 100%);pointer-events:none;animation:soul-beam 1.65s ease-in-out forwards}
-.soul-opening[data-fading] .soul-opening-art::after {opacity:0;transition:opacity .35s ease}
-@keyframes soul-beam {0%{--beam-x:18%;--beam-y:70%;opacity:.94}33%{--beam-x:39%;--beam-y:55%;opacity:.9}68%{--beam-x:65%;--beam-y:46%;opacity:.76}100%{--beam-x:50%;--beam-y:54%;opacity:.34}}
-@property --beam-x {syntax:'<percentage>';inherits:false;initial-value:18%}
-@property --beam-y {syntax:'<percentage>';inherits:false;initial-value:65%}
-.soul-opening-glow {position:absolute;width:24vmin;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffe4a62a,transparent 68%);pointer-events:none;left:50%;top:75%;transform:translateX(-50%);mix-blend-mode:screen}
-.soul-opening-name {align-self:start;margin:clamp(2rem,7vh,4rem) 0;color:#ffe7a7;text-shadow:0 2px 12px #001c29;font:500 clamp(3rem,10vw,7.5rem)/1 Georgia,serif;letter-spacing:.17em}
-.soul-opening-skip {align-self:end;margin:1.3rem;padding:.7rem 1.1rem;min-height:44px;background:#102a2bec;color:#fff4db;border:1px solid #d9b66b;border-radius:99px;cursor:pointer;font:600 .9rem/1.2 system-ui,sans-serif}
-
+.soul-opening-canvas {position:absolute;inset:0;width:100%;height:100%;display:block;z-index:-1}
+.soul-opening-source {position:absolute;width:0;height:0;opacity:0;pointer-events:none}
+.soul-opening-skip {position:relative;align-self:end;margin:0 0 max(1.3rem,env(safe-area-inset-bottom));padding:.7rem 1.1rem;min-height:44px;background:#102a2bd9;color:#fff4db;border:1px solid #d9b66b90;border-radius:99px;cursor:pointer;font:600 .88rem/1.2 system-ui,sans-serif}
 @media(max-width:700px){
  .soul-header {gap:.1rem;flex-wrap:wrap;justify-content:center;padding:.3rem 3% .3rem}
  .soul-brand {justify-content:center;flex-basis:100%;min-height:36px;font-size:1.85rem}
@@ -71,6 +62,49 @@
  .soul-story-entry .soul-art {order:2}
  .soul-home h2 {font-size:2.4rem}
  .soul-footer {flex-direction:column;text-align:center;gap:.6rem;font-size:.8rem}
- .soul-opening-name {margin-top:5vh;font-size:4rem}
+
 }
-@media(prefers-reduced-motion:reduce){.soul-cta,.soul-opening,.soul-opening-art img {transition:none}.soul-opening-glow {animation:none}}
+@media(prefers-reduced-motion:reduce){.soul-cta,.soul-opening {transition:none}}
+
+/* Home only: the story scene IS the entry, not an editorial page behind it.
+   The surface and route controls are independent so the verified real 3D
+   renderer can take over the surface without reimplementing navigation. */
+.soul-scene-page {background:#061621}
+.soul-scene-page .shell {max-width:none;width:100%;min-height:100svh}
+.soul-home.soul-immersive {min-height:100svh;min-height:100dvh;background:#061621;position:relative}
+.soul-immersive .soul-start {position:relative;display:block;padding:0;max-width:none;width:100%;height:100svh;height:100dvh;min-height:430px;overflow:hidden;background:#061621}
+.soul-immersive .soul-world-surface {position:absolute;inset:0;isolation:isolate;overflow:hidden}
+.soul-immersive .soul-art {position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;border-radius:0;box-shadow:none;background:#061621;overflow:hidden}
+.soul-immersive .soul-art::before {display:none}
+.soul-immersive .soul-art img {width:100%;height:100%;display:block;object-fit:contain;object-position:center}
+.soul-scene-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+.soul-scene-brand {position:absolute;z-index:3;top:max(1rem,env(safe-area-inset-top));left:max(1.3rem,env(safe-area-inset-left));padding:.2rem .4rem;color:#ffe1a0;min-height:44px;text-shadow:0 2px 20px #000b;font-size:clamp(1.6rem,2.4vw,2.5rem);opacity:.94}
+.soul-scene-destinations {position:absolute;z-index:4;display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:end;justify-items:center;gap:clamp(.65rem,6vw,5rem);width:min(90%,920px);bottom:max(5.5vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none}
+.soul-scene-destinations a {pointer-events:auto;min-height:48px;display:inline-flex;gap:.55rem;align-items:center;justify-content:center;text-decoration:none;padding:.65rem 1rem;border-radius:99px;background:#071e26d9;color:#ffe6b4;border:1px solid #efcc7b80;font:650 clamp(.93rem,1.3vw,1.05rem)/1.15 system-ui,sans-serif;box-shadow:0 6px 20px #0004;transition:background .16s ease,color .16s ease;white-space:nowrap}
+.soul-scene-destinations a:hover {background:#133a3b;color:#fff4d1}
+.soul-scene-destinations .soul-scene-world {background:#edca84;color:#14352e;border-color:#ffe3a7;grid-column:2;grid-row:1;min-height:54px;padding:.9rem 1.4rem;box-shadow:0 0 30px #f4bd5138,0 8px 22px #0005;font-size:clamp(1rem,1.5vw,1.14rem)}
+.soul-scene-destinations .soul-scene-world:hover {background:#ffe5a7;color:#14352e;transform:none}
+.soul-scene-friends{grid-column:1;grid-row:1}.soul-scene-book{grid-column:3;grid-row:1}
+@media(max-width:700px){
+ .soul-immersive .soul-start{min-height:430px;height:100svh;height:100dvh}
+ .soul-scene-brand{left:max(.85rem,env(safe-area-inset-left));top:max(.5rem,env(safe-area-inset-top));font-size:1.75rem}
+ .soul-scene-destinations{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:.5rem .75rem;max-width:340px;width:92%;bottom:calc(12px + env(safe-area-inset-bottom))}
+ .soul-scene-destinations .soul-scene-world{grid-column:1/-1;grid-row:1;min-height:51px;justify-self:center}
+ .soul-scene-friends{grid-column:1;grid-row:2;justify-self:center}.soul-scene-book{grid-column:2;grid-row:2;justify-self:center}
+ .soul-scene-destinations a{font-size:.92rem;padding:.65rem 1rem}
+}
+@media(prefers-reduced-motion:reduce){.soul-scene-destinations a{transition:none}}
+
+/* Exact art-bound landmark. A ratio-matched source frame has the same
+   dimensions as the contained raster, independent of browser aspect ratio. */
+.soul-world-surface{container-type:size}
+.soul-source-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.7778dvh);height:min(100dvh,56.25vw);width:min(100cqw,177.7778cqh);height:min(100cqh,56.25cqw)}
+.soul-butterfly-portal{position:absolute;z-index:2;left:47.4%;top:78.8%;transform:translate(-50%,-50%);width:clamp(44px,6.4%,96px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;text-decoration:none}
+.soul-butterfly-portal span{width:91%;height:91%;border-radius:50%;border:1px solid #ffe4a17d;box-shadow:0 0 13px #ffd7843b;transition:border-color .15s,box-shadow .15s;background:transparent}
+.soul-butterfly-portal:hover span,.soul-butterfly-portal:focus-visible span{border-color:#ffe9bb;box-shadow:0 0 21px #ffd7849e}
+.soul-butterfly-portal:focus-visible{outline:2px solid #ffe0a2;outline-offset:3px}
+@media(max-width:700px){
+ .soul-source-frame{width:min(100vw,56.25dvh);height:min(100dvh,177.7778vw);width:min(100cqw,56.25cqh);height:min(100cqh,177.7778cqw)}
+ .soul-butterfly-portal{left:50%;top:43%;width:clamp(44px,9%,64px)}
+}
+@media(prefers-reduced-motion:reduce){.soul-butterfly-portal span{transition:none}}

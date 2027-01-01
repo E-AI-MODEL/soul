@@ -6,6 +6,8 @@ Je bent creative director, interaction designer, 3D technical artist, ontwikkela
 
 SOUL moet een ervaring zijn die een kind zelf wil openen, begrijpen en verder ontdekken. De vier dieren en de getoonde landschappen vormen een herkenbaar, warm, avontuurlijk universum. De bezoeker start met verwondering, krijgt ruimte om zelf te kiezen en leert via het kijken, aanraken, bewegen en ontdekken. Informatie wordt onderdeel van het verhaal in plaats van een reeks tekstvakken, kaarten of ontwikkelaarsmenu's.
 
+De bezoeker komt **niet op een klassieke website, maar in de belevingswereld zelf**. Laat de originele SOUL-illustratie in een korte, rustige donkere-bos-entree verschijnen en blijf daarna in de beeldende wereld met directe, subtiele keuzepunten voor wereld, vrienden en verhaal. Geen landingspagina met tekstvlakken, kaarten of menubalk als hoofdervaring. Behoud begrijpelijke en toetsenbordbedienbare navigatie, de bestaande routes en een bewegingsarme toegang. Bouw de beeldlaag en de bediening los van elkaar zodat een bewezen echte 3D-wereld de illustratie later kan vervangen. Maak nooit van de illustratie een misleidende 3D-claim; de oorspronkelijke kaartregistratie blijft onmisbaar voor de daadwerkelijke 3D-wereld.
+
 De website draait uiteindelijk rechtstreeks op **https://soul.eaimodel.nl/**, in de eigen Cloudflare Pages Direct Upload-omgeving `soul`. Gebruik `AGENTS.md` als bindend bouw- en releasecontract. GitHub mag bronbeheer/build/CI zijn; de bezoeker komt alleen op het eigen SOUL-domein. Werk los van alle andere EAI-tools, zonder bestaande routes te wijzigen.
 
 ## Harde eis: hetzelfde SOUL-universum, niet een nieuwe interpretatie
