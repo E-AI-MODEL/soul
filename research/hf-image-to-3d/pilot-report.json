@@ -1,0 +1,29 @@
+{
+  "extractor": "scikit-image CPU marching cubes adapter (zyx reordered for TSR)",
+  "cpu_threads": 2,
+  "marching_cube_resolution": 128,
+  "vertices": 14008,
+  "faces": 28004,
+  "is_watertight": true,
+  "components": 3,
+  "bounds": [
+    [
+      -0.19273978471755981,
+      -0.37618815898895264,
+      -0.49884575605392456
+    ],
+    [
+      0.3955361843109131,
+      0.3564795255661011,
+      0.49795961380004883
+    ]
+  ],
+  "timings_s": {
+    "imports": 0.0,
+    "constructed": 12.002,
+    "loaded": 12.388,
+    "inference": 54.143,
+    "surface": 57.119,
+    "export": 57.161
+  }
+}
