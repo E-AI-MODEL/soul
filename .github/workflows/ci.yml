@@ -14,3 +14,12 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/build.py && python3 scripts/validate.py
       - run: python3 -m unittest discover -s tests -v
+      - run: python3 scripts/package.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SOUL-dist
+          path: |
+            SOUL-dist.zip
+            dist.sha256
+          if-no-files-found: error
+          retention-days: 30
