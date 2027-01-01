@@ -1,0 +1,378 @@
+{
+  "high_triangles": 337920,
+  "low_triangles": 42948,
+  "surfaces": [
+    {
+      "name": "LOD \u2022 Stoffel \u2022 continuous sculpted skin",
+      "high_triangles": 155642,
+      "low_triangles": 14500
+    },
+    {
+      "name": "LOD \u2022 Smile cavity shadow",
+      "high_triangles": 126,
+      "low_triangles": 126
+    },
+    {
+      "name": "LOD \u2022 Tongue in hollow smile",
+      "high_triangles": 2592,
+      "low_triangles": 208
+    },
+    {
+      "name": "LOD \u2022 Eye R \u2022 embedded sclera",
+      "high_triangles": 6768,
+      "low_triangles": 1200
+    },
+    {
+      "name": "LOD \u2022 Eye R \u2022 copper radial iris",
+      "high_triangles": 5760,
+      "low_triangles": 912
+    },
+    {
+      "name": "LOD \u2022 Eye R \u2022 domed pupil",
+      "high_triangles": 5760,
+      "low_triangles": 720
+    },
+    {
+      "name": "LOD \u2022 Eye R \u2022 conformal sculpted skin aperture",
+      "high_triangles": 1728,
+      "low_triangles": 480
+    },
+    {
+      "name": "LOD \u2022 Eye R catchlight",
+      "high_triangles": 1216,
+      "low_triangles": 100
+    },
+    {
+      "name": "LOD \u2022 Eye L \u2022 embedded sclera",
+      "high_triangles": 6768,
+      "low_triangles": 1200
+    },
+    {
+      "name": "LOD \u2022 Eye L \u2022 copper radial iris",
+      "high_triangles": 5760,
+      "low_triangles": 912
+    },
+    {
+      "name": "LOD \u2022 Eye L \u2022 domed pupil",
+      "high_triangles": 5760,
+      "low_triangles": 720
+    },
+    {
+      "name": "LOD \u2022 Eye L \u2022 conformal sculpted skin aperture",
+      "high_triangles": 1728,
+      "low_triangles": 480
+    },
+    {
+      "name": "LOD \u2022 Eye L catchlight",
+      "high_triangles": 1216,
+      "low_triangles": 100
+    },
+    {
+      "name": "LOD \u2022 Tiny nostril -1",
+      "high_triangles": 1216,
+      "low_triangles": 100
+    },
+    {
+      "name": "LOD \u2022 Tiny nostril 1",
+      "high_triangles": 1216,
+      "low_triangles": 100
+    },
+    {
+      "name": "LOD \u2022 Sculpted continuous carapace",
+      "high_triangles": 21120,
+      "low_triangles": 2200
+    },
+    {
+      "name": "LOD \u2022 Carapace \u2022 fused segmented orange rim",
+      "high_triangles": 10752,
+      "low_triangles": 1450
+    },
+    {
+      "name": "LOD \u2022 Engraved orbit 1",
+      "high_triangles": 3200,
+      "low_triangles": 600
+    },
+    {
+      "name": "LOD \u2022 Engraved orbit 2",
+      "high_triangles": 3200,
+      "low_triangles": 600
+    },
+    {
+      "name": "LOD \u2022 Engraved orbit 3",
+      "high_triangles": 3200,
+      "low_triangles": 600
+    },
+    {
+      "name": "LOD \u2022 Engraved orbit 4",
+      "high_triangles": 3200,
+      "low_triangles": 600
+    },
+    {
+      "name": "LOD \u2022 Sun \u2022 central sculpted disk",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 01 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 02 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 03 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 04 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 05 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 06 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 07 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Planet 08 \u2022 sculpted orbit medallion",
+      "high_triangles": 5400,
+      "low_triangles": 1050
+    },
+    {
+      "name": "LOD \u2022 Continuous golden plastron",
+      "high_triangles": 11328,
+      "low_triangles": 1350
+    },
+    {
+      "name": "LOD \u2022 Plastron horizontal plate seam 0.53",
+      "high_triangles": 1036,
+      "low_triangles": 220
+    },
+    {
+      "name": "LOD \u2022 Plastron horizontal plate seam 0.72",
+      "high_triangles": 1036,
+      "low_triangles": 220
+    },
+    {
+      "name": "LOD \u2022 Plastron horizontal plate seam 0.91",
+      "high_triangles": 1036,
+      "low_triangles": 220
+    },
+    {
+      "name": "LOD \u2022 Plastron central plate seam",
+      "high_triangles": 1036,
+      "low_triangles": 220
+    },
+    {
+      "name": "LOD \u2022 front.R toe 1",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 front.R toe 2",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 front.R toe 3",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 hind.R toe 1",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 hind.R toe 2",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 hind.R toe 3",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 front.L toe 1",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 front.L toe 2",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 front.L toe 3",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 hind.L toe 1",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 hind.L toe 2",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    },
+    {
+      "name": "LOD \u2022 hind.L toe 3",
+      "high_triangles": 2160,
+      "low_triangles": 280
+    }
+  ],
+  "maps": [
+    {
+      "surface": "skin",
+      "kind": "basecolor",
+      "file": "skin-basecolor.png",
+      "width": 1536,
+      "height": 1536,
+      "colorspace": "sRGB"
+    },
+    {
+      "surface": "skin",
+      "kind": "normal",
+      "file": "skin-normal.png",
+      "width": 1536,
+      "height": 1536,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "skin",
+      "kind": "roughness",
+      "file": "skin-roughness.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "skin",
+      "kind": "ao",
+      "file": "skin-ao.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "shell",
+      "kind": "basecolor",
+      "file": "shell-basecolor.png",
+      "width": 1024,
+      "height": 1024,
+      "colorspace": "sRGB"
+    },
+    {
+      "surface": "shell",
+      "kind": "normal",
+      "file": "shell-normal.png",
+      "width": 1024,
+      "height": 1024,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "shell",
+      "kind": "roughness",
+      "file": "shell-roughness.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "shell",
+      "kind": "ao",
+      "file": "shell-ao.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "rim",
+      "kind": "basecolor",
+      "file": "rim-basecolor.png",
+      "width": 1024,
+      "height": 1024,
+      "colorspace": "sRGB"
+    },
+    {
+      "surface": "rim",
+      "kind": "normal",
+      "file": "rim-normal.png",
+      "width": 1024,
+      "height": 1024,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "rim",
+      "kind": "roughness",
+      "file": "rim-roughness.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "rim",
+      "kind": "ao",
+      "file": "rim-ao.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "plastron",
+      "kind": "basecolor",
+      "file": "plastron-basecolor.png",
+      "width": 1024,
+      "height": 1024,
+      "colorspace": "sRGB"
+    },
+    {
+      "surface": "plastron",
+      "kind": "normal",
+      "file": "plastron-normal.png",
+      "width": 1024,
+      "height": 1024,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "plastron",
+      "kind": "roughness",
+      "file": "plastron-roughness.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    },
+    {
+      "surface": "plastron",
+      "kind": "ao",
+      "file": "plastron-ao.png",
+      "width": 512,
+      "height": 512,
+      "colorspace": "Non-Color"
+    }
+  ],
+  "glb_bytes": 8212408,
+  "notes": [
+    "hybrid structured radial resampling of iris, pupil, eyelid and shell medallions; conservative decimation elsewhere; not hand retopology",
+    "UV islands individually unwrapped for each primary surface",
+    "AO isolated self-occlusion, not baked room lighting",
+    "solid/vertex-color PBR on smaller details"
+  ]
+}
