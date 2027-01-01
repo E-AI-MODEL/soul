@@ -22,7 +22,7 @@
   // Chain the midpoints of equal-width strips along a flexible, cylindrical leaf.
   // Cumulative x/z keeps neighbours attached; direction mirrors the same paper geometry.
   function curveSheet(width, count, progress, direction=1) {
-    const t=ease(clamp(progress,0,1)), bend=.95*Math.sin(Math.PI*t), step=width/count;
+    const t=Math.pow(ease(clamp(progress,0,1)),1.28), bend=.95*Math.sin(Math.PI*t), step=width/count;
     const pieces=[]; let x=direction===1?0:width,z=0;
     for(let i=0;i<count;i++) {
       const along=(i+.5)/count;
@@ -43,26 +43,44 @@
       return {...s,points,front:points[1][0]>points[0][0]};
     }).sort((a,b)=>a.z-b.z);
   }
-  // Affine texture warp per triangle, with very small anti-alias overlap.
-  function texturedTriangle(ctx,texture,source,dest,x0,x1,w,h) {
-    const [s0,s1,s2]=source,[d0,d1,d2]=dest;
-    const u=s1[0]-s0[0],v=s1[1]-s0[1],q=s2[0]-s0[0],r=s2[1]-s0[1];
-    const det=u*r-v*q;if(Math.abs(det)<1e-8)return;
-    const a=((d1[0]-d0[0])*r-(d2[0]-d0[0])*v)/det;
-    const c=((d2[0]-d0[0])*u-(d1[0]-d0[0])*q)/det;
-    const b=((d1[1]-d0[1])*r-(d2[1]-d0[1])*v)/det;
-    const d=((d2[1]-d0[1])*u-(d1[1]-d0[1])*q)/det;
-    const e=d0[0]-a*s0[0]-c*s0[1],f=d0[1]-b*s0[0]-d*s0[1];
-    if(Math.abs(a*d-b*c)<1e-5)return;
-    const mx=(d0[0]+d1[0]+d2[0])/3,my=(d0[1]+d1[1]+d2[1])/3;
-    ctx.save();ctx.beginPath();
-    dest.forEach(([x,y],j)=>{const length=Math.hypot(x-mx,y-my)||1;
-      const xx=x+(x-mx)*.72/length,yy=y+(y-my)*.72/length;
-      if(j===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy);});
-    ctx.closePath();ctx.clip();ctx.transform(a,b,c,d,e,f);
-    const lo=Math.max(0,x0-1),hi=Math.min(w,x1+1);
-    ctx.drawImage(texture,lo/w*texture.width,0,(hi-lo)/w*texture.width,texture.height,lo,0,hi-lo,h);
-    ctx.restore();
+  // Every output column is owned by one depth-sorted physical panel.
+  // Single-pass rasterization replaces anti-aliased polygon edges: no strip
+  // gaps, no double translucent shading at a shared edge. Use logical pixel
+  // density only while turning; the resting print remains its original art.
+  function rasterLeaf(panels,width,height,texture,frame) {
+    const {width:tw,height:th,data:tex}=texture,{width:fw,height:fh,data:out}=frame;
+    out.fill(0);
+    const xScale=fw/width,yScale=fh/height,columns=new Array(fw);
+    for(const panel of panels) {
+      const [a,b,c,d]=panel.points,span=b[0]-a[0];
+      if(Math.abs(span)<1e-8)continue;
+      const lo=Math.max(0,Math.ceil(Math.min(a[0],b[0])*xScale-.5));
+      const hi=Math.min(fw-1,Math.floor(Math.max(a[0],b[0])*xScale-.5));
+      for(let x=lo;x<=hi;x++) {
+        const t=clamp(((x+.5)/xScale-a[0])/span,0,1);
+        const top=(a[1]+(b[1]-a[1])*t)*yScale,bot=(d[1]+(c[1]-d[1])*t)*yScale;
+        if(bot<=top)continue;
+        const srcX=clamp((panel.sourceIndex+t)*panel.step/width*tw-.5,0,tw-1),sx=Math.floor(srcX),mix=srcX-sx;
+        columns[x]={top,bot,sx,mix,front:panel.front,shade:panel.shade};
+      }
+    }
+    for(let x=0;x<fw;x++) {
+      const col=columns[x];if(!col)continue;
+      const {top,bot,sx,mix,front,shade}=col,ys=Math.max(0,Math.ceil(top-.5)),ye=Math.min(fh-1,Math.floor(bot-.5));
+      const step=th/(bot-top),gain=1-shade*.75,rr=72*(1-gain),gg=40*(1-gain),bb=18*(1-gain);
+      let sourceY=(ys+.5-top)*step-.5;
+      for(let y=ys;y<=ye;y++,sourceY+=step) {
+        const k=(y*fw+x)*4;let r,g,b;
+        if(front) {
+          const sy=clamp(Math.round(sourceY),0,th-1),j=(sy*tw+sx)*4,l=sx+1<tw?j+4:j;
+          r=tex[j]+(tex[l]-tex[j])*mix;g=tex[j+1]+(tex[l+1]-tex[j+1])*mix;b=tex[j+2]+(tex[l+2]-tex[j+2])*mix;
+        } else {
+          const t=clamp((y+.5-top)/(bot-top),0,1);r=250-18*t;g=236-20*t;b=210-28*t;
+        }
+        out[k]=r*gain+rr;out[k+1]=g*gain+gg;out[k+2]=b*gain+bb;out[k+3]=255;
+      }
+    }
+    return out;
   }
   function contain(w,h,sw,sh) {
     const scale=Math.min(w/sw,h/sh);
@@ -71,7 +89,7 @@
   function swipeDirection(dx,dy) { return Math.abs(dx)>=42 && Math.abs(dx)>Math.abs(dy)*1.3 ? (dx<0?1:-1) : 0; }
 
   if(typeof module!=="undefined" && module.exports) {
-    module.exports={PageQueue,curveSheet,projectSheet,contain,swipeDirection,PAGES};
+    module.exports={PageQueue,curveSheet,projectSheet,rasterLeaf,contain,swipeDirection,PAGES};
     return;
   }
   const $=id=>document.getElementById(id);
@@ -120,13 +138,14 @@
     // Fit the printed image within the exact DOM image slot, including any margins.
     const fit=contain(slot.width,slot.height,oldImage.naturalWidth,oldImage.naturalHeight);
     const fitX=slot.left-rect.left+fit.x,fitY=slot.top-rect.top+fit.y;
-    const n=clamp(Math.round(w/14),32,64),step=w/n,dpr=Math.min(window.devicePixelRatio||1,2);
+    const n=clamp(Math.round(w/14),32,64),dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(360000/(w*h)));
     const ctx=leaf.getContext("2d");
     if(!ctx){applyImage(newIndex);return Promise.resolve();}
     leaf.width=Math.round(w*dpr); leaf.height=Math.round(h*dpr);
     const texture=document.createElement("canvas");texture.width=leaf.width;texture.height=leaf.height;
-    const tex=texture.getContext("2d");tex.setTransform(dpr,0,0,dpr,0,0);
+    const tex=texture.getContext("2d",{willReadFrequently:true});tex.setTransform(texture.width/w,0,0,texture.height/h,0,0);
     tex.fillStyle="#f5e7cc";tex.fillRect(0,0,w,h);tex.drawImage(oldImage,fitX,fitY,fit.width,fit.height);
+    const pixels=tex.getImageData(0,0,texture.width,texture.height),frameData=ctx.createImageData(leaf.width,leaf.height);
     leaf.classList.add("is-turning");leaf.dataset.segmentCount=String(n);
     shadow.classList.toggle("back",direction<0);
     return new Promise(resolve=>{
@@ -138,23 +157,8 @@
         finishTurn=null;resolve();
       }
       function paint(t) {
-        ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-        ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
-        const panels=projectSheet(w,h,n,t,direction);
-        for(const s of panels) {
-          const points=s.points,x0=s.sourceIndex*step,x1=x0+step;
-          const [,b,c]=points, [a,,,d]=points;
-          if(Math.abs(b[0]-a[0])<.08)continue;
-          if(s.front) {
-            texturedTriangle(ctx,texture,[[x0,0],[x1,0],[x0,h]],[a,b,d],x0,x1,w,h);
-            texturedTriangle(ctx,texture,[[x1,0],[x1,h],[x0,h]],[b,c,d],x0,x1,w,h);
-          }
-          // Opaque reverse and the same lighting on each curved panel. Two
-          // triangles sample one print; no CSS backface/strip stacking quirks.
-          ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
-          if(!s.front) {const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,"#faecd2");g.addColorStop(1,"#e8d2ac");ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=g;ctx.lineWidth=1.5;ctx.stroke();}
-          ctx.fillStyle="rgba(72,40,18,"+s.shade.toFixed(3)+")";ctx.fill();if(!s.front){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1.2;ctx.stroke();}
-        }
+        rasterLeaf(projectSheet(w,h,n,t,direction),w,h,pixels,frameData);
+        ctx.putImageData(frameData,0,0);
         leaf.dataset.progress=t.toFixed(4);
         shadow.style.opacity=String(.72*Math.sin(Math.PI*t));
       }
