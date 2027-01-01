@@ -1,10 +1,16 @@
 name: SOUL book browsers
 on:
   push:
-    branches: [fix/book-direct-gesture]
+    branches: [fix/book-direct-gesture, fix/versioned-assets]
   pull_request:
     paths:
       - source/build.py
+      - scripts/build.py
+      - scripts/validate.py
+      - scripts/version_assets.py
+      - source/public/_headers
+      - tests/asset-cache-browser.cjs
+      - tests/test_version_assets.py
       - source/public/assets/book.*
       - tests/book*
       - tests/test_book.py
@@ -40,6 +46,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
           export SOUL_BASELINE_DIST="$RUNNER_TEMP/soul-baseline/dist"
           node tests/book-cadence-compare.cjs
+          node tests/asset-cache-browser.cjs
       - name: Preserve actual browser frames
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

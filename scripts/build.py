@@ -7,4 +7,5 @@ if dist.exists():
     shutil.rmtree(dist)
 shutil.copytree(root / 'source/public', dist)
 subprocess.run([sys.executable, str(root/'source/build.py')], check=True)
+subprocess.run([sys.executable, str(root/'scripts/version_assets.py')], check=True)
 subprocess.run([sys.executable, str(root/'source/manifest.py')], check=True)
