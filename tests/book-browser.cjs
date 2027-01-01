@@ -24,6 +24,8 @@ async function inspect(page,expected) {
 async function scenario(engine,name,viewport,reduced=false) {
   const b=await engine.launch({headless:true}); const p=await b.newPage({viewport,reducedMotion:reduced?"reduce":"no-preference",
     hasTouch:viewport.width<500,isMobile:viewport.width<500,deviceScaleFactor:1});
+  console.log(name+": started");
+  try {
   const errors=[]; p.on("pageerror",e=>errors.push(String(e)));
   await p.goto(address,{waitUntil:"load"});await inspect(p,1);
   await p.screenshot({path:path.join(out,name+"-01-start.png"),fullPage:true});
@@ -83,7 +85,11 @@ async function scenario(engine,name,viewport,reduced=false) {
   await p.screenshot({path:path.join(out,name+"-04-last.png"),fullPage:true});
   assert.deepEqual(errors,[]);
   console.log(name+": PASS (buttons, keyboard, rapid intent, horizontal pointer gesture, bounds, geometry, aspect and overflow)");
-  await b.close();
+  } catch(e) {
+    console.error(name+": FAIL",e);
+    await p.screenshot({path:path.join(out,name+"-failure.png"),fullPage:true,timeout:5000}).catch(()=>{});
+    throw e;
+  } finally { await b.close(); }
 }
 (async()=>{try{
   await start();
@@ -92,4 +98,4 @@ async function scenario(engine,name,viewport,reduced=false) {
     await scenario(engine,n+"-phone",{width:390,height:844});
     await scenario(engine,n+"-reduced",{width:390,height:844},true);
   }
-}finally{server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
+}finally{server.kill();}})().catch(e=>{console.error(e);process.exit(1);});
