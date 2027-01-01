@@ -9,6 +9,22 @@ async function cadence(p){await p.evaluate(()=>{const leaf=document.getElementBy
 async function scenario(engine,name,width,height,reduced=false){const b=await engine.launch({headless:true}),p=await b.newPage({viewport:{width,height},deviceScaleFactor:1,hasTouch:width<500,isMobile:width<500,reducedMotion:reduced?'reduce':'no-preference'});try{const errors=[];p.on('pageerror',e=>errors.push(String(e)));await p.goto(url);await inspect(p,1);if(!reduced){const timing=await cadence(p);fs.writeFileSync(path.join(out,name+'-cadence.json'),JSON.stringify(timing,null,2));console.log(name+' cadence '+JSON.stringify({...timing,frames:undefined}));await p.reload();await inspect(p,1);}await shot(p,name+'-start');
 const a=await p.locator('#readingSpread').boundingBox(),w=width<500?a.width:a.width/2,y=a.y+Math.min(a.height*.3,125),x=a.x+a.width*.88;
 if(!reduced){await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-w*.22,y,{steps:5});await waitProgress(p,.22);await shot(p,name+'-drag22');await p.mouse.move(x-w*.57,y,{steps:5});await waitProgress(p,.57);await shot(p,name+'-drag57');await p.mouse.move(x-w*.31,y,{steps:5});await waitProgress(p,.31);await shot(p,name+'-reverse31');await p.mouse.move(x-w*.60,y,{steps:5});await waitProgress(p,.60);await p.mouse.up();await inspect(p,2);await shot(p,name+'-settled');
+// Mobile: Chromium injects actual emulated touch events; WebKit exposes no CDP
+// touch stream in Playwright, so test its touch PointerEvent path explicitly.
+if(width<500){
+  const moveX=x-w*.44;
+  if(name.startsWith('chromium')){
+    const cdp=await p.context().newCDPSession(p);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-w*.18,y}]});await waitProgress(p,.18);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:moveX,y}]});await waitProgress(p,.44);await shot(p,name+'-touch44');
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await inspect(p,3);await cdp.detach();
+  }else{
+    const event=async(type,at)=>p.locator('#readingSpread').dispatchEvent(type,{pointerId:42,pointerType:'touch',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:at,clientY:y});
+    await event('pointerdown',x);await event('pointermove',x-w*.18);await waitProgress(p,.18);await event('pointermove',moveX);await waitProgress(p,.44);await shot(p,name+'-touch44');await event('pointerup',moveX);await inspect(p,3);
+  }
+  await p.keyboard.press('ArrowLeft');await inspect(p,2);
+}
 // Backward small slow gesture must return to the same page.
 const x2=a.x+a.width*.12;await p.mouse.move(x2,y);await p.mouse.down();await p.mouse.move(x2+w*.16,y,{steps:4});await waitProgress(p,.16);await pause(150);await p.mouse.up();await inspect(p,2);
 // Cancel a horizontal gesture, even if it has passed the commit threshold.

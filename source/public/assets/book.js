@@ -37,12 +37,22 @@
 
   function projectSheet(width,height,count,progress,direction=1,spread=false,physical=false) {
     const distance=2.6*width,cx=spread?(direction===1?0:width):width/2,cy=height/2;
-    const project=(x,y,z)=>{const k=distance/(distance-z);return [cx+(x-cx)*k+(spread&&direction===1?width:0),cy+(y-cy)*k];};
+    const project=(x,y,z)=>{const k=distance/(distance-z*(physical?Math.sin(Math.PI*progress):1));return [cx+(x-cx)*k+(spread&&direction===1?width:0),cy+(y-cy)*k];};
     return curveSheet(width,count,progress,direction,physical).map(s=>{
       const dx=s.step*.5*Math.cos(s.angle),dz=-s.step*.5*Math.sin(s.angle);
       const points=[project(s.x-dx,0,s.z-dz),project(s.x+dx,0,s.z+dz),project(s.x+dx,height,s.z+dz),project(s.x-dx,height,s.z-dz)];
       return {...s,points,front:points[1][0]>points[0][0]};
     }).sort((a,b)=>a.z-b.z);
+  }
+  function projectedFreeEdge(paper,height,count,phase,direction,spread){
+    const outer=projectSheet(paper,height,count,phase,direction,spread,true).find(x=>x.sourceIndex===(direction>0?count-1:0));
+    const edge=direction>0?outer.points[1][0]:outer.points[0][0];
+    return direction*((direction>0?paper*(spread?2:1):0)-edge);
+  }
+  function dragPhase(paper,height,count,ratio,direction,spread){
+    if(ratio<=0)return 0;const target=paper*clamp(ratio,0,1);let lo=0,hi=.6;
+    for(let j=0;j<14;j++){const mid=(lo+hi)/2;if(projectedFreeEdge(paper,height,count,mid,direction,spread)<target)lo=mid;else hi=mid;}
+    return (lo+hi)/2;
   }
   // Every output column is owned by one depth-sorted physical panel.
   // Single-pass rasterization replaces anti-aliased polygon edges: no strip
@@ -91,7 +101,7 @@
   function swipeDirection(dx,dy) { return Math.abs(dx)>=42 && Math.abs(dx)>Math.abs(dy)*1.3 ? (dx<0?1:-1) : 0; }
 
   if(typeof module!=="undefined" && module.exports) {
-    module.exports={PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,PAGES};
+    module.exports={PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,dragPhase,projectedFreeEdge,PAGES};
     return;
   }
   const $=id=>document.getElementById(id);
@@ -164,18 +174,16 @@
     const dpr=Math.min(window.devicePixelRatio||1,1.3,Math.sqrt(230000/(w*h))),n=clamp(Math.round(paper/10),32,64),ctx=leaf.getContext("2d");if(!ctx)return null;
     leaf.width=Math.round(w*dpr);leaf.height=Math.round(h*dpr);
     const front=texturePage(paper,h,dpr,from,oldImage,mobile?"full":direction>0?"words":"art"),back=texturePage(paper,h,dpr,newIndex,newImage,mobile?"full":direction>0?"art":"words"),frame=ctx.createImageData(leaf.width,leaf.height);
-    leaf.classList.add("is-turning");leaf.dataset.segmentCount=String(n);
+    leaf.classList.add("is-turning");spread.setAttribute("aria-busy","true");leaf.dataset.segmentCount=String(n);
     if(mobile){applyImage(newIndex);setWords(newIndex);}else if(direction>0)setWords(newIndex);else applyImage(newIndex);
     let progress=0;
     function paint(t){progress=clamp(t,0,1);rasterLeaf(projectSheet(paper,h,n,progress,direction,!mobile,true),w,h,front,frame,back,paper);ctx.putImageData(frame,0,0);leaf.dataset.progress=progress.toFixed(4);spread.style.setProperty("--turn-shadow",String(Math.sin(Math.PI*progress)*.64));}
-    function end(commit){const index=commit?newIndex:from;applyImage(index);setWords(index);leaf.classList.remove("is-turning");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;delete leaf.dataset.dragRatio;spread.style.setProperty("--turn-shadow","0");finishTurn=null;}
+    function end(commit){const index=commit?newIndex:from;applyImage(index);setWords(index);leaf.classList.remove("is-turning");spread.removeAttribute("aria-busy");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;delete leaf.dataset.dragRatio;spread.style.setProperty("--turn-shadow","0");finishTurn=null;}
     paint(0);
     function drag(ratio){
       // Invert the projected free edge rather than force an unrelated timer.
       // Use physical page coordinates; on a phone the remaining turn continues after release.
-      const target=paper*ratio;let lo=0,hi=1;
-      for(let j=0;j<12;j++){const mid=(lo+hi)/2,panels=projectSheet(paper,h,n,mid,direction,!mobile,true),outer=panels.find(x=>x.sourceIndex===(direction>0?n-1:0));const edge=direction>0?outer.points[1][0]:outer.points[0][0];const initial=direction>0?(mobile?paper:w):0;const dx=direction*(initial-edge);if(dx<target)lo=mid;else hi=mid;}
-      paint((lo+hi)/2);leaf.dataset.dragRatio=ratio.toFixed(4);
+      paint(dragPhase(paper,h,n,ratio,direction,!mobile));leaf.dataset.dragRatio=ratio.toFixed(4);
     }
     return {paint,drag,end,get progress(){return progress;},direction,newIndex};
   }

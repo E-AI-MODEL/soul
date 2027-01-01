@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,PAGES}=require("../source/public/assets/book.js");
+const {PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,dragPhase,projectedFreeEdge,PAGES}=require("../source/public/assets/book.js");
 
 test("exactly the six existing unique illustrations",()=>{
   assert.equal(PAGES.length,6); assert.equal(new Set(PAGES.map(x=>x[0])).size,6);
@@ -94,3 +94,10 @@ test("double-sided spread places paper from right page onto left and back again"
  rasterLeaf(projectSheet(w,h,40,0,-1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(60,40),[200,20,20,255]);
  rasterLeaf(projectSheet(w,h,40,1,-1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(180,40),[20,20,200,255]);
 });
+
+ test("drag tracks the projected free edge to subpixel precision, returning to a flat resting page",()=>{
+ for(const spread of [false,true])for(const direction of [1,-1]){let previous=0;
+ for(const ratio of [0,.03,.10,.22,.35,.60,.85,1]){const phase=dragPhase(500,350,48,ratio,direction,spread);assert.ok(phase>=previous);assert.ok(Math.abs(projectedFreeEdge(500,350,48,phase,direction,spread)-ratio*500)<.15);previous=phase;}
+ assert.equal(dragPhase(500,350,48,0,direction,spread),0);
+ }
+ });
