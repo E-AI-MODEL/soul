@@ -57,3 +57,13 @@ For this repeat: `TSR_RESOLUTION=256 TSR_SUFFIX=-256 python pilot.py` and `blend
 - A phone must be able to open the approved asset offline or through SOUL without external model calls, orbit with one finger, pinch to zoom, and return from the scene. The original source fallback remains accessible if WebGL fails. Validate physical iPhone Safari and lower-powered Android devices; WebKitGTK/headless Chromium are not proof of device performance.
 - Build/generation is separate from display. A phone-triggered build should run on the controlled CPU/GPU build machine, retain input hashes and outputs, and allow review from the browser before publication. Do not promise running large CUDA models directly on a phone. No such hosted build interface has been deployed as part of this research yet.
 - Quality, GPU memory, frame-time and transfer must be measured together. Retain the high-poly master; make browser LODs from it and validate eyes, fur, shell and silhouette independently. An arbitrary triangle limit cannot be the acceptance gate.
+
+### Start a research build from a phone
+
+The branch-only workflow `SOUL image-to-3D research build` uses a standard Ubuntu CPU runner, no paid GPU or secrets, read-only token permissions, pinned image/model files with SHA-256 checks, and uploads an explicitly unapproved candidate as a 7-day artifact. It never deploys to SOUL.
+
+1. Open [build-request.json](build-request.json) in the GitHub mobile browser while signed in as an authorized contributor.
+2. Edit the short `request` label (and select either 128 or 256); commit onto **research/hf-image-to-3d**, not main.
+3. Open [Actions](https://github.com/E-AI-MODEL/soul/actions), find the build for that commit, and download the research GLB and report when it finishes.
+
+This path deliberately uses a branch-only push trigger so it does not depend on a manual-dispatch workflow merged into main. The first hosted run is not yet verified; the local model pipeline has been run twice. No mobile runtime viewer or production assets are included yet.

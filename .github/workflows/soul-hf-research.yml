@@ -1,0 +1,28 @@
+name: SOUL image-to-3D research build
+on:
+  push:
+    branches: [research/hf-image-to-3d]
+    paths:
+      - 'research/hf-image-to-3d/build-request.json'
+      - '.github/workflows/soul-hf-research.yml'
+permissions:
+  contents: read
+concurrency:
+  group: soul-hf-research
+  cancel-in-progress: true
+jobs:
+  cpu-image-to-3d:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build unapproved research candidate (no publication)
+        run: bash research/hf-image-to-3d/build_cpu.sh "$RUNNER_TEMP/soul-hf-build"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SOUL-Otis-research-unapproved
+          path: ${{ runner.temp }}/soul-hf-build/out/
+          if-no-files-found: error
+          retention-days: 7
