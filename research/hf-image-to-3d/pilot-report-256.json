@@ -1,0 +1,29 @@
+{
+  "extractor": "torchmcubes native",
+  "cpu_threads": 2,
+  "marching_cube_resolution": 256,
+  "vertices": 57931,
+  "faces": 115636,
+  "is_watertight": false,
+  "components": 6,
+  "bounds": [
+    [
+      -0.19383931159973145,
+      -0.3721500039100647,
+      -0.4984228312969208
+    ],
+    [
+      0.3922945261001587,
+      0.3546510934829712,
+      0.4958080053329468
+    ]
+  ],
+  "timings_s": {
+    "imports": 0.0,
+    "constructed": 4.406,
+    "loaded": 4.465,
+    "inference": 25.656,
+    "surface": 47.946,
+    "export": 48.067
+  }
+}
