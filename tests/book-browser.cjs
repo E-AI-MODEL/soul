@@ -28,6 +28,34 @@ async function scenario(engine,name,viewport,reduced=false) {
   try {
   const errors=[]; p.on("pageerror",e=>errors.push(String(e)));
   await p.goto(address,{waitUntil:"load"});await inspect(p,1);
+  if(!reduced) {
+    // Separate production cadence run: no capture, canvas copy or PNG encode.
+    await p.evaluate(()=>{
+      const leaf=document.getElementById("readingLeaf");
+      window.__bookCadence=new Promise((resolve,reject)=>{
+        const frames=[];const timeout=setTimeout(()=>{observer.disconnect();reject(Error("Cadence probe timeout"));},5000);
+        const observer=new MutationObserver(()=>{
+          const val=leaf.dataset.progress;
+          if(val!==undefined)frames.push({t:performance.now(),progress:Number(val)});
+          else if(frames.length){clearTimeout(timeout);observer.disconnect();resolve(frames);}
+        });
+        observer.observe(leaf,{attributes:true,attributeFilter:["data-progress"]});
+      });window.__bookCadence.catch(()=>{});
+    });
+    await p.getByRole("button",{name:"Volgende bladzijde"}).click();
+    await inspect(p,2);
+    const frames=await p.evaluate(()=>window.__bookCadence);
+    const distinct=frames.filter(f=>f.progress>0&&f.progress<1);
+    assert.ok(new Set(distinct.map(f=>f.progress)).size>=2,"Fewer than two actual production intermediate frames");
+    const gaps=frames.slice(1).map((f,i)=>f.t-frames[i].t).sort((a,b)=>a-b);
+    const timing={frames,intermediate:distinct.length,medianGapMs:gaps[Math.floor(gaps.length/2)]??0,maxGapMs:gaps.at(-1)??0,
+      durationMs:frames.at(-1).t-frames[0].t};
+    fs.writeFileSync(path.join(out,name+"-production-cadence.json"),JSON.stringify(timing,null,2));
+    console.log(name+": production cadence "+JSON.stringify({...timing,frames:undefined}));
+    // Fresh document so adaptive low-motion state from the independent probe
+    // cannot influence the screenshot scenario.
+    await p.reload({waitUntil:"load"});await inspect(p,1);
+  }
   await p.screenshot({path:path.join(out,name+"-01-start.png"),fullPage:true});
   if(!reduced) {
     // Arm an in-page observer before user input. This cannot miss the short
@@ -47,7 +75,7 @@ async function scenario(engine,name,viewport,reduced=false) {
             ctx.fillStyle="#f5e7cc";ctx.fillRect(0,0,r.width,r.height);
             ctx.drawImage(image,b.left-r.left+(b.width-image.naturalWidth*s)/2,b.top-r.top+(b.height-image.naturalHeight*s)/2,image.naturalWidth*s,image.naturalHeight*s);
             ctx.drawImage(leaf,0,0,r.width,r.height);
-            samples.push({progress:t,segments:Number(leaf.dataset.segmentCount),frame:canvas.toDataURL("image/png")});
+            samples.push({progress:t,segments:Number(leaf.dataset.segmentCount),canvas});
             next=.39;
             if(samples.length===2){clearTimeout(timeout);observer.disconnect();resolve(samples);}
           }catch(e){clearTimeout(timeout);observer.disconnect();reject(e);}
@@ -59,7 +87,10 @@ async function scenario(engine,name,viewport,reduced=false) {
   }
   await p.getByRole("button",{name:"Volgende bladzijde"}).click();
   if(!reduced) {
-    const samples=await p.evaluate(()=>window.__bookFrames);
+    // Finish the user-visible turn first, then encode retained canvases. No
+    // synchronous PNG work is allowed during animation.
+    await inspect(p,2);
+    const samples=await p.evaluate(async()=>{const data=await window.__bookFrames;return data.map(({canvas,...meta})=>({...meta,frame:canvas.toDataURL("image/png")}));});
     assert.equal(samples.length,2);
     for(let i=0;i<samples.length;i++){
       assert.ok(samples[i].segments>=32 && samples[i].progress<.85);
