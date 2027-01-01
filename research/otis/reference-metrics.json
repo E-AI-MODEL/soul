@@ -1,0 +1,146 @@
+{
+  "source": "references/otis-reference.jpg",
+  "source_sha256": "41ec9adfa80027a0b9ae3eb2a0511be1fc42cc36cf7822a97d9d7037b564b9c4",
+  "dimensions": [
+    1536,
+    1024
+  ],
+  "front_crop": [
+    36,
+    18,
+    358,
+    433
+  ],
+  "side_crop": [
+    430,
+    108,
+    1025,
+    433
+  ],
+  "pose_note": "Front source is upright holding stone, head canted gently. Side source is quadrupedal and cannot be overlaid with the same upright pose. Side is a morphology guide, not a same-pose metric.",
+  "manual_landmark_uncertainty_px": 6,
+  "front_landmarks": {
+    "head_top": [
+      222,
+      29
+    ],
+    "left_eye": [
+      170,
+      121
+    ],
+    "right_eye": [
+      267,
+      94
+    ],
+    "nose": [
+      222,
+      153
+    ],
+    "mouth": [
+      224,
+      179
+    ],
+    "left_ear": [
+      130,
+      98
+    ],
+    "right_ear": [
+      306,
+      62
+    ],
+    "stone": [
+      239,
+      278
+    ],
+    "left_foot": [
+      168,
+      422
+    ],
+    "right_foot": [
+      319,
+      422
+    ],
+    "tail_tip": [
+      46,
+      398
+    ]
+  },
+  "palette_samples": {
+    "base": {
+      "xy": [
+        414,
+        910
+      ],
+      "median": "#995431"
+    },
+    "dark": {
+      "xy": [
+        486,
+        910
+      ],
+      "median": "#522a16"
+    },
+    "light": {
+      "xy": [
+        552,
+        910
+      ],
+      "median": "#e6b082"
+    },
+    "chest": {
+      "xy": [
+        622,
+        910
+      ],
+      "median": "#fce8d0"
+    },
+    "muzzle": {
+      "xy": [
+        700,
+        910
+      ],
+      "median": "#fde4c7"
+    },
+    "nose": {
+      "xy": [
+        768,
+        910
+      ],
+      "median": "#814d34"
+    },
+    "paw": {
+      "xy": [
+        902,
+        910
+      ],
+      "median": "#532812"
+    },
+    "iris": {
+      "xy": [
+        838,
+        910
+      ],
+      "annulus_radius": 17,
+      "median": "#5c1f03"
+    },
+    "stone": {
+      "xy": [
+        1438,
+        750
+      ],
+      "annulus_radius": 13,
+      "median": "#97877b"
+    }
+  },
+  "source_character_requirements": [
+    "Young compact athletic otter, warm large brown eyes; exact muzzle, chin and belly cream regions; short whiskers; small rounded ears; long muscular tapering tail; five toes per paw; textured grey lucky stone held between paws; source front tilt and expression; soft brown fur, no metallic shine or invented accessories."
+  ],
+  "other_source": "references/four-friends-portrait.jpg",
+  "other_source_sha256": "9b7137a57a3a83f87d65993453927f87519847ac60e952f696618329c9b6ad3a",
+  "other_source_crop": [
+    0,
+    340,
+    425,
+    791
+  ]
+}
