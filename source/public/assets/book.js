@@ -50,7 +50,7 @@
     return direction*((direction>0?paper*(spread?2:1):0)-edge);
   }
   function dragPhase(paper,height,count,ratio,direction,spread){
-    if(ratio<=0)return 0;const target=paper*clamp(ratio,0,1);let lo=0,hi=.6;
+    if(ratio<=0)return 0;const target=paper*clamp(ratio,0,spread?2:1);let lo=0,hi=spread?1:.6;
     for(let j=0;j<14;j++){const mid=(lo+hi)/2;if(projectedFreeEdge(paper,height,count,mid,direction,spread)<target)lo=mid;else hi=mid;}
     return (lo+hi)/2;
   }
@@ -171,13 +171,13 @@
   function beginLeaf(oldImage,newImage,newIndex,direction){
     const from=queue.index,mobile=matchMedia("(max-width:850px)").matches,w=spread.clientWidth,h=spread.clientHeight,paper=mobile?w:w/2;
     if(w<30||h<30)return null;
-    const dpr=Math.min(window.devicePixelRatio||1,1.3,Math.sqrt(230000/(w*h))),n=clamp(Math.round(paper/10),32,64),ctx=leaf.getContext("2d");if(!ctx)return null;
-    leaf.width=Math.round(w*dpr);leaf.height=Math.round(h*dpr);
+    const pad=Math.min(48,h*.12),renderH=h+2*pad,dpr=Math.min(window.devicePixelRatio||1,1.3,Math.sqrt(230000/(w*renderH))),n=clamp(Math.round(paper/10),32,64),ctx=leaf.getContext("2d");if(!ctx)return null;
+    leaf.width=Math.round(w*dpr);leaf.height=Math.round(renderH*dpr);leaf.style.top=-pad+"px";leaf.style.height=renderH+"px";
     const front=texturePage(paper,h,dpr,from,oldImage,mobile?"full":direction>0?"words":"art"),back=texturePage(paper,h,dpr,newIndex,newImage,mobile?"full":direction>0?"art":"words"),frame=ctx.createImageData(leaf.width,leaf.height);
     leaf.classList.add("is-turning");spread.setAttribute("aria-busy","true");leaf.dataset.segmentCount=String(n);
     if(mobile){applyImage(newIndex);setWords(newIndex);}else if(direction>0)setWords(newIndex);else applyImage(newIndex);
     let progress=0;
-    function paint(t){progress=clamp(t,0,1);rasterLeaf(projectSheet(paper,h,n,progress,direction,!mobile,true),w,h,front,frame,back,paper);ctx.putImageData(frame,0,0);leaf.dataset.progress=progress.toFixed(4);spread.style.setProperty("--turn-shadow",String(Math.sin(Math.PI*progress)*.64));}
+    function paint(t){progress=clamp(t,0,1);const panels=projectSheet(paper,h,n,progress,direction,!mobile,true);for(const p of panels)for(const pt of p.points)pt[1]+=pad;rasterLeaf(panels,w,renderH,front,frame,back,paper);ctx.putImageData(frame,0,0);leaf.dataset.progress=progress.toFixed(4);spread.style.setProperty("--turn-shadow",String(Math.sin(Math.PI*progress)*.64));}
     function end(commit){const index=commit?newIndex:from;applyImage(index);setWords(index);leaf.classList.remove("is-turning");spread.removeAttribute("aria-busy");ctx.clearRect(0,0,leaf.width,leaf.height);delete leaf.dataset.progress;delete leaf.dataset.dragRatio;spread.style.setProperty("--turn-shadow","0");finishTurn=null;}
     paint(0);
     function drag(ratio){
@@ -215,7 +215,9 @@
     } finally { active=false;controls();if(queue.desired!==queue.index)pump(); }
   }
   prev.addEventListener("click",()=>request(-1));next.addEventListener("click",()=>request(1));
-  const dragWidth=()=>Math.max(1,spread.clientWidth/(matchMedia("(max-width:850px)").matches?1:2));
+  const isSingle=()=>matchMedia("(max-width:850px)").matches;
+  const dragWidth=()=>Math.max(1,spread.clientWidth/(isSingle()?1:2));
+  const maxDrag=()=>isSingle()?1:2;
   spread.addEventListener("pointerdown",e=>{
     if(!e.isPrimary||e.button!==0||active)return;
     pointer={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastT:performance.now(),velocity:0,token:{},latest:0,direction:0,released:false};
@@ -229,13 +231,13 @@
       if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.3){pointer=null;return;}
       if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy)*1.3)return;
       p.direction=dx<0?1:-1;const target=queue.index+p.direction;if(target<0||target>=PAGES.length){pointer=null;return;}
-      if(reduced.matches||slowDevice){p.latest=clamp(-p.direction*dx/dragWidth(),0,1);return;}
+      if(reduced.matches||slowDevice){p.latest=clamp(-p.direction*dx/dragWidth(),0,maxDrag());return;}
       active=true;p.loading=Promise.all([fetchImage(queue.index),fetchImage(target)]).then(([oldImg,newImg])=>{
         if(p.released&&p.cancel){active=false;controls();pump();return;}
         p.turn=beginLeaf(oldImg,newImg,target,p.direction);if(p.turn)p.turn.drag(p.latest);if(p.released)completeDrag(p);
       }).catch(()=>{active=false;pointer=null;controls();pump();});
     }
-    p.latest=clamp(-p.direction*dx/dragWidth(),0,1);if(p.turn)p.turn.drag(p.latest);
+    p.latest=clamp(-p.direction*dx/dragWidth(),0,maxDrag());if(p.turn)p.turn.drag(p.latest);
   });
   async function completeDrag(p){
     if(p.completed)return;p.completed=true;

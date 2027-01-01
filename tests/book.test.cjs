@@ -97,7 +97,7 @@ test("double-sided spread places paper from right page onto left and back again"
 
  test("drag tracks the projected free edge to subpixel precision, returning to a flat resting page",()=>{
  for(const spread of [false,true])for(const direction of [1,-1]){let previous=0;
- for(const ratio of [0,.03,.10,.22,.35,.60,.85,1]){const phase=dragPhase(500,350,48,ratio,direction,spread);assert.ok(phase>=previous);assert.ok(Math.abs(projectedFreeEdge(500,350,48,phase,direction,spread)-ratio*500)<.15);previous=phase;}
+ for(const ratio of [...[0,.03,.10,.22,.35,.60,.85,1],...(spread?[1.2,1.5,1.8,1.95]:[])]){const phase=dragPhase(500,350,48,ratio,direction,spread);assert.ok(phase>=previous);assert.ok(Math.abs(projectedFreeEdge(500,350,48,phase,direction,spread)-ratio*500)<.15);previous=phase;}
  assert.equal(dragPhase(500,350,48,0,direction,spread),0);
  }
  });
