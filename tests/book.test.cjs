@@ -84,3 +84,13 @@ test("a throttled browser never leaps across a page-turn phase",()=>{
  assert.equal(elapsed,570);assert.equal(advanceElapsed(elapsed,450),650);
  assert.equal(advanceElapsed(220,-40),220);
 });
+
+test("double-sided spread places paper from right page onto left and back again",()=>{
+ const w=120,h=80,make=(r,g,b)=>{let data=new Uint8ClampedArray(w*h*4);for(let i=0;i<data.length;i+=4){data[i]=r;data[i+1]=g;data[i+2]=b;data[i+3]=255;}return {width:w,height:h,data};};
+ const front=make(200,20,20),back=make(20,20,200),frame={width:w*2,height:h,data:new Uint8ClampedArray(w*h*8)};
+ const pixel=(x,y)=>Array.from(frame.data.slice((y*w*2+x)*4,(y*w*2+x)*4+4));
+ rasterLeaf(projectSheet(w,h,40,0,1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(180,40),[200,20,20,255]);assert.equal(pixel(60,40)[3],0);
+ rasterLeaf(projectSheet(w,h,40,1,1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(60,40),[20,20,200,255]);assert.equal(pixel(180,40)[3],0);
+ rasterLeaf(projectSheet(w,h,40,0,-1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(60,40),[200,20,20,255]);
+ rasterLeaf(projectSheet(w,h,40,1,-1,true),w*2,h,front,frame,back,w);assert.deepEqual(pixel(180,40),[20,20,200,255]);
+});
