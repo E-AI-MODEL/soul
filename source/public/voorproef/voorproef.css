@@ -1,0 +1,38 @@
+:root{--nacht:#1d120a;--room:#fff2db;--goud:#e5ad68;--woud:#183025;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--room);background:var(--nacht)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+[hidden]{display:none!important}
+button,a{font:inherit;color:inherit}
+#toneel{position:fixed;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 50%,#2b1a0f,#120b06 75%);user-select:none;-webkit-user-select:none}
+/* the illustration itself, whole and untouched, exactly where the 3D view begins */
+#kaart,#wereld,#still,#still img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#kaart{object-fit:contain}
+#still{opacity:0;transition:opacity .9s ease;pointer-events:none}
+#still img{object-fit:cover}
+#still.aan{opacity:1}
+#wereld{opacity:0;touch-action:none;transition:opacity .45s ease;pointer-events:none;outline:0}
+#wereld.aan{opacity:1;pointer-events:auto;cursor:grab}
+#wereld.aan:active{cursor:grabbing}
+#wereld.op-kamp{cursor:pointer}
+#titel{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 26px);margin:0 84px 0 118px;text-align:center;font:400 clamp(20px,2.6vw,34px)/1.1 Georgia,"Times New Roman",serif;text-shadow:0 1px 3px #000b,0 2px 22px #0009;transition:opacity .6s ease;pointer-events:none}
+[data-plek=kaart] #titel,[data-plek=wereld] #titel,[data-bezig] #titel{opacity:0}
+.merk{position:absolute;left:calc(env(safe-area-inset-left) + 18px);top:calc(env(safe-area-inset-top) + 14px);min-height:48px;padding:0 8px;display:flex;align-items:center;font:600 22px/1 Georgia,serif;letter-spacing:.18em;text-decoration:none;text-shadow:0 1px 3px #000c,0 2px 18px #000b}
+.rond{position:absolute;right:calc(env(safe-area-inset-right) + 18px);top:calc(env(safe-area-inset-top) + 14px);width:48px;height:48px;border-radius:50%;border:1px solid #ffe3b655;background:#1c1710a8;cursor:pointer;display:grid;place-items:center}
+.rond svg{width:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.rond .s{display:none;fill:currentColor}
+.rond[aria-pressed=true] .p{display:none}.rond[aria-pressed=true] .s{display:block}
+#doen{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + clamp(18px,4.5vh,44px));display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 18px;pointer-events:none}
+#doen button{pointer-events:auto;cursor:pointer}
+#tip{margin:0;font-size:16px;text-shadow:0 1px 3px #000d,0 1px 14px #000c;transition:opacity .5s}
+#ga{position:relative;overflow:hidden;min-height:60px;padding:0 34px;border:0;border-radius:30px;background:var(--goud);color:var(--woud);font-size:19px;font-weight:700;box-shadow:0 6px 26px #0008,inset 0 1px 0 #fff6;transition:background .2s,transform .2s,opacity .3s}
+#ga:hover{background:#ffd096;transform:translateY(-2px)}
+#ga::before{content:"";position:absolute;inset:0;background:#ffe0ae;transform-origin:0 50%;transform:scaleX(var(--vol,0));transition:transform .3s}
+#ga span{position:relative}
+#ga[aria-disabled=true]{cursor:progress;transform:none}
+#terug{min-height:48px;padding:0 22px;border-radius:24px;border:1px solid #ffe3b670;background:#1c1710b5;font-size:16px}
+#terug:hover{background:#3a2c1a}
+:focus-visible{outline:3px solid #ffc67b;outline-offset:4px}
+.alleen-voorlezen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.zonder{position:absolute;left:50%;bottom:30px;translate:-50% 0;padding:18px 30px;border-radius:30px;background:var(--goud);color:var(--woud);font-weight:700}
+@media (max-height:480px){#doen{flex-direction:row;justify-content:center;bottom:calc(env(safe-area-inset-bottom) + 14px)}#tip{display:none}#ga{min-height:52px}}
+@media (prefers-reduced-motion:reduce){#ga,#ga::before,#titel{transition:none}#wereld,#still{transition-duration:.3s}}
