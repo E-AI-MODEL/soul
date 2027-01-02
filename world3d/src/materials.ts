@@ -62,40 +62,44 @@ export function landMaterial(sh: Shared, own: Shared) {
       // the ground close by is earth and short growth, not a colour: small hollows that take light and shade, blades and grit in them
       float cl = smoothstep(22., 5., d) * (1. - st), fine = 0., hollow = 0.; if (cl > .01) { vec2 q = vP.xz, s = uSun.xz * .035; fine = texture2D(uGround, q * .93).r; float f2 = texture2D(uGround, q.yx * 2.7).g; hollow = (fine - texture2D(uGround, (q + s) * .93).r) * 3.2 + (f2 - texture2D(uGround, (q.yx + s.yx * .4) * 2.7).g) * 1.6;
         float green = smoothstep(.50, .66, texture2D(uNoise, q * .17).r * .55 + fine * .45); alb *= 1. + cl * (clamp(hollow, -.5, .5) + (f2 - .5) * .5); alb = mix(alb, alb * vec3(.62, .96, .60), cl * green * .55); }
+      float settle = smoothstep(.55, 1., k.x);
+      // where painted stone takes over completely, and on flat ground, the older stone is never seen: its nine looks at the texture are left out there
+      vec3 nn = gn.y < 0. ? -gn : gn; float rood = 1. - smoothstep(26., 34., distance(vP.xz, vec2(18., -61.))), asch = 1. - smoothstep(17., 21., distance(vP.xz, vec2(48.6, 16.8)));
+      float steil = uKlifAan < .5 ? 0. : (1. - smoothstep(.76, .93, nn.y)) * smoothstep(1.5, 2.6, vP.y) * settle * mix(1., .35, asch) * smoothstep(13., 19., distance(vP.xz, uCamp.xz)) * mix(1., .78, rood);
+      float rk = 0., rf = 0., emb = 1.;
+      if (st > 0. && steil < 1.) {
       vec3 tw = pow(abs(gn), vec3(3.)); tw /= tw.x + tw.y + tw.z;
       vec3 e1 = uSun * .30; vec3 pe = vP + e1;
-      float rk = texture2D(uRock, vP.zy * .085).r * tw.x + texture2D(uRock, vP.xz * .085).r * tw.y + texture2D(uRock, vP.xy * .085).r * tw.z;
-      float rf = texture2D(uRock, vP.zy * .33).r * tw.x + texture2D(uRock, vP.xz * .33).r * tw.y + texture2D(uRock, vP.xy * .33).r * tw.z;
+      rk = texture2D(uRock, vP.zy * .085).r * tw.x + texture2D(uRock, vP.xz * .085).r * tw.y + texture2D(uRock, vP.xy * .085).r * tw.z;
+      rf = texture2D(uRock, vP.zy * .33).r * tw.x + texture2D(uRock, vP.xz * .33).r * tw.y + texture2D(uRock, vP.xy * .33).r * tw.z;
       float rl = texture2D(uRock, pe.zy * .085).r * tw.x + texture2D(uRock, pe.xz * .085).r * tw.y + texture2D(uRock, pe.xy * .085).r * tw.z;
-      float emb = clamp(1. + (rk - rl) * 2.6, .25, 1.9);
+      emb = clamp(1. + (rk - rl) * 2.6, .25, 1.9); }
       alb *= mix(vec3(1.13, 1.02, .97), vec3(.33 + rk * .86 + rf * .60), st);
       float sun = pow(texture2D(uSunT, uv).r, 1.667);
       float sk = texture2D(uLit, vec2(clamp(uv.x, .001, .999) * .5, uv.y)).r; vec2 lq = (vP.xz - uLB.xy) / uLB.z; float lv = max(abs(lq.x - .5), abs(lq.y - .5)) < .495 ? texture2D(uLava, vec2(lq.x, 1. - lq.y)).r : 0.;
-      float settle = smoothstep(.55, 1., k.x);
       // close by, every rock face takes its own light: crisp edges between the sunny and the shaded side
       float face = clamp(dot(gn.y < 0. ? -gn : gn, uSun) * 1.75 - .12, .06, 1.55), crag = smoothstep(.93, .78, abs(gn.y)) * smoothstep(1.6, 3.2, vP.y) * smoothstep(90., 30., d);
       sun = mix(.55, sun * mix(1., emb, st), settle); sun = mix(sun, sqrt(max(sun, .03)) * face, crag * .75); alb = mix(alb, alb * mix(vec3(.72, .80, 1.04), vec3(1.08, 1.03, .97), sat(face)), crag * .8);
       if(uIn > 0.) sun = mix(sun, max(sun, .42) * dapple(vP), uIn * smoothstep(16., 8., distance(vP.xz, uCamp.xz)));
       float rotsAo = 1.;
       if (uKlifAan > .5) {
-        vec3 nn = gn.y < 0. ? -gn : gn; float steil = (1. - smoothstep(.76, .93, nn.y)) * smoothstep(1.5, 2.6, vP.y) * settle * mix(1., .35, 1. - smoothstep(17., 21., distance(vP.xz, vec2(48.6, 16.8)))) * smoothstep(13., 19., distance(vP.xz, uCamp.xz));
         if (steil > .003) {
-          float rood = 1. - smoothstep(26., 34., distance(vP.xz, vec2(18., -61.))), far1 = 1. - smoothstep(50., 150., d), far2 = (1. - smoothstep(12., 46., d)) * uKlifFijn;
+          float far1 = 1. - smoothstep(50., 150., d), far2 = (1. - smoothstep(12., 46., d)) * uKlifFijn;
           vec4 q1 = klif(vP, nn, .052, 1.), q2 = klif(vP, nn, .19, 1.), q3 = far2 > .01 ? klif(vP, nn, .62, 1. - rood) : vec4(0., 0., 0., .5);
           vec3 n2 = normalize(nn + q1.xyz * 2.1 + q2.xyz * (.8 + .6 * far1) + q3.xyz * .8 * far2);
           float v = mix(.5, q1.a, .8) * .5 + q2.a * .34 + mix(.5, q3.a, far2) * .16, vouw = smoothstep(.24, .54, v);
           vec3 grond = lin(texture2D(uAlb, uv, 4.).rgb); 
           // painted stone: warm ochre on the lit side, brown to violet-grey in the folds (values between references/world-map.jpg and its bare paper)
           vec3 licht = mix(lin(vec3(.80, .545, .315)), lin(vec3(.88, .48, .29)), rood), donker = mix(lin(vec3(.27, .175, .135)), lin(vec3(.42, .19, .17)), rood);
-          float asch = 1. - smoothstep(17., 21., distance(vP.xz, vec2(48.6, 16.8))), sneeuw = smoothstep(.42, .60, grond.b); // ash of Telios and snow keep their own colour
+          float sneeuw = smoothstep(.42, .60, grond.b); // ash of Telios and snow keep their own colour
           vec3 steen = mix(donker, licht, smoothstep(.20, .80, v)) * mix(.38, 1.12, vouw); steen = mix(steen, grond * mix(.45, 1.7, v), sneeuw); steen = mix(steen, mix(vec3(.012, .010, .014), vec3(.150, .092, .078), smoothstep(.25, .85, v)), asch);
           // the large folds stay those of the land itself
-          float kreuk = clamp(dot(lin(texture2D(uAlb, uv, 2.).rgb), vec3(.3, .6, .1)) / max(dot(grond, vec3(.3, .6, .1)), .004), .35, 1.3); steen *= mix(1., kreuk, mix(.85, 1., rood)); steil *= mix(1., .78, rood);
+          float kreuk = clamp(dot(lin(texture2D(uAlb, uv, 2.).rgb), vec3(.3, .6, .1)) / max(dot(grond, vec3(.3, .6, .1)), .004), .35, 1.3); steen *= mix(1., kreuk, mix(.85, 1., rood));
           float open_ = sat(pow(texture2D(uSunT, uv, 2.).r, 1.667) * 1.7), z = clamp(dot(n2, uSun) * 1.55 + .04, 0., 1.35);
           alb = mix(alb, steen * mix(vec3(.92, .86, .92), vec3(1.05, 1.0, .95), sat(z)), steil); sun = mix(sun, mix(mix(.28, .15, rood), 1., open_) * z, steil); rotsAo = mix(1., mix(.62, 1.1, vouw), steil);
         }
         // the plain: long strokes of dry grass, ochre to olive, as painted, in place of bare sand
-        vec3 g0 = lin(texture2D(uAlb, uv, 2.).rgb); float goud = (1. - st) * smoothstep(.7, 1.1, vP.y) * (1. - smoothstep(3.4, 5., vP.y)) * smoothstep(1.15, 1.45, g0.r / max(g0.g, .01)) * (1. - smoothstep(.16, .24, g0.b / max(g0.r, .01))) * smoothstep(.10, .18, g0.r);
+        float goud = (1. - st) * smoothstep(.7, 1.1, vP.y) * (1. - smoothstep(3.4, 5., vP.y)); vec3 g0 = goud > .003 ? lin(texture2D(uAlb, uv, 2.).rgb) : vec3(0.); goud *= smoothstep(1.15, 1.45, g0.r / max(g0.g, .01)) * (1. - smoothstep(.16, .24, g0.b / max(g0.r, .01))) * smoothstep(.10, .18, g0.r);
         if (goud > .003) {
           vec2 s = vP.xz; float l1 = texture2D(uNoise, s * vec2(.011, .027)).r, l2 = texture2D(uNoise, s * vec2(.052, .19) + .31).g, l3 = texture2D(uGround, s * vec2(.10, .42)).r, l4 = d < 60. ? texture2D(uGround, s * vec2(.55, 1.5)).g : .5;
           float dicht = 1. - smoothstep(5., 16., d), halm = mix(l2 * .46 + l3 * .34 + mix(.5, l4, near) * .20, .5 + (l3 - .5) * .35 + (l4 - .5) * .55 + (l2 - .5) * .2, dicht), olijf = smoothstep(.46, .66, l1 * .62 + l2 * .38);
@@ -109,7 +113,7 @@ export function landMaterial(sh: Shared, own: Shared) {
       float wet = smoothstep(.34, .0, vP.y) * step(vP.y, .4);
       c *= 1. - .45 * wet;
       float lava = smoothstep(.12, .8, lv) * smoothstep(5.6, 7.2, uE);
-      float fl = texture2D(uNoise, vP.xz * .12 + vec2(0., -uTime * .03)).b;
+      float fl = lava > 0. ? texture2D(uNoise, vP.xz * .12 + vec2(0., -uTime * .03)).b : 0.;
       if (uPlain > .001) { // the meadow under the grass: olive in the dark, gold where the last light lies, grey-violet farther off
         float gr = smoothstep(4.6, 2.6, vP.y) * smoothstep(.45, .8, vP.y) * (1. - st), m1 = texture2D(uNoise, vP.xz * vec2(.11, .26)).r, m2 = texture2D(uGround, vP.xz * .9).r; vec3 mead = mix(vec3(.022, .036, .008), vec3(.085, .088, .016), smoothstep(.3, .7, m1 * .6 + m2 * .4)); mead = mix(mead, vec3(.10, .100, .085) * (.75 + .5 * m2), .8 * smoothstep(7., 18., d));
         alb = mix(alb * .55, mead, gr); c = mix(c, alb * (amb(.8) * ao * 1.5 + vec3(.66, .64, .72) * smoothstep(3.6, 11., d) + vec3(3.0, 1.8, .45) * (.05 + .60 * pool(vP)) * smoothstep(34., 6., d)), uPlain * gr); }
@@ -133,15 +137,15 @@ export function farMaterial(sh: Shared) {
     void main(){ vec4 w = sink(modelMatrix * vec4(position, 1.)); vP = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`, /* glsl */ `
     ` + KLIF + `varying vec3 vP, vN;
     void main(){
+      vec3 N = normalize(vN + vec3(0., 1e-4, 0.)), alb = vec3(0.); float berg = smoothstep(3., 10., vP.y) * uKlifAan, sch = 1.;
+      if (berg < 1.) { // under a full mountain nothing of the plain is seen
       float n = texture2D(uNoise, vP.xz * .006).r, n2 = texture2D(uNoise, vP.xz * .031).g;
-      vec3 N = normalize(vN + vec3(0., 1e-4, 0.));
-      vec3 alb = mix(vec3(.56, .27, .06), vec3(.17, .19, .045), smoothstep(.40, .62, n * .6 + n2 * .4) * .85);
+      alb = mix(vec3(.56, .27, .06), vec3(.17, .19, .045), smoothstep(.40, .62, n * .6 + n2 * .4) * .85);
       // belts of wood far out on the plain, long and low as painted
       float belt = smoothstep(.48, .72, texture2D(uNoise, vP.xz * vec2(.0040, .0095) + .2).b * .7 + n2 * .3) * smoothstep(7., 2., vP.y); alb = mix(alb, vec3(.040, .075, .024), belt * .55);
       alb = mix(alb, vec3(.17, .135, .12), smoothstep(4., 13., vP.y + n2 * 6.));
-      float berg = smoothstep(3., 10., vP.y) * uKlifAan, sch = 1.;
       if (uKlifAan > .5) { // dry country far off: strokes and belts, not one colour
-        float b2 = texture2D(uNoise, vP.xz * vec2(.0021, .0068) + .6).r * .6 + texture2D(uNoise, vP.xz * vec2(.011, .034)).g * .4; alb = mix(alb, mix(vec3(.10, .105, .045), vec3(.50, .27, .07), smoothstep(.38, .62, b2)), .8 * (1. - berg)); }
+        float b2 = texture2D(uNoise, vP.xz * vec2(.0021, .0068) + .6).r * .6 + texture2D(uNoise, vP.xz * vec2(.011, .034)).g * .4; alb = mix(alb, mix(vec3(.10, .105, .045), vec3(.50, .27, .07), smoothstep(.38, .62, b2)), .8 * (1. - berg)); } }
       if (berg > .003) { vec4 q1 = klif(vP, N, .0075, 1.), q2 = klif(vP, N, .026, 1.); N = normalize(N + (q1.xyz * 1.9 + q2.xyz * 1.1) * berg); float v = q1.a * .6 + q2.a * .4; sch = mix(1., mix(.22, 1.35, smoothstep(.27, .62, v)), berg); alb = mix(alb, mix(vec3(.016, .040, .078), vec3(.175, .155, .145), v), berg); }
       vec3 c = alb * (SUNC * sat(dot(N, uSun) * mix(1., 1.5, berg)) + amb(N.y) * .9) * sch;
       vec3 lit = haze(c, vP, mix(1.15, mix(.62, .22, berg), uKlifAan)); lit = mix(lit, mix(lit, vec3(.070, .125, .215), .58 * smoothstep(250., 700., distance(vP, cameraPosition))), uKlifAan * (1. - uNight) * (1. - uDusk)); gl_FragColor = vec4(uSky >= 1. ? lit : mix(paint(vP), lit, uSky), 1.);
@@ -408,7 +412,7 @@ export function skyMaterial(sh: Shared) {
   return make(sh, {}, /* glsl */ `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }`, /* glsl */ `
     varying vec3 vD;
     void main(){
-      vec3 d = normalize(vD); vec3 c = sky(d);
+      vec3 d = normalize(vD); if (d.y < -.08 && uSky >= 1. && uDusk <= 0.) { gl_FragColor = vec4(.3, .35, .5, 1.); return; } /* the sea always covers this */ vec3 c = sky(d);
       // high thin cloud
       vec2 p = d.xz / (abs(d.y) + .12);
       float n = texture2D(uNoise, p * .05 + uTime * .0006).r * .6 + texture2D(uNoise, p * vec2(.13, .22) - uTime * .0009).b * .4;

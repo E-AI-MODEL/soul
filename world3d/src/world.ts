@@ -54,8 +54,8 @@ export class World {
     const landM = M.landMaterial(sh, { uAlb: { value: alb }, uSunT: { value: sun }, uLit: { value: lit }, uGround: { value: ground }, uRock: { value: rock }, uLava: { value: lava }, uLB: { value: new THREE.Vector3(...info.lava) }, uB });
     this.landM = landM; this.squares(land);
     put(new THREE.PlaneGeometry(5200, 5200).rotateX(-Math.PI / 2), M.seaMaterial(sh, { uLit: { value: lit }, uB, uWhale: { value: new THREE.Vector2(info.places.whale[0], info.places.whale[1]) } }), undefined, 1);
-    put(new THREE.SphereGeometry(1500, 32, 16), M.skyMaterial(sh), undefined, -1);
-    put(this.horizon(), M.farMaterial(sh));
+    put(new THREE.SphereGeometry(1500, 32, 16), M.skyMaterial(sh), undefined, .6); // near things first, then the land, the far country and last the sky: what stands behind something is not worked out
+    put(this.horizon(), M.farMaterial(sh), undefined, .5);
     for (const [k, p] of water) { const m = k === 'fall' ? M.fallMaterial(sh) : M.streamMaterial(sh); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; put(p.geometry, m, p.node, k === 'fall' ? 3 : 2); }
 
     const all16 = new Uint16Array(buf);
@@ -67,7 +67,7 @@ export class World {
   private uB!: THREE.IUniform; private landM!: THREE.Material; private tiles = new Map<string, { b: THREE.Box3; fine?: THREE.Mesh; coarse?: THREE.Mesh }>(); // the land in squares, each in a fine and a coarse form
   private squares(lot: Lot) {
     for (const [k, p] of lot) {
-      const o = this.put(p.geometry, this.landM, p.node); o.frustumCulled = true; if (k === 'terrain.camp') { o.layers.enable(1); continue; }
+      const o = this.put(p.geometry, this.landM, p.node, .4); o.frustumCulled = true; if (k === 'terrain.camp') { o.layers.enable(1); continue; }
       const id = k.split('.')[1], t = this.tiles.get(id) ?? { b: new THREE.Box3() }; this.tiles.set(id, t); t.b.union(new THREE.Box3().setFromBufferAttribute(p.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(p.node.matrixWorld)); t[k.endsWith('.ver') ? 'coarse' : 'fine'] = o;
     }
   }
