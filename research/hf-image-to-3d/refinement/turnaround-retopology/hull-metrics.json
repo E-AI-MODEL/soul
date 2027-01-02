@@ -1,0 +1,32 @@
+{
+  "source": "AI-derived turnaround, not real calibrated cameras",
+  "grid_shape": [
+    224,
+    180,
+    232
+  ],
+  "voxels": 9354240,
+  "foreground_pixels_by_view": [
+    172177,
+    145167,
+    164010,
+    153426
+  ],
+  "vertices": 129260,
+  "faces": 258516,
+  "closed": true,
+  "components_before_filter": 1,
+  "bounds": [
+    [
+      -1.3742590312957763,
+      -0.6580172481536865,
+      -0.006962115526199341
+    ],
+    [
+      0.7075312042236328,
+      1.2987175369262693,
+      2.828977569580078
+    ]
+  ],
+  "algorithm": "4 silhouette intersection + Gaussian smoothing + normal-weighted per-view color projection"
+}

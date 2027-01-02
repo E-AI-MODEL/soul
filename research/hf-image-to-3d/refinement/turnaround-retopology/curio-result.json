@@ -1,0 +1,200 @@
+{
+  "session.info": {
+    "ok": true,
+    "result": {
+      "curiomesh": "1.1.0",
+      "build": "main",
+      "blender": "4.3.2",
+      "os": "linux",
+      "object": "head",
+      "has_result": false,
+      "commands": 104
+    },
+    "step": 0,
+    "seconds": 0.004
+  },
+  "auto.start": {
+    "ok": true,
+    "result": {
+      "started": true,
+      "running": true,
+      "status": {
+        "running": true,
+        "kind": "auto",
+        "jobs": [
+          "auto"
+        ],
+        "percent": 0.0,
+        "words": "Looking at the pieces...",
+        "seconds": 0.0
+      }
+    },
+    "step": 0,
+    "seconds": 0.643
+  },
+  "job.wait": {
+    "ok": true,
+    "result": {
+      "running": false,
+      "kind": null,
+      "jobs": [],
+      "percent": null,
+      "words": "",
+      "seconds": 0.0,
+      "message": "8,990 faces, 0 triangles, 1 pieces | Camera: 0.1% of the view differs in shape, 0.0% in smooth shading. Tidiness: 96/100. 23 s | Turbo's thread limit applies after Blender restarts | 10 bad faces (red under Show Bad Faces) | 1 spot could not be fixed and is selected for you: 2 folded quads",
+      "has_result": true,
+      "timed_out": false
+    },
+    "step": 1,
+    "seconds": 2.906
+  },
+  "result.numbers": {
+    "ok": true,
+    "result": {
+      "faces": 8990,
+      "quads": 8990,
+      "tris": 0,
+      "ngons": 0,
+      "quad_pct": 100.0,
+      "source_faces": 34370,
+      "view_change_pct": 0.09,
+      "tidiness": 95.6,
+      "shading_change_pct": 0.0,
+      "seconds": 22.7,
+      "parts": 1,
+      "most_detail_loss": {
+        "on": false,
+        "percent": 1.0
+      },
+      "verdict": {
+        "level": "CHECK",
+        "title": "Check 1 spot"
+      },
+      "use": "ANIMATION",
+      "detail_asked": null,
+      "step": 1
+    },
+    "step": 1,
+    "seconds": 0.0
+  },
+  "result.report": {
+    "ok": true,
+    "result": {
+      "numbers": {
+        "faces": 8990,
+        "quads": 8990,
+        "tris": 0,
+        "ngons": 0,
+        "quad_pct": 100.0,
+        "source_faces": 34370,
+        "view_change_pct": 0.09,
+        "tidiness": 95.6,
+        "shading_change_pct": 0.0,
+        "seconds": 22.7,
+        "parts": 1,
+        "most_detail_loss": {
+          "on": false,
+          "percent": 1.0
+        },
+        "verdict": {
+          "level": "CHECK",
+          "title": "Check 1 spot"
+        },
+        "use": "ANIMATION",
+        "detail_asked": null,
+        "step": 1
+      },
+      "issues": {
+        "totals": {
+          "inward": 4,
+          "folded_over": 10,
+          "bent": 2,
+          "sliver": 1,
+          "pinched": 1,
+          "pole": 2,
+          "concave": 1
+        },
+        "spots": 1,
+        "per_part": {
+          "0": {
+            "inward": 4,
+            "folded_over": 10,
+            "bent": 2,
+            "sliver": 1,
+            "pinched": 1,
+            "pole": 2,
+            "concave": 1
+          }
+        },
+        "worst": [
+          {
+            "part": 0,
+            "kinds": {
+              "inward": 4,
+              "folded_over": 10,
+              "bent": 2,
+              "sliver": 1,
+              "pinched": 1,
+              "pole": 2,
+              "concave": 1
+            },
+            "face_count": 10,
+            "score": 84.219,
+            "center": [
+              0.799547,
+              0.153178,
+              2.253075
+            ],
+            "radius": 0.040803
+          }
+        ]
+      },
+      "notes": [],
+      "auto_why": "",
+      "report": [
+        "before",
+        "faces",
+        "quads",
+        "tris",
+        "pieces",
+        "looks",
+        "loss",
+        "shading",
+        "shading_soft",
+        "topology",
+        "asked",
+        "seconds",
+        "bend",
+        "dropped",
+        "dropped_faces",
+        "baked",
+        "grain",
+        "copies",
+        "instanced",
+        "check",
+        "notes",
+        "chunks",
+        "split",
+        "resumed"
+      ],
+      "message": "8,990 faces, 0 triangles, 1 pieces | Camera: 0.1% of the view differs in shape, 0.0% in smooth shading. Tidiness: 96/100. 23 s | Turbo's thread limit applies after Blender restarts | 10 bad faces (red under Show Bad Faces) | 1 spot could not be fixed and is selected for you: 2 folded quads",
+      "applied": ""
+    },
+    "step": 1,
+    "seconds": 0.0
+  },
+  "apply": {
+    "ok": true,
+    "result": {
+      "object": "head_Retopo",
+      "faces": 8990,
+      "quads": 8990,
+      "tris": 0,
+      "ngons": 0,
+      "applied": "8,990 faces written to head_Retopo, Multires Detail up to 143,840 faces at level 2",
+      "step": 1
+    },
+    "step": 1,
+    "seconds": 1.987
+  }
+}
