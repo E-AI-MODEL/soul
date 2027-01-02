@@ -106,7 +106,7 @@ def scatter(H, l):
     x, z = x[k], z[k]; r = rng.random(len(x))
     add("broad", x[r < .6], z[r < .6], np.full((r < .6).sum(), 3.7), .32); add("shrub", x[r >= .6], z[r >= .6], np.full((r >= .6).sum(), 1.9), .35)
     # the plain: umbrella trees where the panorama has them
-    for px, py, s in ((775, 400, 3.4), (850, 432, 2.3), (922, 322, 4.0), (1030, 348, 4.0), (1135, 350, 2.9), (1105, 392, 2.7), (1040, 445, 3.3), (1088, 414, 2.3), (880, 474, 0), (1085, 525, 3.3),
+    for px, py, s in ((775, 400, 3.4), (850, 432, 2.3), (922, 322, 4.0), (1030, 348, 4.0), (1135, 350, 2.9), (1105, 392, 2.7), (1040, 445, 3.3), (1088, 414, 2.3), (880, 474, 0), (1085, 525, 1.9),
                       (1182, 512, 2.8), (700, 400, 2.6), (1000, 585, 2.8), (560, 268, 3), (1240, 560, 2.5)):
         if s:
             a, b = px2w(np.array([px]), np.array([py]), 1.4)
@@ -133,6 +133,8 @@ def scatter(H, l):
     isl = smooth(4.9, 4.1, np.hypot(x - ix, (z - iz) * 1.9))
     k = (rng.random(len(x)) < 0.55 * hem + 0.62 * rags * smooth(-150, -110, z) + .16 * woods) & (G(slope, x, z) < 1) & (G(l["d"], x, z) > 1.8) & common_ok(x, z, 1, 1.8, 1.35) & (G(l["swamp"], x, z) < .3) | (rng.random(len(x)) < isl * .9)
     k &= G(l["vol"], x, z) < .8
+    # the open plain of Borealis: the map leaves it bare around its name, and the night illustration paints only grass there
+    bx, bz = x - 2.9, z + 2.9; ahead = bx * .988 + bz * .156; k &= ~((ahead > -7) & (ahead < 44) & (np.abs(bz * .988 - bx * .156) < 9 + .80 * np.maximum(ahead, 0)))
     add("shrub", x[k], z[k], np.where(rags[k] > .1, 1.35, 1.0), 0.45, 0.1)
     # rocks along the tide line and at the feet of the mountains
     x, z = jitter(2.1, rng)

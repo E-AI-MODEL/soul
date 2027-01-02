@@ -192,7 +192,7 @@ def acacia(name="acacia", seed=1, far=False):
     def bend(p):
         d = np.hypot(p[:, 0], p[:, 2]); e = .72 * (1 - np.exp(-d * 2.3)); k = e / np.maximum(d, 1e-6)
         return np.column_stack([p[:, 0] * k, np.minimum(p[:, 1] * .92, top(e) - .13), p[:, 2] * k])
-    L = limbs(name, 1, bend, 1.9, .022 if far else .008); bark(wood, L, 5 if far else 8, .7, (.7, 0, .1, 1)); lf = Mesh(); n = 21; cl = []
+    L = limbs(name, 1, bend, 2.7, .022 if far else .008); bark(wood, L, 5 if far else 8, .7, (.7, 0, .1, 1)); lf = Mesh(); n = 21; cl = []
     for i in range(n):
         d = .70 * math.sqrt((i + .3) / n); a = i * 2.39996 + seed; r = rng.uniform(.125, .16)
         cl.append(((math.cos(a) * d, top(d) - .075 + rng.uniform(-.02, .02), math.sin(a) * d * .94), r))

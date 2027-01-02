@@ -68,6 +68,9 @@ export function landMaterial(sh: Shared, own: Shared) {
       c *= 1. - .45 * wet;
       float lava = smoothstep(.12, .8, lv) * smoothstep(5.6, 7.2, uE);
       float fl = texture2D(uNoise, vP.xz * .12 + vec2(0., -uTime * .03)).b;
+      if (uPlain > .001) { // the meadow under the grass: olive in the dark, gold where the last light lies, grey-violet farther off
+        float gr = smoothstep(4.6, 2.6, vP.y) * smoothstep(.45, .8, vP.y) * (1. - st), m1 = texture2D(uNoise, vP.xz * vec2(.11, .26)).r, m2 = texture2D(uGround, vP.xz * .9).r; vec3 mead = mix(vec3(.030, .038, .010), vec3(.120, .105, .020), smoothstep(.3, .7, m1 * .6 + m2 * .4)); mead = mix(mead, vec3(.10, .100, .085) * (.75 + .5 * m2), .8 * smoothstep(7., 18., d));
+        alb = mix(alb * .55, mead, gr); c = mix(c, alb * (amb(.8) * ao * 1.5 + vec3(.50, .47, .64) * smoothstep(6., 18., d) + vec3(3.0, 1.8, .45) * (.05 + .60 * pool(vP)) * smoothstep(34., 6., d)), uPlain * gr); }
       c += torch(vP, gn.y < 0. ? -gn : gn, alb);
       c += vec3(3.3, .46, .03) * lava * (.22 + 1.1 * fl) ;
       c = glade(haze(c, vP, 1.), vP);
@@ -113,7 +116,7 @@ const INST = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
   }`;
 
-export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: number[], opt: { dur?: number; cut?: number; shade?: THREE.Texture; gloss?: number } = {}) {
+export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: number[], opt: { dur?: number; cut?: number; shade?: THREE.Texture; gloss?: number; hour?: number } = {}) {
   return make(sh, { uLeaf: { value: tex }, uA: { value: V(a) }, uTB: { value: V(b) }, uvScale: { value: 1 }, uDur: { value: opt.dur ?? 1.1 }, uCut: { value: opt.cut ?? .42 }, uGloss: { value: opt.gloss ?? .05 } },
     INST + 'void main(){ place(1.); }', DAPPLE + /* glsl */ `
     uniform sampler2D uLeaf; uniform vec3 uA, uTB; uniform float uCut, uGloss, uDur;
@@ -121,7 +124,7 @@ export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: num
     void main(){
       vec4 t = texture2D(uLeaf, vU);
       float a = (t.a - uCut) / max(fwidth(t.a), .06) + .5;
-      if (a < .05) discard; /*pass*/ if (uPass > .5) { gl_FragColor = vec4(1.); return; }
+      if (a < .05) discard; ${WHEN(opt.hour)} /*pass*/ if (uPass > .5) { gl_FragColor = vec4(1.); return; }
       vec3 N = normalize(vN), Vw = normalize(cameraPosition - vP);
       float petal = smoothstep(.06, .16, t.b - t.g);
       float hue = fract(vI.x * 7.31), pick = vI.x;
@@ -139,6 +142,7 @@ export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: num
       c += alb * vec3(1.25, 1.0, .25) * thru * 1.7;
       vec3 h = normalize(uSun + Vw);
       c += SUNC * pow(sat(dot(N, h)), 22.) * uGloss * ao * lit * t.g;
+      c += last(vP, N, alb, ao * ao * ${opt.hour === 2 ? '.50' : '.35'});
       c += torch(vP, N, alb) * (.55 + .45 * ao) + alb * vec3(1.1, 1., .3) * torch(vP, -N, vec3(1.)) * .25;
       float m = born(vI.y - .15, uDur, vP).y;
       c *= mix(vec3(1.), vec3(.74, .88, 1.04), uIn * smoothstep(3., 9., distance(vP, cameraPosition)));
@@ -147,19 +151,40 @@ export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: num
     }`, { side: THREE.DoubleSide, alphaToCoverage: true });
 }
 
-export function barkMaterial(sh: Shared, tex: THREE.Texture, c0: number[], c1: number[], dur = 1.1) {
+export function barkMaterial(sh: Shared, tex: THREE.Texture, c0: number[], c1: number[], dur = 1.1, hour = 0) {
   return make(sh, { uTex: { value: tex }, uA: { value: V(c0) }, uTB: { value: V(c1) }, uvScale: { value: 1 }, uDur: { value: dur } }, INST + 'void main(){ place(0.); }', DAPPLE + /* glsl */ `
     uniform sampler2D uTex; uniform vec3 uA, uTB; uniform float uDur;
     varying vec3 vP, vN; varying vec2 vU; varying vec4 vC; varying vec3 vI;
     void main(){
-      float t = texture2D(uTex, vU).r;
+      ${WHEN(hour)} float t = texture2D(uTex, vU).r, close = smoothstep(14., 5., distance(vP, cameraPosition));
       vec3 alb = lin(mix(uA, uTB, t)); vec3 N = normalize(vN);
+      { float h = texture2D(uTex, vU, 1.).r * .022; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); N = normalize(abs(det) * N - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * close); } // grooves that catch the light
       float ms = smoothstep(.42, .75, texture2D(uNoise, vP.xz * .3 + vP.y * .1).r + .3 * vC.b - .12 * step(vC.b, .01)) * uIn; alb = mix(alb, lin(vec3(.30, .38, .11)) * (.5 + t), ms * .55);
       vec3 c = alb * (SUNC * sat(dot(N, uSun)) * vI.z * vC.a * .8 * mix(1., dapple(vP), uIn) + amb(N.y) * vC.r * mix(1., .7, uIn));
       vec3 Vw = normalize(cameraPosition - vP);
-      c += alb * SUNC * pow(1. - sat(dot(N, Vw)), 3.) * sat(dot(N, uSun) + .4) * .4 * vC.r; c += torch(vP, N, alb);
+      c += alb * SUNC * pow(1. - sat(dot(N, Vw)), 3.) * sat(dot(N, uSun) + .4) * .4 * vC.r; c += last(vP, N, alb, vC.r * vC.r * (.35 + .8 * t)) + alb * vec3(.040, .050, .130) * uPlain + torch(vP, N, alb);
       gl_FragColor = reveal(glade(haze(c, vP, 1.), vP), vP, born(vI.y - .15, uDur, vP).y);
     }`);
+}
+
+/** two forms of one tree: hour 1 stands there by day, hour 2 on the plain at night; in between both are half there */
+const WHEN = (hour = 0) => hour ? `{ float w = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453); if (${hour === 1 ? 'w < uPlain * 1.02 - .01' : 'w > uPlain * 1.02 - .01'}) discard; }` : '';
+
+/** grass, flowers and long leaves. By day they wear the colour of the ground they grow from; at night that of the painting */
+export function meadowMaterial(sh: Shared, tex: THREE.Texture, land: THREE.IUniform, uB: THREE.IUniform, kind: 'grass' | 'flower' | 'strap') {
+  return make(sh, { uLeaf: { value: tex }, uAlb: land, uB, uvScale: { value: 1 }, uDur: { value: 1.1 } }, INST.replace('void place(', 'varying vec3 vG; uniform sampler2D uAlb; uniform vec4 uB; void place(') + `void main(){ place(${kind === 'strap' ? '3.' : '9.'}); vec2 q = vec2(i0.x * 400. - 200., i0.z * 400. - 200.); vG = texture2D(uAlb, vec2((q.x - uB.x) / (uB.y - uB.x), 1. - (q.y - uB.z) / (uB.w - uB.z))).rgb; }`, DAPPLE + /* glsl */ `
+    uniform sampler2D uLeaf; varying vec3 vP, vN, vG; varying vec2 vU; varying vec4 vC; varying vec3 vI;
+    void main(){
+      vec4 t = texture2D(uLeaf, vU); float a = (t.a - .36) / max(fwidth(t.a), .06) + .5; if (a < .05) discard; /*pass*/ if (uPass > .5) { gl_FragColor = vec4(1.); return; }
+      float solid = step(.99, vC.a) * step(abs(vU.x - .75) + abs(vU.y - .985), .004), tip = vC.r, l = mix(dot(t.rgb, vec3(.35, .5, .15)) * 1.15, mix(.50, .95, vC.b), solid), petal = smoothstep(.02, .14, t.b - t.g) * (1. - solid);
+      vec3 N = normalize(vN), Vw = normalize(cameraPosition - vP), day = lin(vG) * mix(.45, 1.5, tip * l) * mix(vec3(.86, 1.06, .80), vec3(1.10, 1.02, .9), vI.x), night = mix(vec3(.022, .036, .008), mix(vec3(.19, .215, .022), vec3(.34, .27, .035), vI.x * .7 + .3 * vC.b), tip * l);
+      ${kind === 'strap' ? 'day = mix(lin(vec3(.20, .36, .08)), lin(vec3(.52, .62, .16)), tip * vC.b); night = mix(vec3(.020, .045, .010), vec3(.20, .24, .020), tip * (.35 + .65 * vC.b));' : ''}
+      vec3 flo = lin(t.rgb) * vec3(.64, .74, .88), c = mix(day, flo, petal) * (SUNC * (.30 + .70 * sat(dot(N, uSun))) * vI.z + amb(.7)) * mix(.55, 1., tip);
+      if (uPlain > .001) { float p = pool(vP), d = distance(vP, cameraPosition), side = .5 + .5 * sat(dot(N, uLast)); vec3 al = mix(mix(night, vec3(.115, .115, .100), .6 * smoothstep(7., 18., d)), flo * 1.25, petal), lit = al * (amb(.8) * 1.7 + vec3(.62, .58, .80) * smoothstep(6., 18., d)) * tip + al * mix(vec3(3.6, 2.15, .62), vec3(1.9, 1.5, 1.7), petal) * (.055 + 1.45 * p) * (.25 + .75 * tip) * side * smoothstep(36., 8., d) + al * vec3(1.6, 1.1, .12) * pow(sat(dot(-Vw, normalize(uGlow + vec3(0., .25, 0.)))), 3.) * tip * tip * (.20 + 1.1 * p) + flo * petal * vec3(.34, .20, .40) * .55;
+        c = mix(c, lit, uPlain); }
+      c += torch(vP, N, day);
+      gl_FragColor = vec4(glade(haze(c, vP, 1.), vP), a);
+    }`, { side: THREE.DoubleSide, alphaToCoverage: true });
 }
 
 export function rockMaterial(sh: Shared, tex: THREE.Texture, dur = .8) {
@@ -268,7 +293,7 @@ export function skyMaterial(sh: Shared) {
       // high thin cloud
       vec2 p = d.xz / (abs(d.y) + .12);
       float n = texture2D(uNoise, p * .05 + uTime * .0006).r * .6 + texture2D(uNoise, p * vec2(.13, .22) - uTime * .0009).b * .4;
-      float k = smoothstep(.48, .78, n) * smoothstep(.01, .16, d.y);
+      float k = smoothstep(.48, .78, n) * smoothstep(.01, .16, d.y) * (1. - uPlain);
       float s = pow(sat(dot(d, uSun)), 3.);
       c = mix(c, mix(vec3(.72, .62, .76), vec3(1.55, 1.1, .74), s + .25) * mix(vec3(1.), vec3(.022, .050, .085), uNight) * mix(vec3(1.), vec3(1.05, .36, .36), uDusk), k * .62);
       // in the camp the wood goes on behind the last trunks: only high up does the sky come through
@@ -292,7 +317,7 @@ export function puffMaterial(sh: Shared, tex: THREE.Texture, smoke: boolean) {
       vP = c + (r * p.x + u * p.y) * size;
       float cell = floor(i1.x * 3.99); vU = (uv + vec2(mod(cell, 2.), 1. - floor(cell / 2.))) * .5;
       float d = distance(c, cameraPosition);
-      vA = ${smoke ? `smoothstep(6.3, 7.5, uE) * smoothstep(0., .08, life) * pow(1. - life, .6)` : `uSky * (1. - i1.y) * smoothstep(size * .35, size * 1.1, d)`}; vK = life;
+      vA = ${smoke ? `(1. - uPlain * .85) * smoothstep(6.3, 7.5, uE) * smoothstep(0., .08, life) * pow(1. - life, .6)` : `(1. - uPlain) * uSky * (1. - i1.y) * smoothstep(size * .35, size * 1.1, d)`}; vK = life;
       gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
     }`, /* glsl */ `
     uniform sampler2D uTex; varying vec2 vU; varying vec3 vP; varying float vA, vK;

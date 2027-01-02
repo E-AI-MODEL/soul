@@ -15,7 +15,7 @@ export class Route {
   shot(id: string): Shot {
     const s = spot(id)!, j = this.w.journey, tall = clamp((1.35 - this.aspect) / .85);
     if (id === 'kamp') return j.arrive; if (id === 'wereld') return j.over;
-    if (s.kind === 'plek') { const e = V(...(s.eye as [number, number, number])), a = V(...(s.aim as [number, number, number])); return { pos: e.addScaledVector(e.clone().sub(a).setY(2).normalize(), tall * (s.close ? 0 : 5)), tgt: a, fov: lerp(s.fov ?? 50, s.close ? 74 : 64, tall), roll: 0 }; }
+    if (s.kind === 'plek') { if (s.tall && tall > .5) return { pos: V(...(s.tall.eye as [number, number, number])), tgt: V(...(s.tall.aim as [number, number, number])), fov: s.tall.fov, roll: 0 }; const e = V(...(s.eye as [number, number, number])), a = V(...(s.aim as [number, number, number])); return { pos: e.addScaledVector(e.clone().sub(a).setY(2).normalize(), tall * (s.close ? 0 : 5)), tgt: a, fov: lerp(s.fov ?? 50, s.close ? 74 : 64, tall), roll: 0 }; }
     if (s.kind === 'prent') { const f = this.t.face(id, this.aspect, 1.26), d = .085 * this.t.art.get(id)!.h; f.pos.y -= d; f.tgt.y -= d; return f; }
     if (s.kind === 'boek') { const a = this.t.art.get('boek')!, k = lerp(.95, 1.5, tall), n = V(Math.sin(a.yaw), 0, Math.cos(a.yaw)); return { pos: a.pos.clone().addScaledVector(n, .62 * k).add(V(0, .95 * k, 0)), tgt: a.pos.clone().addScaledVector(n, .03), fov: 48, roll: 0 }; }
     return this.t.face(id, this.aspect, 1);
@@ -75,7 +75,7 @@ export class Route {
   /** tests and stills: one resting view */
   async still(k: string, v: string) {
     const w = this.w; if (k === 'kaart') { await this.t.show('kaart'); w.sh.uMap.value = this.t.art.get('kaart')!.m.uniforms.uTex.value; w.emerge = Number(v); w.paper = Number(v) < .02 ? 1 : 0; w.pose = w.journey.at(Number(v)); return []; }
-    const [id, yaw = '0', pitch = '0'] = v.split(','), s = spot(id)!; w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; this.look = { yaw: +yaw, pitch: +pitch, zoom: 0 };
+    const [id, yaw = '0', pitch = '0'] = v.split(','), s = spot(id)!; w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.plain = s.plain ?? 0; this.look = { yaw: +yaw, pitch: +pitch, zoom: 0 };
     for (const a of ['vrienden', 'otis', 'uliya', 'lio']) await this.t.show(a); if (id === 'kaart') await this.t.show(id);
     for (const [a, o] of this.t.art) o.m.uniforms.uShow.value = a === id && s.kind !== 'boek' ? 1 : 0;
     w.torch.dir.set(.3, -.2, 1).normalize(); w.torch.pos.set(w.journey.camp.x - 5.51, w.journey.camp.y + 2.44, w.journey.camp.z + 6.44); this.t.hang(w.torch.dir, w.torch.pos);

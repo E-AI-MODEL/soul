@@ -18,7 +18,7 @@ const fromUrl = () => { const id = location.hash.slice(1); return spot(id) ? id 
 let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, intro: EntranceClass, rest: Promise<void> | null = null;
 let flat = false;                       // true: pictures of the same places, with the same butterflies
 let lost = false;                       // true: no 3D on this device; otherwise the live scene takes over from the pictures once it is ready
-let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
+let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number]; plain: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
 let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0;
 const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
@@ -72,13 +72,13 @@ async function go(id: string, push = true) {
   if (flat || goal !== id) return; const from = trip ? trip.from : here;
   if (calm.matches) { await jump(s.kind === 'kaart' ? 'wereld' : id); return; }
   const a = trip ? { ...w.pose } : route.turned(route.shot(here)); route.look = { yaw: 0, pitch: 0, zoom: 0 }; swing.y = swing.p = 0; swing.to = null;
-  trip = { f: route.flight({ pos: a.pos.clone(), tgt: a.tgt.clone(), fov: a.fov, roll: a.roll }, route.shot(id), from, id), t: 0, from, night: [w.night, s.night ?? 0], dusk: [w.dusk, s.dusk ?? 0] }; state(); run();
+  trip = { f: route.flight({ pos: a.pos.clone(), tgt: a.tgt.clone(), fov: a.fov, roll: a.roll }, route.shot(id), from, id), t: 0, from, night: [w.night, s.night ?? 0], dusk: [w.dusk, s.dusk ?? 0], plain: [w.plain, s.plain ?? 0] }; state(); run();
 }
 const inCamp = (id: string) => id === 'kamp' || spot(id)?.up === 'kamp';
 const further = () => rest ??= world!.loadRest().catch(e => { console.warn('SOUL: zonder 3D verder.', e); noWorld(); });
 function arrive(id: string) {
   const first = here === 'nacht'; here = id; goal = ''; trip = null; t0 = -1; sheet = -1; store.set(); if (first) greeted = false;
-  if (!flat) { const w = world!, s = spot(id)!; w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.torch.on = false; w.emerge = 1; w.paper = 0; for (const [k, a] of things.art) a.m.uniforms.uShow.value = k === id && s.kind === 'prent' ? 1 : 0; w.pose = route.shot(id); }
+  if (!flat) { const w = world!, s = spot(id)!; w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.plain = s.plain ?? 0; w.torch.on = false; w.emerge = 1; w.paper = 0; for (const [k, a] of things.art) a.m.uniforms.uShow.value = k === id && s.kind === 'prent' ? 1 : 0; w.pose = route.shot(id); }
   state(); signs(id); say(id); if (spot(id)!.kind === 'boek') open(); else if (!nav.contains(document.activeElement) && document.activeElement !== document.body && (document.activeElement as HTMLElement)?.hidden) verhaal.focus({ preventScroll: true });
   if (spot(id)!.kind === 'kaart' && !flat) { sheet = 0; world!.sh.uMap.value = things.art.get('kaart')!.m.uniforms.uTex.value; state(); }
   if (!flat) { draw(0); run(); setTimeout(() => further(), first ? 900 : 0); }
@@ -118,7 +118,7 @@ function enter(id = fromUrl()) { if (flat) return; flat = true; goal = id; tekst
 async function live() {
   const id = here, fits = () => world && flat && !lost && !goal && here === id && spot(id)?.kind === 'plek'; if (!fits()) return;
   if (!inCamp(id)) await further(); if (!fits()) return; const w = world!, s = spot(id)!;
-  w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.torch.on = false; w.emerge = 1; w.paper = 0; route.look = { yaw: 0, pitch: 0, zoom: 0 }; fit(); w.pose = route.shot(id);
+  w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.plain = s.plain ?? 0; w.torch.on = false; w.emerge = 1; w.paper = 0; route.look = { yaw: 0, pitch: 0, zoom: 0 }; fit(); w.pose = route.shot(id);
   if (!keepsUp()) { noWorld(); return; } flat = false; nav.classList.remove('plat'); state(); draw(0); canvas.classList.add('aan'); run(); setTimeout(further, 900);
 }
 /** can this device draw the scene at all? One picture to prepare everything, then one or two that are timed to the last pixel */
@@ -156,7 +156,7 @@ function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio
 function draw(dt: number) {
   const w = world; if (!w) return;
   if (t0 >= 0) { intro.at(t0); things.hang(w.torch.dir, w.torch.pos); }
-  else if (sheet >= 0) leaf(); else if (trip) { const k = clamp(trip.t / trip.f.time, 0, 1); w.pose = trip.f.at(k); w.night = trip.night[0] + (trip.night[1] - trip.night[0]) * ease(k * 1.25 - .2); w.dusk = trip.dusk[0] + (trip.dusk[1] - trip.dusk[0]) * ease(k * 1.25 - .2);
+  else if (sheet >= 0) leaf(); else if (trip) { const k = clamp(trip.t / trip.f.time, 0, 1); w.pose = trip.f.at(k); w.night = trip.night[0] + (trip.night[1] - trip.night[0]) * ease(k * 1.25 - .2); w.dusk = trip.dusk[0] + (trip.dusk[1] - trip.dusk[0]) * ease(k * 1.25 - .2); w.plain = trip.plain[0] + (trip.plain[1] - trip.plain[0]) * ease(k * 1.25 - .2);
     for (const id of [trip.from, goal]) if (spot(id)?.kind === 'prent') things.art.get(id)!.m.uniforms.uShow.value = id === goal ? ease(k * 1.5 - .5) : 1 - ease(k * 2); if (goal === 'kaart') things.art.get('kaart')!.m.uniforms.uShow.value = ease(k * 1.5 - .5); things.near(w.pose.pos); }
   else if (here !== 'nacht') { w.pose = route.turned(route.shot(here)); things.near(w.pose.pos); if (w.torch.pos.lengthSq() < .01) { intro.at(7.95); w.torch.on = false; w.night = spot(here)!.night ?? 0; things.hang(w.torch.dir, w.torch.pos); w.pose = route.turned(route.shot(here)); } }
   const c = w.cam, p = w.pose; c.position.copy(p.pos); c.up.set(0, 1, 0); c.lookAt(p.tgt); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();

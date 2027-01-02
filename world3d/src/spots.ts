@@ -1,7 +1,7 @@
 /** The places a reader can be and what can be reached from there. Plain data: the pictures for devices without 3D use it too. */
-export interface Spot { id: string; name: string; say: string; up?: string; kind: 'plek' | 'prent' | 'kaart' | 'boek'; to: string[]; eye?: number[]; aim?: number[]; fly?: number[]; fov?: number; night?: number; dusk?: number; close?: boolean }
+export interface Spot { id: string; name: string; say: string; up?: string; kind: 'plek' | 'prent' | 'kaart' | 'boek'; to: string[]; eye?: number[]; aim?: number[]; fly?: number[]; fov?: number; night?: number; dusk?: number; plain?: number; close?: boolean; /** for a tall screen */ tall?: { eye: number[]; aim: number[]; fov: number } }
 const PLACES = ['kamp', 'spar', 'koningsboom', 'borealis', 'telios', 'berg-en-dal', 'runevaar', 'moeras', 'grus', 'sculptor', 'eloria', 'tualu'];
-const plek = (id: string, name: string, say: string, eye: number[], aim: number[], fly: number[], hour: { night?: number; dusk?: number; close?: boolean } = {}, to: string[] = [], fov = 50): Spot => ({ id, name, say, up: 'wereld', kind: 'plek', eye, aim, fly, to, fov, ...hour });
+const plek = (id: string, name: string, say: string, eye: number[], aim: number[], fly: number[], hour: { night?: number; dusk?: number; plain?: number; close?: boolean; tall?: Spot['tall'] } = {}, to: string[] = [], fov = 50): Spot => ({ id, name, say, up: 'wereld', kind: 'plek', eye, aim, fly, to, fov, ...hour });
 const prent = (id: string, name: string, up: string, say: string): Spot => ({ id, name, say, up, kind: 'prent', to: [] });
 /** eye and aim: where one stands and looks; fly: where the butterfly of this place hovers, seen from above, and how far the place reaches around it */
 export const SPOTS: Spot[] = [
@@ -9,7 +9,7 @@ export const SPOTS: Spot[] = [
   { id: 'wereld', name: 'De hele wereld', say: 'Dit is de wereld van SOUL. Waar vlieg je heen?', up: 'kamp', kind: 'plek', to: PLACES },
   plek('spar', 'Spar van Uliya', 'Hoog in de boom brandt licht. Hier woont Uliya.', [-5, 6, 15.5], [-16, 6.6, 1.7], [-16.3, 21, 1.8, 6], { close: true }, ['uliya']),
   plek('koningsboom', 'Koningsboom', 'Een grote boom staat midden in de vlakte, vlak bij de rivier.', [6.4, 4.7, 15], [9.3, 4.1, -6], [11.4, 14, -5.7, 7], { close: true }, ['lio']),
-  plek('borealis', 'Vlaktes van Borealis', 'Hier is alles open en wijd. Kijk omhoog: daar is de Melkweg.', [15.2, 2.6, 2.7], [24, 9.5, -40], [33, 5, -24, 9], { night: .94 }, [], 62),
+  plek('borealis', 'Vlaktes van Borealis', 'Hier is alles open en wijd. Kijk omhoog: daar is de Melkweg.', [2.89, 2.118, -2.93], [42.398, 4.729, 3.327], [33, 5, -24, 9], { night: 1, plain: 1, close: true, tall: { eye: [-.075, 2.15, -3.398], aim: [40, 6.2, -3.4], fov: 64 } }, [], 50),
   plek('telios', 'Telios', 'Een vulkaan die rookt. Kijk hoe de lava naar beneden stroomt.', [32, 15, 44], [48, 7, 17], [48.6, 17, 16.8, 15]),
   plek('berg-en-dal', 'Berg en Dal', 'Tussen de bergen liggen meren. Volg het water maar naar beneden.', [52, 20, -12], [68, 10, -50], [66, 23, -38, 20]),
   plek('runevaar', 'Runevaar', 'Diepe, rode ravijnen. Boven de rotsen staan de sterren.', [13, 9, -36], [18, 5, -62], [18, 12, -61, 20], { night: .84 }),

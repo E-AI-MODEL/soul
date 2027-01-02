@@ -48,12 +48,12 @@ def spray(seed):
     rng = np.random.default_rng(seed); im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
     tw = [(S * .5, S * .5)]
     at = []
-    for i in range(15):
-        a = i * 2.39996 + seed; r = S * .30 * math.sqrt((i + .6) / 15); x, y = S / 2 + r * math.cos(a), S / 2 + r * math.sin(a) * .9
-        dr.line([tw[0], ((tw[0][0] + x) / 2 + rng.uniform(-30, 30), (tw[0][1] + y) / 2 - 20), (x, y)], fill=(92, 66, 40, 255), width=10); at.append((x, y, a))
+    for i in range(24):   # boughs to both sides of one twig that runs from left to right, the leaves hanging from it
+        q = (i + .5) / 24; x = S * (.12 + .74 * q) + rng.normal(0, S * .02); y = S * (.30 + .10 * math.sin(q * 3 + seed)) + S * (rng.uniform(-.16, .34)) * math.sin(math.pi * (q * .8 + .14))
+        dr.line([(x - S * .05, S * (.33 + .10 * math.sin(q * 3 + seed))), (x, y)], fill=(92, 66, 40, 255), width=8); at.append((x, y, math.pi / 2 - (q - .5) * 1.5 + rng.normal(0, .45)))
+    at = [at[k] for k in rng.permutation(len(at))]; at.sort(key=lambda p: -p[1] + rng.normal(0, 60))
     for i, (x, y, a) in sorted(enumerate(at), key=lambda q: -q[0]):   # outer leaves behind, inner ones on top
-        d = a * .55 + .45 * (math.pi / 2 if math.sin(a) > -.4 else a) if False else a + rng.normal(0, .25); q = 1 - i / 15
-        palmate(dr, rng, x, y, d, S * rng.uniform(.17, .23), .40 + .42 * q)
+        palmate(dr, rng, x, y, a, S * rng.uniform(.12, .17), .34 + .52 * (1 - i / 24))
     return im
 
 
@@ -64,13 +64,13 @@ def violets(seed):
         x = S * (.5 + rng.normal(0, .17)); h = S * rng.uniform(.25, .7); b = (x / S - .5) * 1.1 + rng.normal(0, .2); l = rng.uniform(.34, .75); w = rng.uniform(5, 10)
         p = [(x + b * h * .5 * t * t, S - h * t) for t in np.linspace(0, 1, 7)]; c = tuple(int(255 * l * k) for k in (.80, .92, .42)) + (255,)
         dr.polygon([(q[0] - w * (1 - t), q[1]) for q, t in zip(p, np.linspace(0, 1, 7))] + [(q[0] + w * (1 - t), q[1]) for q, t in zip(p, np.linspace(0, 1, 7))][::-1], fill=c)
-    heads = sorted([(S * (.5 + rng.normal(0, .19)), S * rng.uniform(.10, .62)) for _ in range(25)], key=lambda q: q[1])
+    heads = sorted([(S * (.5 + rng.normal(0, .23)), S * rng.uniform(.10, .74)) for _ in range(20)], key=lambda q: q[1])
     for x, y in heads:
         x = min(max(x, S * .1), S * .9); dr.line([(S / 2 + (x - S / 2) * .5, S), (x, y)], fill=(84, 92, 44, 255), width=6)
     for j, (x, y) in enumerate(heads):
-        tone = rng.random(); base = np.array([196, 128, 226]) * (1 - tone) + np.array([232, 150, 214]) * tone
-        for k in range(8):
-            a, r = rng.uniform(0, 6.28), rng.uniform(0, 50); cx, cy = x + r * math.cos(a), y + r * .75 * math.sin(a); l = .62 + .40 * (1 - (cy - y + 50) / 100) + rng.uniform(-.06, .06); q = rng.uniform(13, 19); a0 = rng.uniform(0, 1.5)
+        tone = rng.random(); base = np.array([176, 128, 226]) * (1 - tone) + np.array([240, 176, 220]) * tone
+        for k in range(6):
+            a, r = rng.uniform(0, 6.28), rng.uniform(0, 36); cx, cy = x + r * math.cos(a), y + r * .75 * math.sin(a); l = .62 + .40 * (1 - (cy - y + 50) / 100) + rng.uniform(-.06, .06); q = rng.uniform(13, 19); a0 = rng.uniform(0, 1.5)
             for m in range(4):
                 b = a0 + m * math.pi / 2; px, py = cx + q * .8 * math.cos(b), cy + q * .8 * math.sin(b)
                 dr.ellipse([px - q * .78, py - q * .78, px + q * .78, py + q * .78], fill=tuple(int(min(255, v * (l - .06 * (m % 2)))) for v in base) + (255,))
@@ -123,9 +123,9 @@ def blades(seed, n=17, wide=.42, segs=3):
     return m
 
 
-def stand(cell, n, seed, w=1.0):
+def stand(cell, n, seed, w=1.0):  # seed: the first angle
     """upright cards through one middle, for what stands farther off"""
-    rng = np.random.default_rng(seed); m = Mesh()
+    rng = np.random.default_rng(int(seed * 10)); m = Mesh()
     for i in range(n):
         a = i * math.pi / n + seed; u = np.array([math.cos(a), 0, math.sin(a)]) * .5 * w; o = np.array([-u[2], 0, u[0]]) * rng.uniform(-.4, .4)
         P = [o - u - [0, .05, 0], o + u - [0, .05, 0], o + u + [0, .95, 0], o - u + [0, .95, 0]]
@@ -155,8 +155,8 @@ def fluted(m, pts, r, seg, rings, deep=.16, twist=1.0, seed=0, v0=0.0):
     rr = np.interp(np.interp(q * s[-1], s, np.linspace(0, 1, len(s))), t, r); T = unit(np.gradient(P, axis=0)); u = basis(T[0])[:, 0]; a = np.arange(seg + 1) / seg * 2 * np.pi; L_ = q * s[-1]; V, N, U, C = [], [], [], []
     for i in range(rings):
         u = unit(u - T[i] * (u @ T[i])); w = np.cross(T[i], u); d = np.cos(a)[:, None] * u + np.sin(a)[:, None] * w; b = a + twist * L_[i]
-        g = .5 * np.sin(b * 5 + 1.3 * np.sin(L_[i] * 1.1 + seed)) + .32 * np.sin(b * 11 + 2.1 + 1.7 * np.sin(L_[i] * .8)) + .18 * np.sin(b * 19 + seed); g = np.sign(g) * np.abs(g) ** .8
-        V.append(P[i] + d * (rr[i] * (1 + deep * g))[:, None]); N.append(d); U.append(np.stack([a / (2 * np.pi) * max(1, round(rr[i] * 5)) if False else a / (2 * np.pi) * (4 if r[0] > .4 else 2 if r[0] > .12 else 1), np.full(seg + 1, v0 + L_[i] * .42)], 1)); C.append(np.column_stack([np.clip(.62 + .42 * g, .12, 1), 0 * a, .15 + 0 * a, 0 * a + 1]))
+        g = .40 * np.sin(b * 4 + 1.3 * np.sin(L_[i] * 1.1 + seed)) + .36 * np.sin(b * 11 + 2.1 + 1.7 * np.sin(L_[i] * .8)) + .30 * np.sin(b * 19 + seed + 1.2 * np.sin(L_[i] * 1.7)); g = np.sign(g) * np.abs(g) ** .8
+        V.append(P[i] + d * (rr[i] * (1 + deep * g))[:, None]); N.append(d); U.append(np.stack([a / (2 * np.pi) * max(1, round(rr[i] * 5)) if False else a / (2 * np.pi) * (3 if r[0] > .4 else 1), np.full(seg + 1, v0 + L_[i] * .22)], 1)); C.append(np.column_stack([np.clip(.62 + .42 * g, .12, 1), 0 * a, .15 + 0 * a, 0 * a + 1]))
     I = [x for i in range(rings - 1) for j in range(seg) for k in (i * (seg + 1) + j,) for x in ((k, k + 1, k + seg + 1), (k + 1, k + seg + 2, k + seg + 1))]
     V = np.concatenate(V); n = normals(V, np.array(I)); flip = np.sign((n * np.concatenate(N)).sum(1, keepdims=True)); m.add(V, n * np.where(flip == 0, 1, flip), np.concatenate(U), np.concatenate(C), I)
     return P, rr
@@ -167,7 +167,7 @@ def great_tree(seed=6):
     px = lambda *a: [painted(x / 768, y / 512, Z + d) for x, y, d in a]
     foot = np.array([KING[0], KG - .25, KING[1]])
     trunk = [foot, *px((56, 296, 0), (36, 250, 0), (31, 200, 0), (42, 160, -.1), (66, 126, -.2), (96, 104, -.35))]
-    r = np.array([74, 56, 46, 43, 43, 36, 23]) * W; fluted(wood, trunk, r, 44, 46, .13, .55, 1)
+    r = np.array([74, 56, 46, 43, 43, 36, 23]) * W; fluted(wood, trunk, r, 44, 46, .085, .55, 1)
     arms = [(px((72, 124, -.2), (106, 102, -.35), (140, 86, -.6), (180, 66, -.9), (214, 54, -1.2), (260, 55, -1.5), (294, 50, -1.7)), (25, 19, 15, 11.5, 8, 4.5, 2.0)),
             (px((120, 98, -.4), (152, 104, -.2), (176, 97, .0), (206, 89, .3), (240, 100, .5), (268, 112, .7)), (10, 9, 8, 6.5, 4, 1.8)),
             (px((88, 110, -.2), (112, 78, .3), (140, 50, .9), (186, 28, 1.5), (236, 18, 2.1), (310, 20, 2.6), (372, 26, 3.0)), (16, 13, 10, 7.5, 5.5, 3.5, 1.5)),
@@ -182,27 +182,33 @@ def great_tree(seed=6):
         e = painted(x / 768, .6, Z + d); e[1] = ground(e[0], e[2]) - .07; a = foot + [0, .95, 0] + (e - foot) * [.25, 0, .25]; fluted(wood, [a, a * .45 + e * .55 + [0, -.13, 0], a * .2 + e * .8 + [0, -.02, 0], e], np.array([w * 1.25, w, w * .62, 3]) * W, 9, 9, .12, .6, k)
     # twigs by EZ-Tree along the outer half of every limb; what would close the open sky of the painting is left out
     tw = json.loads((WORK / "trees.json").read_text()); grown = [np.array(b, float) for b in tw["twig"]["branches"] + tw["twigB"]["branches"]]; hi = max(b[:, 1].max() for b in grown)
-    free = lambda p: (lambda u, v, z: not (z > .5 and -.02 < v < .60 and u > (.16 if v > .24 else .36 if v > .13 else .56 if v > .05 else .60)))(*seen(p)) or min(np.linalg.norm(P - p, axis=1).min() for P, _ in lines[:3]) < .42
+    free = lambda p: (lambda u, v, z: not (z > .5 and -.12 < v < .60 and u > (-.05 if v > -.01 else .50)))(*seen(p)) or min(np.linalg.norm(P[len(P) * 6 // 10:] - p, axis=1).min() for P, _ in lines[:3]) < .36
     tips = []
     for n, (P, rr) in enumerate(lines):
-        for i in range(11 if n < 3 else 15):
-            q = .40 + .60 * (i + .5) / (11 if n < 3 else 15); at = P[int(q * (len(P) - 1))]; d = unit(P[min(len(P) - 1, int(q * (len(P) - 1)) + 1)] - P[max(0, int(q * (len(P) - 1)) - 1)]); o = unit(d * rng.uniform(.4, .9) + unit(rng.normal(size=3) + [0, .35, 0]) * .8); ln = (.62 if n < 3 else 1.15) * rng.uniform(.7, 1.2); M = basis(o)
+        for i in range(7 if n < 3 else 13):
+            q = .62 + .38 * (i + .5) / 7 if n < 3 else .50 + .50 * (i + .5) / 13; at = P[int(q * (len(P) - 1))]; d = unit(P[min(len(P) - 1, int(q * (len(P) - 1)) + 1)] - P[max(0, int(q * (len(P) - 1)) - 1)]); o = unit(d * rng.uniform(.4, .9) + unit(rng.normal(size=3) + [0, .35, 0]) * .8); ln = (.62 if n < 3 else 1.15) * rng.uniform(.7, 1.2); M = basis(o)
             piece = [b for b in (tw["twig"] if i % 2 else tw["twigB"])["branches"]]
             for j, b in enumerate(piece):
                 b = np.array(b, float); q3 = at + (b[:, [0]] * M[:, 0] + b[:, [2]] * M[:, 1] + b[:, [1]] * M[:, 2]) / hi * ln
                 if not all(free(x) for x in q3[::2]):
                     continue
                 tube(wood, q3[::2] if len(q3) > 4 else q3, np.maximum(b[:, 3][::2] if len(q3) > 4 else b[:, 3], .0) / hi * ln * 1.0 + .006, 4, (.6, 0, .2, 1), 1.2, 1); tips.append((q3[-1], n)); tips.append((q3[len(q3) // 2], n))
-    for (x, y, d) in ((300, 48, -1.7), (322, 62, -1.7), (286, 40, -1.6), (262, 44, -1.5), (272, 112, .7), (290, 104, .7), (254, 90, .6), (236, 84, .5), (284, 118, .7), (374, 18, 3.0), (396, 30, 3.0), (414, 36, 3.1), (350, 18, 2.8), (388, 56, 3.0), (330, 30, 2.7), (306, 12, 2.5)):
-        tips += [(painted(x / 768, y / 512, Z + d + o), 0) for o in (-.25, .1)]
+    hand = []
+    for (x, y, d) in ((300, 48, -1.7), (322, 62, -1.7), (286, 40, -1.6), (262, 44, -1.5), (272, 112, .7), (290, 104, .7), (254, 90, .6), (236, 84, .5), (284, 118, .7), (374, 18, 3.0), (396, 30, 3.0), (414, 36, 3.1), (350, 18, 2.8), (388, 56, 3.0), (330, 30, 2.7), (306, 12, 2.5), (200, 22, 1.5), (230, 14, 2.0), (262, 20, 2.1), (284, 26, 2.3), (170, 34, 1.2), (215, 36, 1.3), (246, 32, -1.3), (276, 60, -1.6), (222, 78, .4), (262, 104, .6)):
+        hand += [] if x > 385 else [(painted((x + rng.uniform(-7, 7)) / 768, (y + rng.uniform(-5, 5)) / 512, Z + d + o), 9) for o in (-.2, .1)]
+    ends = np.concatenate([P[len(P) // 2:] for P, _ in lines[:3]])
+    for c, _ in hand[::2]:   # every spray hangs on a twig of a painted limb
+        a = ends[np.linalg.norm(ends - c - [0, .06, 0], axis=1).argmin()]; fluted(wood, [a, (a + c) / 2 + [0, .06, 0], c], np.array([.030, .020, .008]), 5, 5, 0, 0, 1)
     mid = np.array([KING[0], KG + 4.6, KING[1]])
-    for c, n in tips:
-        if not free(c):
+    for c, n in tips + hand:
+        if n < 9 and not free(c):
             continue
-        for k in range(1 if n < 3 else 2):
-            p = c + rng.normal(0, .12 if n < 3 else .26, 3); out = unit(unit(p - mid) + [0, .25, 0]); ao = float(np.clip(.45 + .42 * (np.linalg.norm(p - mid) / 4.5), .3, 1)); s = rng.uniform(.58, .80) if n < 3 else rng.uniform(.85, 1.25)
-            d = unit(out * .4 + rng.normal(0, .45, 3) + unit(EYE3 - p) * .55); B = basis(d); rl = rng.uniform(-.7, .7); u, v = B[:, 0] * math.cos(rl) + B[:, 1] * math.sin(rl), -B[:, 0] * math.sin(rl) + B[:, 1] * math.cos(rl); q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]) * s / 2; e = p + q[:, :1] * u + q[:, 1:] * v + d * np.array([[0.], [.0], [.10], [.10]]) * s
-            leaves.add(e, [unit(out + (x - p) * .8 / s + d * .3) for x in e], quv("spray" if rng.random() < .5 else "sprayB", [0, 1, 1, 0], [1, 1, 0, 0]), [(ao * k2, 1, rng.uniform(.2, .9), 1) for k2 in (.8, .8, 1, 1)], [(0, 1, 2), (0, 2, 3)])
+        if n < 3 and rng.random() > (.22 if seen(c)[0] > .02 else .6):
+            continue
+        for k in range(1):
+            p = c + rng.normal(0, .12 if n < 3 else .26, 3); out = unit(unit(p - mid) + [0, .25, 0]); ao = float(np.clip(.45 + .42 * (np.linalg.norm(p - mid) / 4.5), .3, 1)); s = rng.uniform(.38, .56) if n < 3 or n == 9 else rng.uniform(.55, .85)
+            d = unit(out * .4 + rng.normal(0, .45, 3) + unit(EYE3 - p) * .55); B = basis(d); rl = rng.uniform(-.45, .45); d = unit(d * [1, .35, 1]); B = np.stack([unit(np.cross([0, 1, 0], d)), np.zeros(3), d], 1); B[:, 1] = np.cross(d, B[:, 0]); u, v = B[:, 0] * math.cos(rl) + B[:, 1] * math.sin(rl), -B[:, 0] * math.sin(rl) + B[:, 1] * math.cos(rl); q = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)]) * s / 2; e = p + q[:, :1] * u + q[:, 1:] * v + d * np.array([[0.], [.0], [.10], [.10]]) * s
+            leaves.add(e, [unit(out + (x - p) * .8 / s + d * .3) for x in e], quv("spray" if rng.random() < .5 else "sprayB", [0, 1, 1, 0] if rng.random() < .5 else [1, 0, 0, 1], [1, 1, 0, 0]), [(ao * k2, 1, rng.uniform(.2, .9), 1) for k2 in (.8, .8, 1, 1)], [(0, 1, 2), (0, 2, 3)])
     for m in (wood, leaves):
         m.p = [(p - [KING[0], KG, KING[1]]) / SIZE for p in m.p]
     return leaves, wood
@@ -221,14 +227,17 @@ def sow():
         d, _ = polyline_dist(x[None], z[None], river); return (d[0] > 1.25) & (ground(x, z) > .55) & (ground(x, z) < 3.4) & (np.hypot(x - KING[0], z - KING[1]) > .9) & (np.hypot((x - swamp[0]) / 1.9, z - swamp[1]) > 8)
     def ring(c, r0, r1, n, pw=.5):
         r = r0 + (r1 - r0) * rng.random(n) ** pw; a = rng.uniform(0, 2 * np.pi, n); x, z = c[0] + np.cos(a) * r, c[1] + np.sin(a) * r; k = dry(x, z); return x[k], z[k]
-    day = np.array([6.4, 15.0])
-    near = [ring(EYE, .55, 9, 2700, .72)]; x, z = np.concatenate([a[0] for a in near]), np.concatenate([a[1] for a in near]); out["gras"] = records(x, z, rng.uniform(.17, .30, len(x)), rng)
-    far = [ring(EYE, 5, 15, 1700, .62), ring(EYE, 13, 40, 3000, .62), ring(day, 9, 22, 700, .7)]; x, z = np.concatenate([a[0] for a in far]), np.concatenate([a[1] for a in far]); d = np.hypot(x - EYE[0], z - EYE[1]); out["halm"] = records(x, z, np.clip(.30 + d * .008, .3, .55) * rng.uniform(.8, 1.2, len(x)), rng)
+    day = np.array([6.4, 15.0]); TALL = EYE - F * 3
+    near = [ring(EYE, .5, 4.6, 3100, .62), ring(TALL, .5, 3.4, 1500, .62)]; x, z = np.concatenate([a[0] for a in near]), np.concatenate([a[1] for a in near]); out["gras"] = records(x, z, rng.uniform(.095, .165, len(x)), rng)
+    far = [ring(EYE, 2.2, 11, 6200, .66), ring(EYE, 9, 40, 4200, .6), ring(day, 9, 22, 700, .7)]; x, z = np.concatenate([a[0] for a in far]), np.concatenate([a[1] for a in far]); d = np.hypot(x - EYE[0], z - EYE[1]); out["halm"] = records(x, z, np.clip(.135 + d * .0095, .15, .42) * rng.uniform(.8, 1.2, len(x)), rng)
     # the violet drifts, where the painting has them: (u from, u to, v from, v to, how many)
     at = []
-    for u0, u1, v0, v1, n in ((.00, .24, .705, .775, 60), (.10, .40, .865, .965, 62), (.84, 1.0, .775, .84, 42), (.62, .90, .895, .965, 44), (.30, .74, .655, .70, 26), (-.35, .0, .70, .95, 40), (1.0, 1.35, .72, .95, 40)):
+    for u0, u1, v0, v1, n in ((.00, .24, .705, .775, 60), (.10, .40, .865, .965, 62), (.84, 1.0, .775, .84, 42), (.62, .90, .895, .965, 44), (.30, .74, .655, .70, 26), (-.35, .0, .70, .95, 40), (1.0, 1.35, .72, .95, 40), (.50, .57, .84, .95, 9), (.14, .5, .76, .84, 22), (.55, .85, .78, .88, 22)):
         u, v = rng.uniform(u0, u1, n), rng.uniform(v0, v1, n); z = UP / ((v - HORIZON) * 2 * T_); p = np.array([painted(a, b, c) for a, b, c in zip(u, v, z)]); at.append(p[:, [0, 2]])
-    c = ring(EYE, 3, 24, 190, .7); at.append(np.stack(c, 1)); p = np.concatenate(at); p = p[dry(p[:, 0], p[:, 1])]; out["viool"] = records(p[:, 0], p[:, 1], rng.uniform(.17, .27, len(p)) * np.clip(np.hypot(*(p - EYE).T) * .09 + .72, .8, 1.5), rng)
+    c = ring(EYE, 3, 24, 190, .7); at.append(np.stack(c, 1))
+    for s, d, n in ((-.55, 1.7, 20), (.62, 2.0, 24), (-.15, 2.9, 14)):   # the same drifts for a tall screen, which looks from farther back
+        at.append(TALL + F * d + R * s + rng.normal(0, .22, (n, 2)))
+    p = np.concatenate(at); p = p[dry(p[:, 0], p[:, 1])]; out["viool"] = records(p[:, 0], p[:, 1], rng.uniform(.10, .175, len(p)) * np.clip(np.hypot(*(p - EYE).T) * .09 + .72, .8, 1.5), rng)
     q = [painted(u, .9, z) for u, z in ((.035, 1.95), (.115, 2.25), (-.06, 2.5), (.965, 2.0), (.90, 2.5), (1.06, 2.5), (1.2, 2.3), (-.2, 2.2))]; out["lelie"] = records([a[0] for a in q], [a[2] for a in q], np.array([.62, .44, .6, .58, .40, .6, .5, .6]), rng)
     out["nacht"] = records([KING[0]], [KING[1]], [SIZE], rng, 0.0)
     blob, index, n = [], {}, 0
@@ -237,10 +246,10 @@ def sow():
     (OUT / "weide.bin").write_bytes(b"".join(blob)); print(index, "weide.bin", (OUT / "weide.bin").stat().st_size // 1024, "KiB")
     at = lambda u, v: (painted(u, v, 1) - EYE3)
     a, b = at(.50, .50), at(.96, .0); z = UP / ((.745 - HORIZON) * 2 * T_); pool = painted(.60, .745, z)
-    (OUT / "weide.json").write_text(json.dumps({"plants": index, "eye": EYE3.round(3).tolist(), "aim": (EYE3 + np.array([F[0], (HORIZON - .5) * 2 * T_, F[1]]) * 40).round(3).tolist(), "glow": unit(at(.53, .565)).round(4).tolist(), "way": unit(np.cross(a, b)).round(4).tolist(), "along": unit(a).round(4).tolist(), "last": unit([*(F * -.10 + R * .85)[:1], .42, (F * -.10 + R * .85)[1]]).round(4).tolist(), "pool": [round(float(pool[0]), 2), round(float(pool[2]), 2), 2.9]}))
+    (OUT / "weide.json").write_text(json.dumps({"plants": index, "eye": EYE3.round(3).tolist(), "tall": [*(EYE - F * 3).round(3).tolist()], "aim": (EYE3 + np.array([F[0], (HORIZON - .5) * 2 * T_, F[1]]) * 40).round(3).tolist(), "glow": unit(at(.475, .565)).round(4).tolist(), "way": unit(np.cross(a, b)).round(4).tolist(), "along": unit(a).round(4).tolist(), "last": unit([*(F * -.10 + R * .85)[:1], .42, (F * -.10 + R * .85)[1]]).round(4).tolist(), "pool": [round(float(pool[0]), 2), round(float(pool[2]), 2), 2.9]}))
     print((OUT / "weide.json").read_text())
 
 
 if __name__ == "__main__":
     atlas(); sow()
-    lf, wd = great_tree(); save_meshes("meadow", {"gras.leaf": blades(1), "halm.leaf": stand("grass", 2, .4, 1.5), "halmL.leaf": stand("grass", 1, .4, 1.7), "viool.leaf": stand("violet", 3, .2), "lelie.leaf": strap(2), "nacht.leaf": lf, "nacht.wood": wd})
+    lf, wd = great_tree(); save_meshes("meadow", {"gras.leaf": blades(1, 13), "halm.leaf": stand("grass", 2, .4, 1.5), "halmL.leaf": stand("grass", 1, .4, 1.7), "viool.leaf": stand("violet", 3, .2), "lelie.leaf": strap(2), "nacht.leaf": lf, "nacht.wood": wd})
