@@ -1,0 +1,346 @@
+{
+ "1280x800": {
+  "cam=0,100,128,0,38.434,49.199,35": {
+   "na": {
+    "driehoeken": 405528,
+    "tekenopdrachten": 136
+   },
+   "voor": {
+    "driehoeken": 448993,
+    "tekenopdrachten": 136
+   }
+  },
+  "plek=wereld": {
+   "na": {
+    "driehoeken": 401604,
+    "tekenopdrachten": 142
+   },
+   "voor": {
+    "driehoeken": 444811,
+    "tekenopdrachten": 142
+   }
+  },
+  "plek=berg-en-dal": {
+   "na": {
+    "driehoeken": 242164,
+    "tekenopdrachten": 60
+   },
+   "voor": {
+    "driehoeken": 255160,
+    "tekenopdrachten": 59
+   }
+  },
+  "plek=koningsboom": {
+   "voor": {
+    "driehoeken": 396185,
+    "tekenopdrachten": 107
+   },
+   "na": {
+    "driehoeken": 370000,
+    "tekenopdrachten": 108
+   }
+  },
+  "plek=grus": {
+   "na": {
+    "driehoeken": 356347,
+    "tekenopdrachten": 84
+   },
+   "voor": {
+    "driehoeken": 377679,
+    "tekenopdrachten": 83
+   }
+  },
+  "plek=runevaar": {
+   "na": {
+    "driehoeken": 224137,
+    "tekenopdrachten": 72
+   },
+   "voor": {
+    "driehoeken": 225407,
+    "tekenopdrachten": 71
+   }
+  },
+  "plek=telios": {
+   "na": {
+    "driehoeken": 290364,
+    "tekenopdrachten": 81
+   },
+   "voor": {
+    "driehoeken": 314135,
+    "tekenopdrachten": 80
+   }
+  },
+  "plek=moeras": {
+   "voor": {
+    "driehoeken": 320855,
+    "tekenopdrachten": 91
+   },
+   "na": {
+    "driehoeken": 308039,
+    "tekenopdrachten": 92
+   }
+  },
+  "plek=sculptor": {
+   "na": {
+    "driehoeken": 343160,
+    "tekenopdrachten": 84
+   },
+   "voor": {
+    "driehoeken": 363728,
+    "tekenopdrachten": 83
+   }
+  },
+  "plek=eloria": {
+   "voor": {
+    "driehoeken": 369300,
+    "tekenopdrachten": 67
+   },
+   "na": {
+    "driehoeken": 347966,
+    "tekenopdrachten": 68
+   }
+  },
+  "plek=spar": {
+   "na": {
+    "driehoeken": 358607,
+    "tekenopdrachten": 128
+   },
+   "voor": {
+    "driehoeken": 389293,
+    "tekenopdrachten": 127
+   }
+  },
+  "plek=kamp": {
+   "voor": {
+    "driehoeken": 436924,
+    "tekenopdrachten": 129
+   },
+   "na": {
+    "driehoeken": 405658,
+    "tekenopdrachten": 129
+   }
+  },
+  "plek=tualu": {
+   "na": {
+    "driehoeken": 307398,
+    "tekenopdrachten": 85
+   },
+   "voor": {
+    "driehoeken": 315348,
+    "tekenopdrachten": 85
+   }
+  },
+  "plek=borealis": {
+   "voor": {
+    "driehoeken": 429565,
+    "tekenopdrachten": 98
+   },
+   "na": {
+    "driehoeken": 409007,
+    "tekenopdrachten": 98
+   }
+  },
+  "kaart=0": {
+   "na": {
+    "driehoeken": 405510,
+    "tekenopdrachten": 127
+   },
+   "voor": {
+    "driehoeken": 448975,
+    "tekenopdrachten": 127
+   }
+  },
+  "kaart=.5": {
+   "voor": {
+    "driehoeken": 447321,
+    "tekenopdrachten": 136
+   },
+   "na": {
+    "driehoeken": 403844,
+    "tekenopdrachten": 136
+   }
+  },
+  "kaart=.8": {
+   "voor": {
+    "driehoeken": 444523,
+    "tekenopdrachten": 137
+   },
+   "na": {
+    "driehoeken": 401334,
+    "tekenopdrachten": 137
+   }
+  }
+ },
+ "390x844": {
+  "cam=0,100,128,0,38.434,49.199,35": {
+   "na": {
+    "driehoeken": 250328,
+    "tekenopdrachten": 99
+   },
+   "voor": {
+    "driehoeken": 267147,
+    "tekenopdrachten": 99
+   }
+  },
+  "plek=wereld": {
+   "voor": {
+    "driehoeken": 286863,
+    "tekenopdrachten": 128
+   },
+   "na": {
+    "driehoeken": 267066,
+    "tekenopdrachten": 128
+   }
+  },
+  "plek=berg-en-dal": {
+   "voor": {
+    "driehoeken": 205404,
+    "tekenopdrachten": 53
+   },
+   "na": {
+    "driehoeken": 194492,
+    "tekenopdrachten": 54
+   }
+  },
+  "plek=koningsboom": {
+   "voor": {
+    "driehoeken": 220645,
+    "tekenopdrachten": 97
+   },
+   "na": {
+    "driehoeken": 213874,
+    "tekenopdrachten": 98
+   }
+  },
+  "plek=grus": {
+   "voor": {
+    "driehoeken": 278817,
+    "tekenopdrachten": 81
+   },
+   "na": {
+    "driehoeken": 263267,
+    "tekenopdrachten": 82
+   }
+  },
+  "plek=runevaar": {
+   "voor": {
+    "driehoeken": 148604,
+    "tekenopdrachten": 58
+   },
+   "na": {
+    "driehoeken": 149872,
+    "tekenopdrachten": 59
+   }
+  },
+  "plek=telios": {
+   "voor": {
+    "driehoeken": 239818,
+    "tekenopdrachten": 72
+   },
+   "na": {
+    "driehoeken": 223266,
+    "tekenopdrachten": 72
+   }
+  },
+  "plek=moeras": {
+   "na": {
+    "driehoeken": 206101,
+    "tekenopdrachten": 91
+   },
+   "voor": {
+    "driehoeken": 213437,
+    "tekenopdrachten": 90
+   }
+  },
+  "plek=sculptor": {
+   "na": {
+    "driehoeken": 243366,
+    "tekenopdrachten": 79
+   },
+   "voor": {
+    "driehoeken": 257862,
+    "tekenopdrachten": 78
+   }
+  },
+  "plek=eloria": {
+   "na": {
+    "driehoeken": 254316,
+    "tekenopdrachten": 62
+   },
+   "voor": {
+    "driehoeken": 268112,
+    "tekenopdrachten": 61
+   }
+  },
+  "plek=spar": {
+   "voor": {
+    "driehoeken": 308454,
+    "tekenopdrachten": 114
+   },
+   "na": {
+    "driehoeken": 283550,
+    "tekenopdrachten": 115
+   }
+  },
+  "plek=kamp": {
+   "voor": {
+    "driehoeken": 284075,
+    "tekenopdrachten": 121
+   },
+   "na": {
+    "driehoeken": 272535,
+    "tekenopdrachten": 121
+   }
+  },
+  "plek=tualu": {
+   "voor": {
+    "driehoeken": 257994,
+    "tekenopdrachten": 87
+   },
+   "na": {
+    "driehoeken": 253058,
+    "tekenopdrachten": 87
+   }
+  },
+  "plek=borealis": {
+   "na": {
+    "driehoeken": 285299,
+    "tekenopdrachten": 87
+   },
+   "voor": {
+    "driehoeken": 294129,
+    "tekenopdrachten": 87
+   }
+  },
+  "kaart=0": {
+   "na": {
+    "driehoeken": 366345,
+    "tekenopdrachten": 122
+   },
+   "voor": {
+    "driehoeken": 405944,
+    "tekenopdrachten": 122
+   }
+  },
+  "kaart=.5": {
+   "voor": {
+    "driehoeken": 380591,
+    "tekenopdrachten": 129
+   },
+   "na": {
+    "driehoeken": 345428,
+    "tekenopdrachten": 129
+   }
+  },
+  "kaart=.8": {
+   "voor": {
+    "driehoeken": 302459,
+    "tekenopdrachten": 127
+   },
+   "na": {
+    "driehoeken": 279964,
+    "tekenopdrachten": 127
+   }
+  }
+ }
+}

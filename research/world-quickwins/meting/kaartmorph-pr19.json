@@ -1,0 +1,30 @@
+{
+ "liggend": {
+  "voor_na_gemiddeld_verschil": {
+   "0": 0.0,
+   "0.15": 0.0,
+   "0.3": 0.76,
+   "0.45": 13.74,
+   "0.6": 17.62,
+   "0.75": 17.95,
+   "0.9": 16.28,
+   "1": 16.12
+  },
+  "laatste_filmbeeld_tegen_wereld_voor": 8.24,
+  "laatste_filmbeeld_tegen_wereld_na": 20.22
+ },
+ "staand": {
+  "voor_na_gemiddeld_verschil": {
+   "0": 0.0,
+   "0.15": 0.0,
+   "0.3": 0.21,
+   "0.45": 9.56,
+   "0.6": 12.49,
+   "0.75": 12.97,
+   "0.9": 12.52,
+   "1": 12.52
+  },
+  "laatste_filmbeeld_tegen_wereld_voor": 7.57,
+  "laatste_filmbeeld_tegen_wereld_na": 16.93
+ }
+}

@@ -1,0 +1,10 @@
+// What happens when an extra file is missing, broken or never answers: the world must still open and draw.
+// node uitval.mjs <temporary folder> [out folder for pictures]
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const [dir, out] = process.argv.slice(2), { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? '/opt/node22/lib/node_modules/')('playwright'), F = ['klif.webp', 'vlakte.bin', 'pluk.webp'];
+const { serve, stage } = await import(pathToFileURL(path.resolve(dir, 'na/world3d/test/server.mjs'))), s = await serve(path.resolve(dir, 'na/source/public'), 0, { '/_kijk': stage }), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
+await Promise.all(Object.entries({ compleet: null, ontbreekt: r => r.fulfill({ status: 404, body: '<!doctype html>niet gevonden' }), kapot: r => r.fulfill({ status: 200, body: 'dit is geen beeld' }), hangt: () => {} }).map(async ([n, f]) => {
+  const p = await b.newPage({ viewport: { width: 480, height: 300 } }), err = []; p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (/Shader Error|INVALID|WebGL: /.test(m.text())) err.push(m.text().slice(0, 200)); }); if (f) for (const x of F) await p.route('**/' + x, f);
+  await p.goto(s.url + '/_kijk'); const r = await p.evaluate(async () => { const t = performance.now(); await open3d(480, 300, true); const open = performance.now() - t, pics = []; for (const a of ['plek=koningsboom', 'plek=berg-en-dal']) pics.push(await shot(a)); return { open, pics, klif: W.sh.uKlifAan.value, pluk: W.sh.uPlukAan.value, driehoeken: W.flock.drawn }; });
+  if (out) r.pics.forEach((d, i) => fs.writeFileSync(path.join(out, `uitval-${n}-${i}.jpg`), Buffer.from(d.split(',')[1], 'base64'))); if (err.length || !r.driehoeken) bad++; console.log(n.padEnd(10), 'open na', (r.open / 1000).toFixed(1), 's · klif', r.klif, '· pluk', r.pluk, '· driehoeken planten', r.driehoeken, '·', err.length ? err.join(' | ') : 'geen fouten'); }));
+await b.close(); s.close(); process.exit(bad ? 1 : 0);

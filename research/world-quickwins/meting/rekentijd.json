@@ -1,0 +1,107 @@
+{
+ "let_op": "softwarerendering, geen toestelmeting; milliseconden zeggen niets over een telefoon",
+ "telefoonformaat_390x844_licht": {
+  "standen": 21,
+  "ronden": 3,
+  "voor": {
+   "mediaan_ms": 377,
+   "p95_ms": 575,
+   "verhouding_mediaan": 1,
+   "verhouding_p95": 1
+  },
+  "na": {
+   "mediaan_ms": 449,
+   "p95_ms": 663,
+   "verhouding_mediaan": 1.188,
+   "verhouding_p95": 1.341
+  },
+  "na_zonder_fijnste_laag": {
+   "mediaan_ms": 442,
+   "p95_ms": 589,
+   "verhouding_mediaan": 1.137,
+   "verhouding_p95": 1.239
+  },
+  "per_plek": {
+   "wereld": {
+    "na": 1.188,
+    "na_zonder_fijnste_laag": 1.108
+   },
+   "berg-en-dal": {
+    "na": 1.291,
+    "na_zonder_fijnste_laag": 1.236
+   },
+   "koningsboom": {
+    "na": 1.083,
+    "na_zonder_fijnste_laag": 1.113
+   },
+   "runevaar": {
+    "na": 1.26,
+    "na_zonder_fijnste_laag": 1.196
+   },
+   "spar": {
+    "na": 1.021,
+    "na_zonder_fijnste_laag": 1.025
+   },
+   "eloria": {
+    "na": 1.107,
+    "na_zonder_fijnste_laag": 1.127
+   },
+   "grus": {
+    "na": 1.202,
+    "na_zonder_fijnste_laag": 1.175
+   }
+  }
+ },
+ "computerformaat_1280x800_volledig": {
+  "standen": 21,
+  "ronden": 2,
+  "voor": {
+   "mediaan_ms": 1706,
+   "p95_ms": 2749,
+   "verhouding_mediaan": 1,
+   "verhouding_p95": 1
+  },
+  "na": {
+   "mediaan_ms": 2075,
+   "p95_ms": 2856,
+   "verhouding_mediaan": 1.167,
+   "verhouding_p95": 1.333
+  },
+  "na_zonder_fijnste_laag": {
+   "mediaan_ms": 2039,
+   "p95_ms": 3002,
+   "verhouding_mediaan": 1.179,
+   "verhouding_p95": 1.324
+  },
+  "per_plek": {
+   "wereld": {
+    "na": 1.095,
+    "na_zonder_fijnste_laag": 1.179
+   },
+   "berg-en-dal": {
+    "na": 1.252,
+    "na_zonder_fijnste_laag": 1.288
+   },
+   "koningsboom": {
+    "na": 1.048,
+    "na_zonder_fijnste_laag": 1.044
+   },
+   "runevaar": {
+    "na": 1.305,
+    "na_zonder_fijnste_laag": 1.324
+   },
+   "spar": {
+    "na": 1.08,
+    "na_zonder_fijnste_laag": 1.084
+   },
+   "eloria": {
+    "na": 1.071,
+    "na_zonder_fijnste_laag": 1.14
+   },
+   "grus": {
+    "na": 1.33,
+    "na_zonder_fijnste_laag": 1.207
+   }
+  }
+ }
+}

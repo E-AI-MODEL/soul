@@ -1,0 +1,333 @@
+{
+ "kleur": {
+  "rots": {
+   "bron_contrast": 20.0,
+   "voor": {
+    "deltaE_gemiddelde": 14.2,
+    "contrast": 22.2
+   },
+   "na": {
+    "deltaE_gemiddelde": 11.3,
+    "contrast": 19.0
+   }
+  },
+  "runevaar": {
+   "bron_contrast": 17.7,
+   "voor": {
+    "deltaE_gemiddelde": 16.2,
+    "contrast": 16.3
+   },
+   "na": {
+    "deltaE_gemiddelde": 9.8,
+    "contrast": 14.5
+   }
+  },
+  "verre bergen": {
+   "bron_contrast": 14.8,
+   "voor": {
+    "deltaE_gemiddelde": 4.8,
+    "contrast": 8.7
+   },
+   "na": {
+    "deltaE_gemiddelde": 9.7,
+    "contrast": 9.6
+   }
+  },
+  "verre vlakte": {
+   "bron_contrast": 15.8,
+   "voor": {
+    "deltaE_gemiddelde": 47.7,
+    "contrast": 4.3
+   },
+   "na": {
+    "deltaE_gemiddelde": 46.7,
+    "contrast": 6.8
+   }
+  },
+  "vlakte": {
+   "bron_contrast": 12.8,
+   "voor": {
+    "deltaE_gemiddelde": 5.1,
+    "contrast": 17.4
+   },
+   "na": {
+    "deltaE_gemiddelde": 3.9,
+    "contrast": 18.4
+   }
+  }
+ },
+ "verschil": {
+  "cam-0-100-128-0-38-434-49-199-35": {
+   "1280x800": {
+    "gemiddeld": 29.12,
+    "procent_boven_8": 57.8
+   },
+   "390x844": {
+    "gemiddeld": 31.69,
+    "procent_boven_8": 66.1
+   }
+  },
+  "kaart--5": {
+   "1280x800": {
+    "gemiddeld": 27.49,
+    "procent_boven_8": 55.9
+   },
+   "390x844": {
+    "gemiddeld": 17.49,
+    "procent_boven_8": 43.4
+   }
+  },
+  "kaart--8": {
+   "1280x800": {
+    "gemiddeld": 28.94,
+    "procent_boven_8": 61.8
+   },
+   "390x844": {
+    "gemiddeld": 20.64,
+    "procent_boven_8": 49.1
+   }
+  },
+  "kaart-0": {
+   "1280x800": {
+    "gemiddeld": 0.0,
+    "procent_boven_8": 0.0
+   },
+   "390x844": {
+    "gemiddeld": 0.0,
+    "procent_boven_8": 0.0
+   }
+  },
+  "plek-berg-en-dal": {
+   "1280x800": {
+    "gemiddeld": 36.99,
+    "procent_boven_8": 62.7
+   },
+   "390x844": {
+    "gemiddeld": 26.52,
+    "procent_boven_8": 49.0
+   }
+  },
+  "plek-borealis": {
+   "1280x800": {
+    "gemiddeld": 0.93,
+    "procent_boven_8": 3.9
+   },
+   "390x844": {
+    "gemiddeld": 2.29,
+    "procent_boven_8": 10.9
+   }
+  },
+  "plek-eloria": {
+   "1280x800": {
+    "gemiddeld": 48.79,
+    "procent_boven_8": 79.3
+   },
+   "390x844": {
+    "gemiddeld": 36.84,
+    "procent_boven_8": 64.8
+   }
+  },
+  "plek-grus": {
+   "1280x800": {
+    "gemiddeld": 27.33,
+    "procent_boven_8": 53.7
+   },
+   "390x844": {
+    "gemiddeld": 30.67,
+    "procent_boven_8": 47.6
+   }
+  },
+  "plek-kamp": {
+   "1280x800": {
+    "gemiddeld": 3.33,
+    "procent_boven_8": 9.2
+   },
+   "390x844": {
+    "gemiddeld": 3.37,
+    "procent_boven_8": 10.7
+   }
+  },
+  "plek-koningsboom": {
+   "1280x800": {
+    "gemiddeld": 27.1,
+    "procent_boven_8": 44.6
+   },
+   "390x844": {
+    "gemiddeld": 19.9,
+    "procent_boven_8": 44.5
+   }
+  },
+  "plek-moeras": {
+   "1280x800": {
+    "gemiddeld": 25.47,
+    "procent_boven_8": 53.8
+   },
+   "390x844": {
+    "gemiddeld": 18.45,
+    "procent_boven_8": 37.2
+   }
+  },
+  "plek-runevaar": {
+   "1280x800": {
+    "gemiddeld": 28.6,
+    "procent_boven_8": 66.0
+   },
+   "390x844": {
+    "gemiddeld": 22.44,
+    "procent_boven_8": 56.3
+   }
+  },
+  "plek-sculptor": {
+   "1280x800": {
+    "gemiddeld": 31.85,
+    "procent_boven_8": 49.7
+   },
+   "390x844": {
+    "gemiddeld": 29.55,
+    "procent_boven_8": 39.2
+   }
+  },
+  "plek-spar": {
+   "1280x800": {
+    "gemiddeld": 23.53,
+    "procent_boven_8": 52.9
+   },
+   "390x844": {
+    "gemiddeld": 12.47,
+    "procent_boven_8": 33.1
+   }
+  },
+  "plek-telios": {
+   "1280x800": {
+    "gemiddeld": 39.26,
+    "procent_boven_8": 68.5
+   },
+   "390x844": {
+    "gemiddeld": 35.33,
+    "procent_boven_8": 57.9
+   }
+  },
+  "plek-tualu": {
+   "1280x800": {
+    "gemiddeld": 1.93,
+    "procent_boven_8": 5.2
+   },
+   "390x844": {
+    "gemiddeld": 1.7,
+    "procent_boven_8": 5.0
+   }
+  },
+  "plek-wereld": {
+   "1280x800": {
+    "gemiddeld": 26.87,
+    "procent_boven_8": 57.3
+   },
+   "390x844": {
+    "gemiddeld": 20.19,
+    "procent_boven_8": 49.2
+   }
+  }
+ },
+ "kleur_kaart_en_panorama": {
+  "loofbos": {
+   "kaart": {
+    "licht": 31.5,
+    "verzadiging": 28.9,
+    "tint_graden": 86.0
+   },
+   "panorama": {
+    "licht": 38.6,
+    "verzadiging": 30.5,
+    "tint_graden": 113.0,
+    "deltaE_kaart": 15.6
+   },
+   "voor": {
+    "licht": 35.5,
+    "verzadiging": 26.3,
+    "tint_graden": 120.0,
+    "deltaE_kaart": 17.3
+   },
+   "na": {
+    "licht": 35.0,
+    "verzadiging": 25.8,
+    "tint_graden": 108.0,
+    "deltaE_kaart": 11.8
+   }
+  },
+  "rots": {
+   "kaart": {
+    "licht": 30.7,
+    "verzadiging": 27.4,
+    "tint_graden": 69.0
+   },
+   "panorama": {
+    "licht": 49.6,
+    "verzadiging": 29.6,
+    "tint_graden": 84.0,
+    "deltaE_kaart": 20.5
+   },
+   "voor": {
+    "licht": 42.9,
+    "verzadiging": 17.3,
+    "tint_graden": 90.0,
+    "deltaE_kaart": 17.7
+   },
+   "na": {
+    "licht": 42.5,
+    "verzadiging": 23.8,
+    "tint_graden": 70.0,
+    "deltaE_kaart": 12.3
+   }
+  },
+  "runevaar": {
+   "kaart": {
+    "licht": 34.7,
+    "verzadiging": 27.5,
+    "tint_graden": 52.0
+   },
+   "panorama": {
+    "licht": 45.2,
+    "verzadiging": 27.7,
+    "tint_graden": 49.0,
+    "deltaE_kaart": 10.6
+   },
+   "voor": {
+    "licht": 29.9,
+    "verzadiging": 24.2,
+    "tint_graden": 40.0,
+    "deltaE_kaart": 7.8
+   },
+   "na": {
+    "licht": 35.6,
+    "verzadiging": 29.8,
+    "tint_graden": 48.0,
+    "deltaE_kaart": 3.0
+   }
+  },
+  "vlakte": {
+   "kaart": {
+    "licht": 60.1,
+    "verzadiging": 57.3,
+    "tint_graden": 72.0
+   },
+   "panorama": {
+    "licht": 72.3,
+    "verzadiging": 67.5,
+    "tint_graden": 85.0,
+    "deltaE_kaart": 21.1
+   },
+   "voor": {
+    "licht": 76.9,
+    "verzadiging": 69.6,
+    "tint_graden": 84.0,
+    "deltaE_kaart": 25.0
+   },
+   "na": {
+    "licht": 75.0,
+    "verzadiging": 70.1,
+    "tint_graden": 84.0,
+    "deltaE_kaart": 23.9
+   }
+  }
+ }
+}
