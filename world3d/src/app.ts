@@ -10,6 +10,7 @@ declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Ent
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), meer = $<HTMLButtonElement>('meer'), introSkip = $<HTMLAnchorElement>('intro-skip'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
+const plekkenMenu = $('plekken-menu'), plekkenLinks = $('plekken-links'), plekkenSluit = $<HTMLButtonElement>('plekken-sluit'), vlinderWissel = $<HTMLButtonElement>('vlinder-wissel');
 const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5], OPENING_MAP = [.65, 1.1, 7.2]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const proef = Number(new URLSearchParams(location.search).get('proef')) || 0;
@@ -70,7 +71,7 @@ function state() {
   const moving = openingTour || !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
   if(perfHud && flat) perfHud.textContent='Beeldmodus · geen 3D-framerate'; else if(perfHud&&filmRunning)perfHud.textContent='Film · 3D-vooraf gerenderd'; else if(perfHud&&!world)perfHud.textContent='Echte 3D laden…';
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
-  meer.hidden = moving || !!goal || (s?.to.length ?? 0) <= CUE_LIMIT;
+  meer.hidden = moving || !!goal || (s?.to.length ?? 0) <= CUE_LIMIT; if(meer.hidden)closePlaces(false);
   stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; introSkip.hidden = !(filmRunning || openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
@@ -89,7 +90,7 @@ function chooseCues() {
   cuePage = pages ? cuePage % pages : 0;
   const visible = new Set(ids.slice(cuePage * CUE_LIMIT, (cuePage + 1) * CUE_LIMIT));
   for (const [id, a] of links) a.hidden = !visible.has(id);
-  meer.setAttribute('aria-label', `Andere plekken, groep ${cuePage + 1} van ${Math.max(1,pages)}`);
+  meer.dataset.groep=String(cuePage+1);meer.dataset.groepen=String(Math.max(1,pages));
   return visible;
 }
 function cueStrength(index:number) {
@@ -103,11 +104,23 @@ function updateCueOpacity(fade:number) {
   for(const a of links.values()) if(!a.hidden){const alpha=cueStrength(index++);a.style.setProperty('--cue-alpha', String(alpha));a.style.setProperty('--cue-spark', String(4*alpha*(1-alpha)));a.style.pointerEvents=alpha<.15?'none':'';}
 }
 function advanceCues(redraw=true) {cuePage++;cueSince=performance.now();cueFade=0;chooseCues();cueKey='';hot='';updateCueOpacity(paused?1:0);if(flat)lay();else if(redraw){draw(0);run();}}
-meer.onclick = () => { if(meer.hidden)return;advanceCues(); };
+function closePlaces(restore=true){if(plekkenMenu.hidden)return;const had=plekkenMenu.contains(document.activeElement);plekkenMenu.hidden=true;meer.setAttribute('aria-expanded','false');meer.setAttribute('aria-label','Andere plekken openen');if(restore&&!meer.hidden)meer.focus({preventScroll:true});else if(had)verhaal.focus({preventScroll:true});}
+function openPlaces(){
+  if(meer.hidden)return;
+  plekkenLinks.replaceChildren(...(spot(here)?.to??[]).map(id=>{const a=document.createElement('a');a.href='#'+id;a.dataset.naar=id;a.textContent=spot(id)!.name;
+    a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();closePlaces(false);go(id);};return a;}));
+  plekkenMenu.hidden=false;meer.setAttribute('aria-expanded','true');meer.setAttribute('aria-label','Andere plekken sluiten');
+  updateCueOpacity(1);if(flat)lay();else{draw(0);run();}
+  plekkenLinks.querySelector('a')?.focus({preventScroll:true});
+}
+meer.onclick=()=>{if(meer.hidden)return;if(plekkenMenu.hidden)openPlaces();else closePlaces();};
+plekkenSluit.onclick=()=>closePlaces();
+vlinderWissel.onclick=()=>{closePlaces();advanceCues();updateCueOpacity(1);cueSince=performance.now()-CUE_FADE;if(flat)lay();else{draw(0);run();}};
+document.addEventListener('pointerdown',e=>{if(!plekkenMenu.hidden&&!plekkenMenu.contains(e.target as Node)&&!meer.contains(e.target as Node))closePlaces(false);});
 function tickCues(){
   if(document.hidden||openingTour||trip||goal||t0>=0||sheet>=0||here==='nacht'||here==='boek'||paused)return;
   const now=performance.now(), ids=spot(here)?.to??[], pageable=ids.length>CUE_LIMIT;
-  if(calm.matches||hot||nav.contains(document.activeElement)||meer.matches(':focus-visible')||held.size){cueSince=now-CUE_FADE;cueFade=1;updateCueOpacity(1);return;}
+  if(calm.matches||hot||nav.contains(document.activeElement)||meer.matches(':focus-visible')||!plekkenMenu.hidden||held.size){cueSince=now-CUE_FADE;cueFade=1;updateCueOpacity(1);return;}
   const age=now-cueSince;
   if(pageable&&age>=CUE_DWELL+CUE_FADE){advanceCues(false);return;}
   const alpha=age<CUE_FADE?age/CUE_FADE:pageable&&age>=CUE_DWELL?1-(age-CUE_DWELL)/CUE_FADE:1;
@@ -138,6 +151,7 @@ const most = () => 3;
 
 // ---- getting somewhere
 async function go(id: string, push = true) {
+  closePlaces(false);
   // During a map film, Back must be able to cancel the flight even when the
   // underlying camp is still the current place. History traversal never pushes.
   if (filmRunning) { if(id===goal)return; stopFilm();filmMapOnly=false;if(push)history.pushState(null,'',id==='kamp'?location.pathname+location.search:'#'+id);if(flat){goal=id;state();await picture(id);}else enter(id);return; }
@@ -363,7 +377,7 @@ const lift = (e: PointerEvent) => {
 canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (still()) { route.look.zoom -= e.deltaY * .0012; bound(); run(); } }, { passive: false });
 addEventListener('keydown', e => {
-  if (e.key === 'Escape') { back(); return; } if (!still() || e.altKey || e.ctrlKey || e.metaKey || here === 'boek') return;
+  if (e.key === 'Escape') { if(!plekkenMenu.hidden){closePlaces();return;} back(); return; } if (!plekkenMenu.hidden || !still() || e.altKey || e.ctrlKey || e.metaKey || here === 'boek') return;
   const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], '+': [0, 0, 1], '=': [0, 0, 1], '-': [0, 0, -1] } as Record<string, number[]>)[e.key]; if (!d) return;
   e.preventDefault(); const l = route.look; swing.to = null; l.yaw += d[0] * .10; l.pitch += d[1] * .06; l.zoom += (d[2] ?? 0) * .14; bound(); run();
 });

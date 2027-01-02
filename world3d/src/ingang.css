@@ -102,3 +102,18 @@ body[data-film] #naam{opacity:1}
 #naam .soul-name b{opacity:var(--brand-alpha,1)}
 #naam .soul-name i{opacity:calc(var(--brand-alpha,1)*var(--tail,1))}
 #naam .soul-name::after{content:"";position:absolute;inset:-.14em -.1em -.08em;width:1.2em;pointer-events:none;opacity:var(--brand-spark,0);background:radial-gradient(circle at 23% 29%,#ffe4a8 0 1px,transparent 2.5px),radial-gradient(circle at 65% 18%,#fff5dc 0 1px,transparent 3px),radial-gradient(circle at 77% 52%,#ffe4a8 0 .8px,transparent 2.5px),radial-gradient(circle at 42% 74%,#fff5dc 0 1px,transparent 2.5px),radial-gradient(circle at 17% 62%,#ffe4a8 0 .8px,transparent 2px);filter:drop-shadow(0 0 3px #ffd58a80)}
+
+/* A quiet, opt-in place menu. Never a permanent label layer in the landscape. */
+#plekken-menu{position:fixed;z-index:7;top:calc(max(14px,env(safe-area-inset-top)) + 58px);right:max(14px,env(safe-area-inset-right));width:min(19rem,calc(100vw - 28px));max-height:calc(100dvh - 90px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;padding:.8rem;background:linear-gradient(155deg,#102b29f5,#061719fa);color:#fff2d6;border:1px solid #e8c98266;border-radius:1rem;box-shadow:0 12px 40px #001c20aa;font:500 .95rem/1.35 "Trebuchet MS",system-ui,sans-serif}
+.plekken-kop{display:flex;align-items:center;justify-content:space-between;gap:.45rem;padding:0 .2rem .35rem}
+.plekken-kop h2{margin:0;color:#ffe4ae;font:500 1.12rem/1.2 Georgia,serif}
+#plekken-sluit,#vlinder-wissel{position:static;min-height:44px;background:transparent;color:#ffe4ae;border-radius:.65rem}
+#plekken-sluit{width:44px;flex-shrink:0;font:1.55rem/1 system-ui}
+#plekken-links{display:grid;gap:2px}
+#plekken-links a{display:flex;align-items:center;min-height:44px;padding:.45rem .65rem;color:#fff4db;text-decoration:none;border-radius:.6rem;border-bottom:1px solid #e8c98217}
+#plekken-links a::after{content:"›";margin-left:auto;color:#e3c180;font-size:1.15rem}
+#plekken-links a:hover,#plekken-links a:focus-visible,#plekken-sluit:hover,#vlinder-wissel:hover{background:#e8c982;color:#142b25}
+#vlinder-wissel{width:100%;margin-top:.45rem;border:1px solid #e8c98244;padding:.45rem .65rem;text-align:left;}
+#vlinder-wissel span{float:right}
+#meer[aria-expanded=true]{background:#e8c982;color:#142b25}
+@media (max-width:600px){#plekken-menu{top:calc(max(14px,env(safe-area-inset-top)) + 52px);max-height:calc(100dvh - 82px - env(safe-area-inset-bottom));width:min(18rem,calc(100vw - 28px))}}
