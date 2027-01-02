@@ -66,7 +66,11 @@ const pick = process.argv.slice(2), want = n => !pick.length || pick.includes(n)
 
 for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp', 'things']) if (want(n) && has(n)) {
   const g = new Glb(); let tris = 0;
-  for (const [k, m] of Object.entries(load(n))) tris += g.mesh(k, m).tris;
+  for (const [k, m] of Object.entries(load(n))) {
+    const part = { steen: .46, 'steen|boog': .42 }[k];   // round stones keep their shape with far fewer faces
+    if (part) { const [i] = MeshoptSimplifier.simplify(Uint32Array.from(m.i), Float32Array.from(m.p), 3, Math.floor(m.i.length * part / 3) * 3, .02, []); m.i = i; }
+    tris += g.mesh(k, m).tris;
+  }
   g.write(n + '.glb'); console.log('  ', tris, 'triangles');
 }
 

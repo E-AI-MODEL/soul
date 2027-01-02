@@ -69,6 +69,21 @@ def smax(a, b, k):
     return np.where(True, k * np.logaddexp(a / k, b / k), 0)
 
 
+def facets(X, Z, h, where, size, seed, keep=.12):
+    """rock as the map draws it: flat faces that meet in sharp edges. Points sit on crests and in gullies; between them the face is plane."""
+    from scipy.interpolate import LinearNDInterpolator
+    j, i = np.where(where > .02); j0, j1, i0, i1 = max(j.min() - 4, 0), j.max() + 5, max(i.min() - 4, 0), i.max() + 5; w = np.s_[j0:j1, i0:i1]
+    x, z, y, k = X[w], Z[w], h[w], where[w]; c = X[0, 1] - X[0, 0]; n = max(2, int(round(size / c))); rng = np.random.default_rng(seed); P = []
+    bend = ndi.gaussian_filter(y, 1.2) - ndi.gaussian_filter(y, n * .9)   # + on a crest, - in a gully
+    for a in range(0, y.shape[0], n):
+        for b in range(0, y.shape[1], n):
+            q = np.abs(bend[a:a + n, b:b + n]) * (1 + .5 * rng.random(bend[a:a + n, b:b + n].shape)); u, v = np.unravel_index(q.argmax(), q.shape); P.append((a + u, b + v))
+    for a in (0, y.shape[0] - 1):
+        P += [(a, b) for b in (0, y.shape[1] - 1)]
+    P = np.unique(np.array(P), axis=0); f = LinearNDInterpolator(np.column_stack([x[P[:, 0], P[:, 1]], z[P[:, 0], P[:, 1]]]), y[P[:, 0], P[:, 1]])(x, z)
+    f = np.where(np.isnan(f), y, f); out = h.copy(); out[w] = mix(y, mix(f, y, keep), np.clip(k, 0, 1)); return out
+
+
 def solve(px, top, foot, hw, base, lean):
     """height, centre and half axes of a mountain that is painted from `top` down to `foot`"""
     zf = float(px2w(px, foot, base)[1]); lo, hi = .2, 60.0
@@ -191,6 +206,7 @@ def build_height():
     h1 = mix(ndi.gaussian_filter(h1, 1.0), h1, 0.85)
     h = np.where(d > 1, h1, h0)
     h = np.where(m > .05, np.maximum(h, m + np.minimum(h, 1.2)), h)
+    h = facets(X, Z, h, smooth(.05, .35, genv / 9), 1.0, 5, .45); h = facets(X, Z, h, smooth(.08, .4, benv / 9), 1.2, 6, .5)
     log("erosion")
     # ---- lakes
     for l in (L.LAKE_HI, L.LAKE_LO):
@@ -234,6 +250,8 @@ def build_height():
     sx, sz = L.SWAMP
     q = np.hypot((X - sx) / 15, (Z - sz) / 7) + 0.3 * fbm(X, Z, 0.12, 3, seed=49)
     h = mix(h, 0.95 + 0.22 * fbm(X, Z, 0.25, 3, seed=50), smooth(1.1, 0.75, q))
+    # shallow pools between the bare trees
+    pool = smooth(.02, .30, fbm(X * .8, Z * 1.5, .16, 3, seed=52) + .10) * smooth(1.0, .7, q); h = mix(h, .45 + 0 * h, pool)
     layers = dict(d=d, terr=terr, rock=rock, genv=genv, benv=benv, mesa=m, vol=vol, eh=eh, cl=cl, vrel=vrel, vr=vr, swamp=smooth(1.1, 0.7, q))
     log("water beds")
     return h.astype(np.float32), {k: v.astype(np.float32) for k, v in layers.items()}
@@ -245,7 +263,7 @@ def detail(h, l):
     X, Z = grid()
     rough = up(np.clip(l["rock"] + np.clip(l["vol"] / 4, 0, 1) + l["cl"] * 0.8 + np.clip(l["mesa"] / 4, 0, 1) * 0.6, 0, 1))
     wet = smooth(0.0, 0.5, H)
-    H += rough * wet * (0.26 * (ridged(X, Z, 0.7, 4, seed=101) - 0.35)) + (1 - rough) * 0.07 * fbm(X, Z, 0.9, 3, seed=103) * wet
+    H += rough * (1 - .35 * smooth(.05, .35, up(l['genv']) / 9)) * wet * (0.26 * (ridged(X, Z, 0.7, 4, seed=101) - 0.35)) + (1 - rough) * 0.07 * fbm(X, Z, 0.9, 3, seed=103) * wet
     return H
 
 

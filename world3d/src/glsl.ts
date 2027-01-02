@@ -5,7 +5,7 @@ uniform float uTime, uE, uSky;
 uniform mat4 uHero;
 uniform sampler2D uMap, uNoise;
 uniform vec3 uSun, uSunC;
-uniform float uNight, uPass;
+uniform float uNight, uPass, uDusk, uIn;
 uniform vec3 uTP, uTD; uniform float uTI; uniform mat4 uTM; uniform sampler2D uTS;
 #define SUNC uSunC
 #define PI 3.14159265
@@ -42,11 +42,18 @@ vec3 sky(vec3 d){
   vec3 mid = mix(vec3(.115, .25, .58), vec3(.34, .40, .66), pow(side, 2.6));
   vec3 top = vec3(.05, .13, .37);
   vec3 c = mix(hor, mid, smoothstep(0., .15, h)); c = mix(c, top, smoothstep(.10, .7, h));
+  if (uDusk > .001) c = mix(c, mix(mix(vec3(1.75, .62, .20), vec3(.86, .30, .36), smoothstep(0., .18, h)), vec3(.15, .12, .40), smoothstep(.12, .75, h)), uDusk);
   c += vec3(1.5, .95, .45) * (pow(s, 7.) * .28 + pow(s, 60.) * .7);
   if (uNight > .001) { // the deep teal night of the four friends, with a few large stars
     vec3 n = mix(vec3(.012, .070, .115), vec3(.004, .020, .052), smoothstep(0., .55, h));
     vec2 g = vec2(atan(d.x, -d.z) * 22., d.y * 26.), id = floor(g), q = fract(g) - .5; float r = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
     q += (vec2(fract(r * 57.), fract(r * 91.)) - .5) * .6; n += vec3(.75, .88, 1.) * step(.80, r) * smoothstep(.10, .0, length(q)) * (.3 + 1.6 * fract(r * 13.)) * smoothstep(.05, .3, h);
+    // away from the trees: the last light lies along the horizon and the Milky Way stands above it, as in the picture of the plains
+    n = mix(n, mix(vec3(.50, .17, .085), vec3(.085, .045, .15), smoothstep(.0, .13, h)), smoothstep(.30, .0, h) * (1. - uIn));
+    vec3 ax = normalize(vec3(.62, .52, .59)); float mw = dot(d, ax), al = atan(dot(d, normalize(cross(ax, vec3(0., 1., 0.)))), dot(d, cross(ax, normalize(cross(ax, vec3(0., 1., 0.))))));
+    vec4 dust = texture2D(uNoise, vec2(al * .32, mw * .8)); float band = exp(-mw * mw * 46.) * (.35 + 1.1 * smoothstep(.35, .75, dust.r)) * (1. - .75 * exp(-pow(mw * 16. + (dust.g - .5) * 2.4, 2.)) * smoothstep(.35, .6, dust.b));
+    vec2 g2 = vec2(al * 70., mw * 70.), i2 = floor(g2), q2 = fract(g2) - .5; float r2 = fract(sin(dot(i2, vec2(127.1, 311.7))) * 43758.5); q2 += (vec2(fract(r2 * 57.), fract(r2 * 91.)) - .5) * .6;
+    n += (1. - uIn) * smoothstep(.06, .35, h) * (band * mix(vec3(.10, .10, .34), vec3(.42, .22, .50), smoothstep(.45, .7, dust.g)) + vec3(.8, .85, 1.) * smoothstep(.17, .03, length(q2)) * step(.80 - .35 * band, r2) * (.25 + 1.1 * fract(r2 * 13.)));
     c = mix(c, n, uNight);
   }
   return c;
@@ -60,9 +67,9 @@ vec3 haze(vec3 c, vec3 wp, float amt){
   float sd = pow(sat(dot(v / d, uSun) * .5 + .5), 3.5);
   float gold = smoothstep(170., 420., d);
   vec3 air = mix(mix(vec3(.15, .20, .25), mix(vec3(.34, .29, .24), vec3(.98, .62, .28), sd), gold), mix(vec3(.055, .095, .185), vec3(.20, .20, .28), sd), smoothstep(1., 42., wp.y));
-  return mix(c, mix(air, vec3(.006, .034, .055), uNight), f * .90);
+  return mix(c, mix(mix(air, vec3(.62, .26, .20), uDusk * .7), mix(vec3(.050, .026, .070), vec3(.006, .034, .055), uIn), uNight), f * .90);
 }
-vec3 amb(float up){ return mix(mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5), mix(vec3(.004, .012, .020), vec3(.012, .040, .075), up * .5 + .5), uNight); }
+vec3 amb(float up){ return mix(mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5), mix(vec3(.004, .012, .020), vec3(.012, .040, .075), up * .5 + .5) + (1. - uIn) * mix(vec3(.050, .030, .030), vec3(.055, .050, .125), up * .5 + .5), uNight); }
 // ---- the torch: one real spot light with a shadow map. What it shines on and what hangs in the air use the same function.
 float torchSeen(vec3 p){
   vec3 d = uTP - p; vec4 q = uTM * vec4(p + d / max(length(d), .01) * .055, 1.); if (q.w <= 0.) return 0.;

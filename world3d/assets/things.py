@@ -70,7 +70,7 @@ def book():
         top = np.array([(a, b, z) for a, b in zip(x, y) for z in (-H / 2, H / 2)]); F = [f for i in range(n) for f in ((i * 2, i * 2 + 1, i * 2 + 2), (i * 2 + 1, i * 2 + 3, i * 2 + 2))]
         F = np.array(F) if s > 0 else np.array(F)[:, [0, 2, 1]]; N = normals(top, F); N *= np.sign(N[:, 1:2])
         u = .5 + s * .5 * np.repeat(q, 2); ao = np.repeat(np.clip(.35 + 3.2 * q, 0, 1), 2)
-        M("pagina").add(top, N, np.stack([u, np.tile([0., 1.], n + 1)], 1), np.stack([ao, 0 * ao, 0 * ao, 0 * ao + 1], 1), F)
+        M("pagina").add(top, N, np.stack([u, np.tile([1., 0.], n + 1)], 1), np.stack([ao, 0 * ao, 0 * ao, 0 * ao + 1], 1), F)
         for z, d in ((-H / 2, -1), (H / 2, 1)):   # the edge of the paper
             P = np.array([(a, v, z) for a, b in zip(x, y) for v in (.016, b)])
             M("snee").add(P, (0, 0, d), np.stack([np.repeat(q, 2) * 2, np.tile([0, 1.], n + 1)], 1), (.8, 0, .5, 1), F)

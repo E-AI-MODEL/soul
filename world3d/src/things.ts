@@ -23,9 +23,9 @@ export class Things {
     const g = (u: number, v: number, y: number) => V(cx + u, cy + y, cz + v);
     const book = g(-4.66, 2.98, .515); this.art.set('boek', { id: 'boek', pos: book, yaw: .30, w: 1.02, h: .68, scale: 1, src: '', tilt: 1, lift: .05, m: put('boek', book, .30).pagina });
     board('vrienden', 'breed', g(-8.5, 3.9, -.05), 1.15, 1, '/assets/reader/four-friends-landscape-1536.webp');
-    board('otis', 'hoog', g(3.5, 4.5, -.05), -1.05, 1.15, '/assets/camp.webp');
-    board('uliya', 'hoog', V(-11.0, .25, 9.5), .42, 2.3, '/assets/owlscene.webp');
-    board('lio', 'breed', V(4.2, 1.2, 5.2), .25, 2.2, '/assets/lionstars.webp');
+    board('otis', 'hoog', g(3.5, 4.3, .40), -1.05, 1.15, '/assets/camp.webp');
+    board('uliya', 'hoog', V(-11.0, 1.35, 9.5), .42, 2.0, '/assets/owlscene.webp');
+    board('lio', 'breed', V(4.2, .95, 5.2), .25, 2.2, '/assets/lionstars.webp');
     const crate = g(-3.0, 5.5, -.02); put('kist', crate, -.72); const top = crate.clone().add(V(0, .535, 0)), map = M.artMaterial(sh, null), sheet = new THREE.Mesh(new THREE.PlaneGeometry(.93, .62).rotateX(-Math.PI / 2), map); { const n = sheet.geometry.attributes.position.count, c = new Float32Array(n * 4).fill(1); sheet.geometry.setAttribute('color', new THREE.BufferAttribute(c, 4)); }
     sheet.position.copy(top); sheet.rotation.y = -.72; w.scene.add(sheet); this.art.set('kaart', { id: 'kaart', pos: top, yaw: -.72, w: .93, h: .62, scale: 1, src: w.base + 'kaart.jpg', tilt: 1, lift: 0, m: map });
     // butterflies: two wings on a thin body, all in one draw
@@ -42,9 +42,9 @@ export class Things {
     const a = this.art.get(id); if (!a?.src) return; await (a.full ??= (async () => { const t = await new THREE.TextureLoader().loadAsync(a.src); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; a.m.uniforms.uTex.value = t; a.m.uniforms.uHas.value = 1; })().catch(() => { a.full = undefined; }));
   }
   near(p: THREE.Vector3) { for (const a of this.art.values()) if (a.id !== 'kaart' && a.src && !a.full && a.pos.distanceTo(p) < 26) this.show(a.id); }
-  /** the spot from which a picture exactly fills the screen, without cutting anything off */
+  /** the spot from which a picture exactly fits the screen, without cutting anything off; room < 0: until it covers the whole screen */
   face(id: string, aspect: number, room = 1.0) {
-    const a = this.art.get(id)!, fov = 42, t = Math.tan(THREE.MathUtils.degToRad(fov / 2)), d = Math.max(a.h * room / 2 / t, a.w * room / 2 / (t * aspect)), c = a.pos.clone().add(V(0, a.lift, 0)), n = V(Math.sin(a.yaw), 0, Math.cos(a.yaw));
+    const a = this.art.get(id)!, fov = 42, t = Math.tan(THREE.MathUtils.degToRad(fov / 2)), d = room < 0 ? Math.min(a.h / 2 / t, a.w / 2 / (t * aspect)) : Math.max(a.h * room / 2 / t, a.w * room / 2 / (t * aspect)), c = a.pos.clone().add(V(0, a.lift, 0)), n = V(Math.sin(a.yaw), 0, Math.cos(a.yaw));
     if (!a.tilt) { c.addScaledVector(n, .012 * a.scale); return { pos: c.clone().addScaledVector(n, d), tgt: c, fov, roll: 0 }; }
     return { pos: c.clone().addScaledVector(n, d * .004).add(V(0, d, 0)), tgt: c, fov, roll: 0 };
   }

@@ -3,11 +3,12 @@ import { Path, type Shot, clamp, lerp, smoother } from './camera';
 import type { World } from './world';
 /** The way in. A torch hangs on a rope in the dark camp. Its beam wanders over trees, sign and water, turns to the reader,
  *  fills the view, and the reader is drawn forward past it while day breaks. Every frame is a function of the time t alone. */
-export const LENGTH = 9.2;
+const LENGTH = 9.2;
 const TURN = [3.1, 4.9], PULL = [3.9, 8.9], DAWN = [5.5, 8.3]; // seconds: the torch turns, the reader moves, the day comes
 const ease = (t: number, a: number, b: number) => smoother((t - a) / (b - a));
 
 export class Entrance {
+  static LENGTH = LENGTH;
   lamp: THREE.Vector3; private way!: Path; private end!: Shot; private c: THREE.Vector3; passed = 0;
   constructor(private w: World) { this.c = w.journey.camp; this.lamp = this.rel(-5.51, 2.44, 6.44); this.shape(); }
   private rel = (x: number, y: number, z: number) => new THREE.Vector3(this.c.x + x, this.c.y + y, this.c.z + z);

@@ -18,15 +18,29 @@ def M_(mat, place):
     return S.setdefault(f"{mat}|{place}", Mesh())
 
 
+def block(m, c, size, seed, M=np.eye(3)):
+    """a hewn stone: a box with worn edges and chipped corners"""
+    V, F = ico(3); q = np.abs(V).max(1, keepdims=True); d = V / q; e = 7.0
+    P = V / ((np.abs(V) ** e).sum(1, keepdims=True) ** (1 / e)); s = np.asarray(size) / 2
+    P = P * (1 + .050 * noise(V[:, 0] * 2.1 + seed, V[:, 1] * 2.1 + V[:, 2] * 1.7) + .022 * noise(V[:, 0] * 6 + seed, V[:, 2] * 6 + V[:, 1] * 5, 3))[:, None] * s
+    P = P @ np.asarray(M).T; N = normals(P, F); joint = np.clip((np.abs(V[:, 1]) - .80) / .16, 0, 1)
+    ao = np.clip(.82 + .18 * N[:, 1], .4, 1) * (1 - .55 * joint); mo = np.clip((N[:, 1] - .45) * 1.5 + .5 * noise(P[:, 0] * 2 + seed, P[:, 2] * 2), 0, 1) * .45
+    m.add(P + np.asarray(c), N, P[:, [0, 2]] + P[:, 1:2] * .4, np.stack([ao, 0 * ao, mo, 0 * ao + 1], 1), F)
+
+
 def arch():
     x, z = L.ARCH; m = M_("steen", "boog"); R = 4.9; n = 13
-    for k in range(n):   # voussoirs, each its own weathered block
-        a = math.pi * (k + .5) / n; c = np.array([x + math.cos(a) * R, 1.0 + math.sin(a) * R * 1.46 + .5, z])
-        r = math.atan2(math.sin(a) * 1.05, math.cos(a)); B = np.array([[math.cos(r), -math.sin(r), 0], [math.sin(r), math.cos(r), 0], [0, 0, 1.]])
-        stone(m, c, (1.75, 1.75, 1.9), 30 + k, 3, .07, 9, M=B, moss=.5)
+    # a ring of cut blocks with open joints, standing on two courses of footing stones, as on the map
+    rng = np.random.default_rng(4); foot = 1.5
+    for k in range(n):
+        a = math.pi * (k + .5) / n; r = math.atan2(math.sin(a) * 1.0, math.cos(a)); RR = R + rng.uniform(-.07, .10)
+        c = np.array([x + math.cos(a) * RR, 1.0 + foot + math.sin(a) * RR * 1.30, z + rng.uniform(-.08, .08)]); r = math.atan2(math.sin(a) * 1.18, math.cos(a)) + rng.uniform(-.03, .03)
+        B = np.array([[math.cos(r), -math.sin(r), 0], [math.sin(r), math.cos(r), 0], [0, 0, 1.]]); arc = math.pi * R / n * (1 + .24 * math.cos(a) ** 2)
+        block(m, c, (1.62 * rng.uniform(.94, 1.06), arc * .93, 1.95 * rng.uniform(.95, 1.05)), 30 + k, B)
     for sx in (-1, 1):
+        y = G(x + sx * R, z) - .3; top = 1.0 + foot - .1
         for j in range(2):
-            stone(m, (x + sx * (R + .05), G(x + sx * R, z) + .45 + j * .1, z + (j - .5) * .7), (1.5, 1.25, 1.35), 60 + j + sx, 3, .1, 9, moss=.6)
+            h = (top - y) / 2; block(m, (x + sx * (R + .05 + rng.uniform(-.06, .06)), y + h * (j + .5), z), (1.95 - .15 * j, h * .95, 2.2 - .15 * j), 60 + j + sx, rot_y(rng.uniform(-.06, .06)))
     for i, (px, h) in enumerate(((266, 3.6), (284, 2.0), (305, 4.4), (323, 2.0), (437, 1.9), (458, 4.2), (478, 3.0), (491, 1.9))):
         a, b = px2w(px, 322 + (i % 3) * 5, 1.5)
         stone(m, (a, G(a, b) + h * .42, b), (.34 + h * .17, h * .62, .34 + h * .14), 80 + i, 3, .10, 8, M=rot_y(i * 1.3), moss=.5)

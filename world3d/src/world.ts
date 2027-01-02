@@ -13,7 +13,7 @@ export class World {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(35, 1.5, .12, 3000);
   journey!: Journey; post: Post; info!: Info; tex = new Map<string, THREE.Texture>(); sh!: M.Shared; clock = 0; campReady = false;
   /** where the reader's eye is, and how the world looks at this moment; src/app.ts and src/entrance.ts set these */
-  pose: Shot = { pos: new THREE.Vector3(0, 100, 128), tgt: new THREE.Vector3(), fov: 35, roll: 0 }; emerge = 1; night = 0; paper = 0;
+  pose: Shot = { pos: new THREE.Vector3(0, 100, 128), tgt: new THREE.Vector3(), fov: 35, roll: 0 }; emerge = 1; night = 0; dusk = 0; paper = 0;
   torch = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), power: 0 }; flock = new Flock();
   private eye = new THREE.PerspectiveCamera(70, 1, .17, 24); private shade!: THREE.WebGLRenderTarget; private blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); private campOnly: THREE.Object3D[] = [];
   constructor(public gl: THREE.WebGLRenderer, public base: string, public low: boolean) { this.post = new Post(gl, low ? 2 : 4); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping; this.blank.needsUpdate = true; this.scene.add(this.flock.group); this.eye.layers.set(1); }
@@ -40,7 +40,7 @@ export class World {
     this.info = info; this.journey = new Journey(new THREE.Vector3(...(info.camp as [number, number, number])));
     const hero = new THREE.PerspectiveCamera(info.hero.vfov, info.hero.aspect, 1, 2000); hero.position.set(...(info.hero.pos as [number, number, number])); hero.rotation.x = -info.hero.pitch * Math.PI / 180; hero.updateMatrixWorld();
     const sunDir = new THREE.Vector3(...(info.sun as [number, number, number]));
-    this.sh = { uTime: { value: 0 }, uE: { value: 0 }, uSky: { value: 0 }, uHero: { value: hero.projectionMatrix.clone().multiply(hero.matrixWorldInverse) }, uMap: { value: this.blank }, uNoise: { value: noise }, uSun: { value: sunDir }, uCamp: { value: new THREE.Vector3(...(info.camp as [number, number, number])) }, uLamp: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) }, uIn: { value: 0 }, uWet: { value: 1 }, uSunC: { value: new THREE.Vector3(3.55, 2.50, 1.28) }, uNight: { value: 0 }, uPass: { value: 0 }, uTP: { value: this.torch.pos }, uTD: { value: this.torch.dir }, uTI: { value: 0 }, uTM: { value: new THREE.Matrix4() }, uTS: { value: this.blank } };
+    this.sh = { uTime: { value: 0 }, uE: { value: 0 }, uSky: { value: 0 }, uHero: { value: hero.projectionMatrix.clone().multiply(hero.matrixWorldInverse) }, uMap: { value: this.blank }, uNoise: { value: noise }, uSun: { value: sunDir }, uCamp: { value: new THREE.Vector3(...(info.camp as [number, number, number])) }, uLamp: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) }, uIn: { value: 0 }, uWet: { value: 1 }, uSunC: { value: new THREE.Vector3(3.55, 2.50, 1.28) }, uNight: { value: 0 }, uPass: { value: 0 }, uDusk: { value: 0 }, uTP: { value: this.torch.pos }, uTD: { value: this.torch.dir }, uTI: { value: 0 }, uTM: { value: new THREE.Matrix4() }, uTS: { value: this.blank } };
     const sh = this.sh, uB = { value: new THREE.Vector4(...(info.bounds as [number, number, number, number])) };
     const put = this.put;
 
@@ -89,6 +89,7 @@ export class World {
       if (m.uniforms.uvScale) m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1;
       put(p.geometry, m, p.node);
     }
+    { const o = put(new THREE.PlaneGeometry(36, 17).rotateX(-Math.PI / 2), M.swampMaterial(sh), undefined, 2); o.position.set(-10.8, .74, -36.4); }
     this.clouds(cloud);
     // light that falls through the clouds over the far country
     this.quads([[-60, 430], [30, 520], [110, 470], [215, 560], [330, 500]].map(([x, l], i) => [x, -6, -430 - i * 22, l, 26 + i * 9, 0, .13 + i * .19, 0]), M.airMaterial(sh, 'ray'), 5);
@@ -154,7 +155,8 @@ export class World {
       [-96, 24, 34, 34, .9], [104, 30, 30, 46, .1], [62, 9, 92, 40, .9], [88, 12, 78, 46, .1], [-150, 20, 60, 60, .4]];
     this.quads(c.map((q, i) => [...q.slice(0, 5), 0, i % 2, .4 + (i % 3) * .3]), M.puffMaterial(this.sh, tex, false), 6);
     // the mist that gives the Nevelwouden their name, where the map draws it
-    this.quads([[-118, 7, -92, 30, .1], [-96, 8, -84, 34, .9], [-74, 9, -96, 30, .4], [-52, 9, -88, 32, .7], [-88, 9, -112, 36, .1], [-60, 10, -116, 34, .9], [-112, 5, -70, 26, .4], [-36, 10, -104, 26, .1]].map((q, i) => [...q, .30 + (i % 3) * .08, i % 2, .15]), M.puffMaterial(this.sh, tex, false), 6);
+    this.quads([[-118, 7, -92, 30, .1], [-96, 8, -84, 34, .9], [-74, 9, -96, 30, .4], [-52, 9, -88, 32, .7], [-88, 9, -112, 36, .1], [-60, 10, -116, 34, .9], [-112, 5, -70, 26, .4], [-36, 10, -104, 26, .1]].map((q, i) => [...q.slice(0, 3), q[3] * 1.5, 0, 0, (i * .61) % 1, 1.1]), M.airMaterial(this.sh, 'mist'), 6);
+    this.quads([[-66, 12, -82, 26], [-56, 12.5, -88, 30], [-74, 13, -94, 34], [-48, 11.5, -84, 24], [-63, 14, -104, 42], [-82, 12.5, -84, 32], [-44, 12.5, -96, 32], [-57, 9.5, -74, 20], [-70, 9.5, -73, 22], [-86, 15, -106, 48], [-38, 14, -110, 46], [-60, 17, -118, 60]].map((q, i) => [...q, 0, 0, (i * .37) % 1, 1]), M.airMaterial(this.sh, 'mist'), 6);
     const [vx, vy, vz] = this.info.places.volcano, n = 40;
     this.quads(Array.from({ length: n }, (_, i) => [vx, vy - .2, vz, 9, (i * .37) % 1, i / n, (i * .61) % 1, 0]), M.puffMaterial(this.sh, tex, true), 7);
   }
@@ -165,8 +167,8 @@ export class World {
     this.clock += dt; const e = this.emerge * EMERGE, u = this.sh, { pos, tgt, fov, roll } = this.pose, c = this.cam, n = this.night, k = this.info.camp;
     // under the trees of the camp the light is green and close; above them it is the open air
     const inside = (1 - smoother((Math.hypot(pos.x - k[0], (pos.z - k[2]) * 1.15) - 15) / 24)) * (1 - smoother((pos.y - 5.5) / 9)) * (this.emerge < 1 ? 0 : 1);
-    u.uTime.value = this.clock; u.uE.value = e; u.uSky.value = smoother((e - 2.6) / 4.2) * (1 - this.paper); u.uIn.value = inside; u.uNight.value = n;
-    (u.uSunC.value as THREE.Vector3).set(3.55, 2.50, 1.28).lerp(new THREE.Vector3(.040, .105, .170), n);
+    u.uTime.value = this.clock; u.uE.value = e; u.uSky.value = smoother((e - 2.6) / 4.2) * (1 - this.paper); u.uIn.value = inside; u.uNight.value = n; u.uDusk.value = this.dusk * (1 - n);
+    (u.uSunC.value as THREE.Vector3).set(3.55, 2.50, 1.28).lerp(new THREE.Vector3(2.9, 1.25, .62), this.dusk).lerp(new THREE.Vector3(.50, .30, .34).lerp(new THREE.Vector3(.040, .105, .170), inside), n);
     c.position.copy(pos); c.up.set(0, 1, 0); c.lookAt(tgt); if (roll) c.rotateZ(roll);
     c.fov = fov; c.near = pos.y > 22 ? 1 : .07; c.updateProjectionMatrix(); c.updateMatrixWorld();
     const far = Math.hypot(pos.x - k[0], pos.y - k[1], pos.z - k[2]) > 62; for (const o of this.campOnly) o.visible = !far;
