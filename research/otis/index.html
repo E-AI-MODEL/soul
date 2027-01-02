@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Otis met zijn steen</title>
+  <style>
+    body {
+      background: #f6d8b9;
+      color: #502711;
+      text-align: center;
+      font: 18px system-ui;
+      margin: 0;
+    }
+    canvas {
+      display: block;
+      width: min(100vw, 84vh);
+      margin: auto;
+      touch-action: none;
+      cursor: grab;
+    }
+    button,
+    select {
+      border: 1px solid;
+      border-radius: 2em;
+      font: inherit;
+      color: inherit;
+      background: #fff2dc;
+      padding: 0.4em 0.8em;
+      margin: 0.15em;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <canvas aria-label="Draai Otis door te slepen"></canvas>
+  <select aria-label="Detailniveau">
+    <option value="portrait">Portret</option>
+    <option value="light">Licht</option>
+  </select>
+  <button data-turn="0">Voor</button
+  ><button data-turn="90">Zij</button
+  ><button data-turn="180">Achter</button
+  ><button data-turn="45">45°</button
+  ><button id="face">Kop</button>
+  <label><input type="checkbox" id="upright" />Kop recht</label>
+  <script type="module" src="viewer.js"></script>
+</html>

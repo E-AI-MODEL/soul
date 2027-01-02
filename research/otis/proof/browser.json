@@ -1,0 +1,18 @@
+{
+  "portrait": {
+    "calls": 6,
+    "triangles": 52680,
+    "textures": 2
+  },
+  "light": {
+    "calls": 6,
+    "triangles": 14502,
+    "textures": 2
+  },
+  "trellis": {
+    "calls": 1,
+    "triangles": 137876,
+    "textures": 2
+  },
+  "browser": "131.0.6778.0"
+}

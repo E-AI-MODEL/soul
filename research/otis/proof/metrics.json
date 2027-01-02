@@ -1,0 +1,502 @@
+{
+  "criteria": {
+    "minIoU": 0.9,
+    "maxLandmarkErrorPx": 4,
+    "maxMeanAbsSRGB": 20
+  },
+  "guideRGB": {
+    "fur": [
+      146,
+      79,
+      45
+    ],
+    "dark": [
+      76,
+      38,
+      19
+    ],
+    "belly": [
+      253,
+      230,
+      206
+    ],
+    "muzzle": [
+      252,
+      225,
+      196
+    ],
+    "nose": [
+      122,
+      71,
+      45
+    ]
+  },
+  "artRGB": {
+    "forehead": [
+      148,
+      85,
+      55
+    ],
+    "muzzle": [
+      203,
+      163,
+      132
+    ],
+    "belly": [
+      202,
+      152,
+      113
+    ],
+    "nose": [
+      76,
+      42,
+      22
+    ],
+    "haunch": [
+      109,
+      54,
+      25
+    ],
+    "stone": [
+      152,
+      134,
+      120
+    ]
+  },
+  "portrait": {
+    "glbBytes": 1558444,
+    "textures": [
+      {
+        "size": [
+          512,
+          512
+        ],
+        "bytes": 90090
+      },
+      {
+        "size": [
+          128,
+          128
+        ],
+        "bytes": 9810
+      }
+    ],
+    "estimatedRGBA8WithMipBytes": 1485483,
+    "geometryBufferBytes": 1450972,
+    "medianAreaMM2": {
+      "back": 4.081,
+      "face": 1.473,
+      "toes": 0.747
+    },
+    "landmarks": [
+      [
+        88.2,
+        64.11
+      ],
+      [
+        126.93,
+        53.6
+      ],
+      [
+        107.55,
+        73.04
+      ],
+      [
+        121.0,
+        138.0
+      ],
+      [
+        22.02,
+        197.99
+      ],
+      [
+        89.0,
+        202.04
+      ],
+      [
+        153.0,
+        202.03
+      ]
+    ],
+    "errorsPx": [
+      1.49,
+      0.6,
+      1.1,
+      0.0,
+      0.99,
+      0.04,
+      1.0
+    ],
+    "within4px": true,
+    "iou": {
+      "front": 0.9341,
+      "rear": 0.8437
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        146,
+        85,
+        55
+      ],
+      "muzzle": [
+        206,
+        168,
+        136
+      ],
+      "belly": [
+        203,
+        152,
+        114
+      ],
+      "nose": [
+        92,
+        46,
+        30
+      ],
+      "haunch": [
+        115,
+        60,
+        34
+      ],
+      "stone": [
+        145,
+        130,
+        120
+      ]
+    },
+    "meanAbsSRGB": 4.22,
+    "colourPass": true
+  },
+  "light": {
+    "glbBytes": 434720,
+    "textures": [
+      {
+        "size": [
+          256,
+          256
+        ],
+        "bytes": 24606
+      },
+      {
+        "size": [
+          64,
+          64
+        ],
+        "bytes": 2922
+      }
+    ],
+    "estimatedRGBA8WithMipBytes": 371371,
+    "geometryBufferBytes": 399668,
+    "medianAreaMM2": {
+      "back": 12.98,
+      "face": 4.935,
+      "toes": 2.517
+    },
+    "landmarks": [
+      [
+        88.14,
+        64.11
+      ],
+      [
+        126.87,
+        53.6
+      ],
+      [
+        107.55,
+        73.08
+      ],
+      [
+        121.0,
+        138.0
+      ],
+      [
+        22.02,
+        198.77
+      ],
+      [
+        89.01,
+        202.03
+      ],
+      [
+        153.02,
+        202.03
+      ]
+    ],
+    "errorsPx": [
+      1.45,
+      0.61,
+      1.07,
+      0.0,
+      1.77,
+      0.03,
+      0.98
+    ],
+    "within4px": true,
+    "iou": {
+      "front": 0.934,
+      "rear": 0.8437
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        144,
+        84,
+        55
+      ],
+      "muzzle": [
+        200,
+        164,
+        132
+      ],
+      "belly": [
+        195,
+        146,
+        109
+      ],
+      "nose": [
+        92,
+        45,
+        30
+      ],
+      "haunch": [
+        107,
+        56,
+        33
+      ],
+      "stone": [
+        142,
+        128,
+        118
+      ]
+    },
+    "meanAbsSRGB": 4.61,
+    "colourPass": true
+  },
+  "cycles": {
+    "iou": {
+      "front": 0.9344,
+      "rear": 0.8439
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        174,
+        108,
+        76
+      ],
+      "muzzle": [
+        204,
+        177,
+        148
+      ],
+      "belly": [
+        212,
+        166,
+        127
+      ],
+      "nose": [
+        115,
+        71,
+        58
+      ],
+      "haunch": [
+        124,
+        72,
+        49
+      ],
+      "stone": [
+        167,
+        154,
+        141
+      ]
+    },
+    "meanAbsSRGB": 19.78,
+    "colourPass": true
+  },
+  "previous": {
+    "iou": {
+      "front": 0.8458,
+      "rear": 0.8136
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        170,
+        96,
+        59
+      ],
+      "muzzle": [
+        112,
+        85,
+        62
+      ],
+      "belly": [
+        179,
+        163,
+        148
+      ],
+      "nose": [
+        92,
+        55,
+        41
+      ],
+      "haunch": [
+        102,
+        49,
+        28
+      ],
+      "stone": [
+        134,
+        125,
+        116
+      ]
+    },
+    "meanAbsSRGB": 24.39,
+    "colourPass": false
+  },
+  "trellis": {
+    "glbBytes": 8737156,
+    "textures": [
+      {
+        "size": [
+          2048,
+          2048
+        ],
+        "bytes": 1854647
+      },
+      {
+        "size": [
+          2048,
+          2048
+        ],
+        "bytes": 516238
+      }
+    ],
+    "estimatedRGBA8WithMipBytes": 44739243,
+    "geometryBufferBytes": 6364624,
+    "iou": {
+      "front": 0.8254,
+      "rear": 0.7774
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        95,
+        55,
+        34
+      ],
+      "muzzle": [
+        147,
+        110,
+        85
+      ],
+      "belly": [
+        158,
+        118,
+        91
+      ],
+      "nose": [
+        135,
+        100,
+        78
+      ],
+      "haunch": [
+        94,
+        57,
+        36
+      ],
+      "stone": [
+        116,
+        107,
+        101
+      ]
+    },
+    "meanAbsSRGB": 35.78,
+    "colourPass": false
+  },
+  "before-portrait": {
+    "iou": {
+      "front": 0.9315,
+      "rear": 0.8276
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        118,
+        64,
+        41
+      ],
+      "muzzle": [
+        204,
+        179,
+        152
+      ],
+      "belly": [
+        207,
+        158,
+        120
+      ],
+      "nose": [
+        82,
+        37,
+        23
+      ],
+      "haunch": [
+        125,
+        68,
+        41
+      ],
+      "stone": [
+        149,
+        134,
+        125
+      ]
+    },
+    "meanAbsSRGB": 10.33,
+    "colourPass": true
+  },
+  "before-light": {
+    "iou": {
+      "front": 0.9314,
+      "rear": 0.8278
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        117,
+        63,
+        41
+      ],
+      "muzzle": [
+        187,
+        164,
+        140
+      ],
+      "belly": [
+        199,
+        152,
+        116
+      ],
+      "nose": [
+        82,
+        37,
+        23
+      ],
+      "haunch": [
+        121,
+        66,
+        40
+      ],
+      "stone": [
+        145,
+        131,
+        123
+      ]
+    },
+    "meanAbsSRGB": 9.0,
+    "colourPass": true
+  },
+  "straightHeadRearIoU": 0.8529,
+  "beforeStraightHeadRearIoU": 0.8426
+}
