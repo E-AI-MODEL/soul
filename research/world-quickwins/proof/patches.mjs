@@ -55,7 +55,8 @@ void main(){
   vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   if (uTak > .5) { vec3 as = normalize(vN), V = normalize(cameraPosition - vP), e = as - V * dot(as, V); float l = length(e); e = l > .04 ? e / l : U; vec3 s = cross(V, e); s *= s.y < 0. ? -1. : 1.; vAs = vec4(s, 1.);
     vP += s * -q.y * b * .5 + e * q.x * b * .35; vN = normalize(as * .55 + vec3(0., .75, 0.)); }
-  else vP += (R * q.x - U * q.y) * b;
+  else { vec3 c = vP, F = vec3(viewMatrix[0][2], 0., viewMatrix[2][2]); vP += (R * q.x - U * q.y) * b;
+    float l = length(F); if (l > .5) { F /= l; vec3 D = normalize(vP - cameraPosition); vP += D * dot(c - vP, F) / dot(D, F); } } // same picture, upright depth: a sheet of mist no longer cuts a ball in half
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }`;
 const ROND_FS = /* glsl */ `varying vec2 vQ; varying vec4 vAs; uniform float uTak;
@@ -69,7 +70,8 @@ export const patches = {
     [M, "}`, DAPPLE + /* glsl */ `\n    uniform sampler2D uAlb, uSunT, uLit, uGround, uRock, uLava;", "}`, DAPPLE + KLIF + /* glsl */ `\n    uniform sampler2D uAlb, uSunT, uLit, uGround, uRock, uLava;"],
     [M, "      float ao = mix(.9, sk, settle); ao = max(ao, .20);\n", "      float rotsAo = 1.;" + ROTS + "      float ao = mix(.9, sk, settle); ao = max(ao, .20) * rotsAo;\n"],
     [W, "uTime: { value: 0 }, uE: { value: 0 },", "uTime: { value: 0 }, uKlif: { value: this.blank }, uKlifAan: { value: 0 }, uKlifFijn: { value: 1 }, uE: { value: 0 },"],
-    [W, "    this.clouds(cloud); this.meadow(", "    await veilig(this.texture('klif.webp', { repeat: true }).then(t => { sh.uKlif.value = t; sh.uKlifAan.value = 1; }), 6000);\n    this.clouds(cloud); this.meadow("],
+    [W, "    this.clouds(cloud); this.meadow(", "    await klif;\n    this.clouds(cloud); this.meadow("],
+    [W, "  async loadRest() {\n", "  async loadRest() {\n    const klif = veilig(this.texture('klif.webp', { repeat: true }).then(t => { this.sh.uKlif.value = t; this.sh.uKlifAan.value = 1; }), 4000); // asked for along with the rest\n"],
     [W, "type Lot = Map<", VEILIG + "type Lot = Map<"],
   ],
   verte: [
@@ -77,13 +79,14 @@ export const patches = {
     [M, "      vec3 c = alb * (SUNC * sat(dot(N, uSun)) + amb(N.y) * .9);\n      vec3 lit = haze(c, vP, 1.15);", `      float berg = smoothstep(3., 10., vP.y) * uKlifAan, sch = 1.;
       if (uKlifAan > .5) { // dry country far off: strokes and belts, not one colour
         float b2 = texture2D(uNoise, vP.xz * vec2(.0021, .0068) + .6).r * .6 + texture2D(uNoise, vP.xz * vec2(.011, .034)).g * .4; alb = mix(alb, mix(vec3(.10, .105, .045), vec3(.50, .27, .07), smoothstep(.38, .62, b2)), .8 * (1. - berg)); }
-      if (berg > .003) { vec4 q1 = klif(vP, N, .0075, 1.), q2 = klif(vP, N, .026, 1.); N = normalize(N + (q1.xyz * 1.9 + q2.xyz * 1.1) * berg); float v = q1.a * .6 + q2.a * .4; sch = mix(1., mix(.22, 1.35, smoothstep(.27, .62, v)), berg); alb = mix(alb, mix(vec3(.022, .036, .075), vec3(.235, .185, .145), v), berg); }
+      if (berg > .003) { vec4 q1 = klif(vP, N, .0075, 1.), q2 = klif(vP, N, .026, 1.); N = normalize(N + (q1.xyz * 1.9 + q2.xyz * 1.1) * berg); float v = q1.a * .6 + q2.a * .4; sch = mix(1., mix(.22, 1.35, smoothstep(.27, .62, v)), berg); alb = mix(alb, mix(vec3(.016, .040, .078), vec3(.175, .155, .145), v), berg); }
       vec3 c = alb * (SUNC * sat(dot(N, uSun) * mix(1., 1.5, berg)) + amb(N.y) * .9) * sch;
-      vec3 lit = haze(c, vP, mix(1.15, mix(.62, .22, berg), uKlifAan)); lit = mix(lit, mix(lit, vec3(.085, .125, .215), .50 * smoothstep(250., 700., distance(vP, cameraPosition))), uKlifAan * (1. - uNight) * (1. - uDusk));`],
+      vec3 lit = haze(c, vP, mix(1.15, mix(.62, .22, berg), uKlifAan)); lit = mix(lit, mix(lit, vec3(.070, .125, .215), .58 * smoothstep(250., 700., distance(vP, cameraPosition))), uKlifAan * (1. - uNight) * (1. - uDusk));`],
   ],
   gras: [
+    [W, "    const [wide, cloud, marks,", "    const vlakte = veilig(fetch(this.base + 'vlakte.bin').then(r => { if (!r.ok) throw new Error('vlakte.bin ' + r.status); return r.arrayBuffer(); }).then(b => b.byteLength % 16 ? new ArrayBuffer(0) : b), 4000);\n    const [wide, cloud, marks,"],
     [W, "    for (const [, p] of peaks) {", `    { const p = this.near.get('tuft.leaf')!, m = M.leafMaterial(sh, this.tex.get('blad.webp')!, [.46, .40, .12], [.98, .78, .30], { gloss: .03 }); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1;
-      this.flock.add(new Uint16Array(((await veilig(fetch(this.base + 'vlakte.bin').then(r => { if (!r.ok) throw new Error('vlakte.bin ' + r.status); return r.arrayBuffer(); }).then(b => b.byteLength % 16 ? new ArrayBuffer(0) : b), 6000)) ?? new ArrayBuffer(0)) as ArrayBuffer), [{ from: 0, name: 'halm.vlakte', forms: [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }] }], 62); }
+      this.flock.add(new Uint16Array((await vlakte ?? new ArrayBuffer(0)) as ArrayBuffer), [{ from: 0, name: 'halm.vlakte', forms: [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }] }], 62); }
     for (const [, p] of peaks) {`],
     [W, "['king', 'kingL'] : [])", "['king', 'kingL', 'halm.vlakte'] : [])"],
   ],
@@ -100,7 +103,8 @@ export const patches = {
     [M, "vec3 N = normalize(vN), Vw = normalize(cameraPosition - vP);\n      float petal", "vec3 N = normalize(vN), Vw = normalize(cameraPosition - vP); ${opt.rond ? 'N = bol(N);' : ''}\n      float petal"],
     [M, "uniform vec3 uCamp, uLamp[4]; uniform float uWet;", "uniform vec3 uCamp, uLamp[4]; uniform float uWet, uPlukAan;"],
     [W, "uE: { value: 0 }, uSky:", "uE: { value: 0 }, uPluk: { value: this.blank }, uPlukAan: { value: 0 }, uSky:"],
-    [W, "    const sh = this.sh, uB = {", "    await veilig(this.texture('pluk.webp', { top: true }).then(t => { this.sh.uPluk.value = t; this.sh.uPlukAan.value = 1; }), 4000);\n    const sh = this.sh, uB = {"],
+    [W, "    const sh = this.sh, uB = {", "    await veilig(pluk.then(t => { this.sh.uPluk.value = t; this.sh.uPlukAan.value = 1; }), 1500);\n    const sh = this.sh, uB = {"],
+    [W, "    let done = 0; const all = 15,", "    const pluk = this.texture('pluk.webp', { top: true }); pluk.catch(() => {}); // asked for along with the rest; without it a tuft is a plain round ball\n    let done = 0; const all = 15,"],
     [W, "M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? {", "M.leafMaterial(sh, tex('blad.webp'), ...green[kind], ROND(name) ? { rond: ROND(name), gloss: .02, hour: kind === 'king' ? 1 : undefined } : camp ? {"],
     [W, "      m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];", "      if (part === 'leaf' && ROND(name)) m.uniforms.uLeaf = sh.uPluk; m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];"],
     [W, "interface Sown {", "const ROND = (n: string): 1 | 2 | undefined => /^(broad|wide|round|blossom|shrub|king)/.test(n) ? 1 : n.startsWith('conifer') ? 2 : undefined; // plants in the map's own shape\ninterface Sown {"],

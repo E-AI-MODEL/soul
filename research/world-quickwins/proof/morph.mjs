@@ -1,0 +1,10 @@
+// The unfolding of the map exactly as PR 19 films it (kaart=0..1, no butterflies), without and with the proof, and the last frame of its own film beside it.
+// node maak.mjs <folder> <commit of PR 19>   then   node morph.mjs <folder> <width> <height> <1 light | 0 full> <liggend|staand>
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const [dir, w, h, low, kind] = process.argv.slice(2), { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? '/opt/node22/lib/node_modules/')('playwright'), out = path.join(dir, 'uit'); fs.mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), err = [], save = (f, d) => fs.writeFileSync(path.join(out, f), Buffer.from(d.split(',')[1], 'base64'));
+await Promise.all(['voor', 'na'].map(async n => { const { serve, stage } = await import(pathToFileURL(path.resolve(dir, n, 'world3d/test/server.mjs'))), s = await serve(path.resolve(dir, n, 'source/public'), 0, { '/_kijk': stage }), p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('pageerror', e => err.push(n + ' ' + e.message)); p.on('console', m => { if (/Shader Error|INVALID/.test(m.text())) err.push(n + ' ' + m.text().slice(0, 200)); });
+  await p.goto(s.url + '/_kijk');
+  if (n === 'voor') execFileSync('ffmpeg', ['-v', 'error', '-y', '-sseof', '-0.15', '-i', path.resolve(dir, `voor/source/public/assets/wereld/beeld/kaart-${kind}.mp4`), '-update', '1', path.join(out, `film-${kind}.png`)]);
+  await p.evaluate(([w, h, l]) => { window.noFlies = true; return open3d(w, h, l); }, [+w, +h, low === '1']); for (const k of [0, .15, .3, .45, .6, .75, .9, 1]) save(`morph-${kind}-${n}-${k}.png`, await p.evaluate(k => shot('kaart=' + k, 'image/png'), k)); s.close(); }));
+await b.close(); console.log(kind, err.length ? 'FOUTEN ' + err.join('\n') : 'geen fouten'); process.exit(err.length ? 1 : 0);

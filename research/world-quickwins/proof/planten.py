@@ -40,7 +40,7 @@ def loof(level, seed=1, wide=False, cell='pluk'):
     per, size = ((46, .046), (13 if not wide else 12, .072), (6, .105))[level]; mid = np.array([0, .50, 0])
     for c, r in sch:
         tn = g.uniform(.15, .85); out = unit(c - mid)
-        tuft(leaf, c - [0, r * .22, 0], r * (.80 if level < 2 else .86), unit(out + [0, .2, 0]), .30 + .22 * (c[1] - .5), tn * .5, 'kern')   # the shade inside an umbrella
+        tuft(leaf, c - [0, r * .22, 0], r * (.72 if level < 2 else .82), unit(out + [0, .2, 0]), .30 + .22 * (c[1] - .5), tn * .5, 'kern')   # the shade inside an umbrella
         for i in range(per):   # the upper side of a flat dome, denser along its rim
             q = (i + .5) / per; e = math.sqrt(q); a = i * 2.39996 + seed; d = np.array([math.cos(a) * e, 0, math.sin(a) * e]) * r * 1.02; up = math.sqrt(max(0, 1 - q * .96)) * r * .62 - (.16 * r if q > .8 else 0)
             p = c + d + [0, up - r * .12, 0] + g.normal(0, r * .035, 3); n = unit(unit(p - c + [0, r * .25, 0]) * .55 + out * .45 + [0, .35, 0])
@@ -65,7 +65,7 @@ def struik(level, seed=2, cell='pluk'):
     dom = [(np.array([0, .46, 0]), .44)] + [(np.array([math.cos(a) * .50, .28 + g.uniform(-.03, .05), math.sin(a) * .50]), g.uniform(.31, .38)) for a in (seed, seed + 2.1, seed + 4.2)]
     if level == 2: dom = dom[:3]
     for c, r in dom:
-        tn = g.uniform(.2, .8); tuft(leaf, c - [0, r * .10, 0], r * .84, unit(c + [0, .2, 0]), .30, tn * .5, 'kern', .2)
+        tn = g.uniform(.2, .8); tuft(leaf, c - [0, r * .10, 0], r * .62, unit(c + [0, .2, 0]), .30, tn * .5, 'kern', .2)
         for i in range(per):
             y = 1 - (i + .5) / per * 1.22; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * (.90 if level else .96) + g.normal(0, r * .04, 3)
             tuft(leaf, p, size * r / .40 * g.uniform(.85, 1.15), unit(d + [0, .35, 0] + c * .3), .48 + .42 * max(0, y) + .2 * (c[1] - .3) + g.uniform(-.05, .05), tn + g.uniform(-.15, .15), cell)
@@ -92,7 +92,7 @@ def koning(far=False):
         for c, r in clumps:
             c = np.asarray(c, float); out = unit(c - center + [0, .25 * r, 0]); tn = g.uniform(*tint)
             if branch_from is not None: b0 = np.asarray(branch_from(c), float); tube(wood, curve(b0, c, (0, -.10 * np.linalg.norm(c - b0), 0), 4), np.linspace(br * 1.6, br * .5, 4), 5, (.45, 0, 0, .5), 3, 1)
-            tuft(leaf, c, r * .84, unit(out + [0, .2, 0]), .30, tn * .5, 'kern', .2)
+            tuft(leaf, c, r * .74, unit(out + [0, .2, 0]), .30, tn * .5, 'kern', .2)
             for i in range(per):
                 y = 1 - (i + .5) / per * 1.5; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * .86 * [1, .9, 1] + g.normal(0, r * .03, 3)
                 tuft(leaf, p, r * (.47 if far else .25) * g.uniform(.85, 1.18), unit(unit(p - c) * .52 + out * .7 + [0, .3, 0]), .30 + .40 * (p[1] - bot) / (top - bot) + .26 * y, tn + g.uniform(-.15, .15), wind=.3)
@@ -108,10 +108,10 @@ def atlas(out, n=256, k=4):
         for _ in range(1): rgb[~m] = rgb[m].mean(0)   # no dark fringe in the smaller mip levels
         im = Image.merge('RGBA', [*Image.fromarray(rgb.astype('uint8')).split(), im.split()[3]]).resize((n, n), Image.LANCZOS); sheet.paste(im, (CELL[cell][0] * n, CELL[cell][1] * n))
     def ball(seed, pink):
-        g = np.random.default_rng(seed); im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im); d.ellipse([N * .10, N * .10, N * .90, N * .90], fill=(92, 98, 74, 255) if not pink else (150, 84, 112, 255))
+        g = np.random.default_rng(seed); im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im); d.ellipse([N * .10, N * .10, N * .90, N * .90], fill=(92, 98, 74, 255) if not pink else (150, 84, 112, 255)); d.ellipse([N * .17, N * .12, N * .83, N * .74], fill=(160, 166, 128, 255) if not pink else (196, 130, 152, 255))   # no dark slit between two leaves
         for i in range(250):   # small oval leaves, shingled from the rim to the top, each with one lighter half
             q = i / 250; a = g.uniform(0, 6.283); e = math.sqrt(g.random()) * .385 * (1 - .25 * q) if i > 60 else g.uniform(.34, .40); x, y = (.5 + math.cos(a) * e) * N, (.5 + math.sin(a) * e - .05 * q) * N; t = a + g.normal(0, .5); L, B = N * g.uniform(.060, .078), N * g.uniform(.030, .038); l = .58 + .22 * q + .20 * (.5 - y / N) + g.uniform(-.05, .05)
-            col = (lambda l: (int(232 * l), int(240 * l), int(186 * l), 255)) if not pink else (lambda l: (int(min(255, 262 * l)), int(178 * l), int(222 * l), 255)); k = np.linspace(0, 6.283, 15); u, v = np.cos(k) * L, np.sin(k) * B; X, Y = x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t); up = v * math.cos(t) + u * math.sin(t) * .3 < 0
+            col = (lambda l: (int(232 * l), int(240 * l), int(186 * l), 255)) if not pink else (lambda l: (int(min(255, 262 * l)), int(182 * l), int(213 * l), 255)); k = np.linspace(0, 6.283, 15); u, v = np.cos(k) * L, np.sin(k) * B; X, Y = x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t); up = v * math.cos(t) + u * math.sin(t) * .3 < 0
             d.polygon(list(zip(X, Y)), fill=col(l - .05)); d.polygon([(x + (X[n] - x) * .9, y + (Y[n] - y) * .9) for n in range(15) if up[n]] + [(x, y)], fill=col(l + .05)) if up.sum() > 2 else None
         return im
     put('pluk', ball(3, False)); put('bloesem', ball(5, True))
