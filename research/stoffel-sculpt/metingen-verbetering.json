@@ -1,0 +1,52 @@
+{
+  "voor": {
+    "label": "voor (PR #17 medium)",
+    "kruinhoogte": 2.689,
+    "koepel_boven_zijrand": 1.544,
+    "randhoogte_zij": 0.556,
+    "zon_span_x": 1.027,
+    "planeetring_r_mediaan": 0.78,
+    "planeet_span_x_mediaan": 0.431,
+    "schildbruin_mediaan": [
+      0.353,
+      0.165,
+      0.059
+    ],
+    "randoranje_mediaan": [
+      0.882,
+      0.478,
+      0.012
+    ],
+    "huidgroen_mediaan": [
+      0.725,
+      0.741,
+      0.024
+    ],
+    "iris_plus_pupil_px": 17634
+  },
+  "na": {
+    "label": "na (drie verbeteringen)",
+    "kruinhoogte": 2.43,
+    "koepel_boven_zijrand": 1.285,
+    "randhoogte_zij": 0.342,
+    "zon_span_x": 1.548,
+    "planeetring_r_mediaan": 0.672,
+    "planeet_span_x_mediaan": 0.495,
+    "schildbruin_mediaan": [
+      0.463,
+      0.208,
+      0.071
+    ],
+    "randoranje_mediaan": [
+      0.808,
+      0.467,
+      0.078
+    ],
+    "huidgroen_mediaan": [
+      0.663,
+      0.749,
+      0.027
+    ],
+    "iris_plus_pupil_px": 32816
+  }
+}
