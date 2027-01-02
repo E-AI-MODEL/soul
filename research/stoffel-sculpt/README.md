@@ -78,7 +78,7 @@ Niet alles ging vooruit:
 - De wang wijkt iets meer af (9,7 wordt 11,9), omdat de blos zachter is gemaakt.
 - Het buitenste punt van de schildrand ligt verder van de bron, omdat de ronde rand lager uitbuikt.
 - De rechteriris ligt 1,6 px van de bron (was 1,2) en de ongecorrigeerde overlap van het oog opzij is 0,36 (was 0,37).
-- De lichte GLB is 1,18 MB (was 1,16).
+- De lichte GLB is 1,18 MB (was 1,15).
 - Het silhouet van boven is 0,001 lager door de rondere rand.
 
 ### De zon
