@@ -4187,7 +4187,9 @@ void main(){
       float m = born(vI.y - .15, uDur, vP).y;
       c *= mix(vec3(1.), vec3(.64, .50, .62), uDusk);
       c *= mix(vec3(1.), vec3(.74, .88, 1.04), uIn * smoothstep(3., 9., distance(vP, cameraPosition)));
-      c = glade(haze(c, vP, 1.), vP);
+      c = haze(c, vP, 1.); ${i.rond?`{ // in the Nevelwouden the mist hangs between the crowns, so no tuft sticks out of it on its own
+        float nv = 1. - smoothstep(16., 34., length((vP.xz - vec2(-80., -104.)) * vec2(.8, 1.))); if (nv > 0.) c = mix(c, mix(vec3(.60, .62, .64), vec3(.012, .03, .05), uNight), nv * .62 * smoothstep(30., 52., distance(vP, cameraPosition)) * (1. - uDusk)); }`:""}
+      c = glade(c, vP);
       gl_FragColor = vec4(reveal(c, vP, m).rgb, a);
     }`,{side:_t,alphaToCoverage:!0})}function fh(r,e,t,n,i=1.1,s=0){return Ct(r,{uTex:{value:e},uA:{value:Eo(t)},uTB:{value:Eo(n)},uvScale:{value:1},uDur:{value:i}},Hl+"void main(){ place(0.); }",ci+`
     uniform sampler2D uTex; uniform vec3 uA, uTB; uniform float uDur;
