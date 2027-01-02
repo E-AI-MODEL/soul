@@ -88,14 +88,14 @@ def spar(level, seed=2):
 def koning(far=False):
     """the Koningsboom keeps its own trunk, limbs and outline (plants.king); its masses of leaves become domes of round tufts"""
     def crown(leaf, wood, clumps, cell, cards, size, seed, center, branch_from=None, br=.012, tint=(.2, .8), **_):
-        g = np.random.default_rng(seed); center = np.asarray(center, float); top, bot = max(c[1] + r for c, r in clumps), min(c[1] - r for c, r in clumps); per = 9 if far else 40
+        g = np.random.default_rng(seed); center = np.asarray(center, float); top, bot = max(c[1] + r for c, r in clumps), min(c[1] - r for c, r in clumps); per = 9 if far else 25
         for c, r in clumps:
             c = np.asarray(c, float); out = unit(c - center + [0, .25 * r, 0]); tn = g.uniform(*tint)
             if branch_from is not None: b0 = np.asarray(branch_from(c), float); tube(wood, curve(b0, c, (0, -.10 * np.linalg.norm(c - b0), 0), 4), np.linspace(br * 1.6, br * .5, 4), 5, (.45, 0, 0, .5), 3, 1)
             tuft(leaf, c, r * .74, unit(out + [0, .2, 0]), .30, tn * .5, 'kern', .2)
             for i in range(per):
-                y = 1 - (i + .5) / per * 1.5; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * .86 * [1, .9, 1] + g.normal(0, r * .03, 3)
-                tuft(leaf, p, r * (.47 if far else .25) * g.uniform(.85, 1.18), unit(unit(p - c) * .52 + out * .7 + [0, .3, 0]), .30 + .40 * (p[1] - bot) / (top - bot) + .26 * y, tn + g.uniform(-.15, .15), wind=.3)
+                y = 1 - (i + .5) / per * 1.35; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * .86 * [1, .9, 1] + g.normal(0, r * .03, 3)
+                tuft(leaf, p, r * (.47 if far else .31) * g.uniform(.85, 1.18), unit(unit(p - c) * .52 + out * .7 + [0, .3, 0]), .30 + .40 * (p[1] - bot) / (top - bot) + .26 * y, tn + g.uniform(-.15, .15), wind=.3)
     keep, old.crown = old.crown, crown
     try: return old.king(far=far)
     finally: old.crown = keep

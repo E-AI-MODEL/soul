@@ -1,5 +1,5 @@
 """Before/after sheets, colour against the source and difference per place, from the pictures meet.mjs made.
-python meting/vergelijk.py <temporary folder> [second temporary folder, built with zacht]      (numpy, pillow)"""
+python meting/vergelijk.py <temporary folder> [temporary folder with PR 19, where morph.mjs ran]      (numpy, pillow)"""
 import sys, json, glob, pathlib, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 H = pathlib.Path(__file__).resolve().parents[1]; U = pathlib.Path(sys.argv[1]) / 'uit'; PC, TEL = '1280x800', '390x844'
@@ -16,12 +16,17 @@ P = [('Hele wereld', 'plek-wereld'), ('Berg en Dal', 'plek-berg-en-dal'), ('Rune
 blad('04-voor-na-computer.jpg', [(t, [im(w, PC, p) for w in ('voor', 'na')]) for t, p in P], ['voor', 'na'], 800, 500)
 T = [q for q in P]; o = []; k = []
 blad('05-voor-na-telefoon.jpg', [(a[0] + '  ·  ' + b[0], [im(w, TEL, p[1]) for p in (a, b) for w in ('voor', 'na')]) for a, b in ((T[0], T[1]), (T[2], T[3]))], ['voor', 'na', 'voor', 'na'], 390, 844)
-K = [('Verre bergen', (600, 0, 900, 200), 'plek-wereld', (600, 0, 900, 200)), ('Rots, Berg en Dal', (1100, 60, 1400, 260), 'plek-berg-en-dal', (300, 100, 900, 500)), ('Vlakte', (780, 380, 1080, 580), 'plek-wereld', (660, 290, 960, 490))]
-blad('06-bron-voor-na.jpg', [(t, [bron.crop(b)] + [im(w, PC, p).crop(c) for w in ('voor', 'na')]) for t, b, p, c in K], ['bron: panorama', 'voor', 'na'], 600, 400)
-if len(sys.argv) > 2: # the same place without and with the soft crowns
-    Z = pathlib.Path(sys.argv[2]) / 'uit'; zacht = lambda p: Image.open(Z / f'na-{PC}-{p}.png').convert('RGB')
-    R = [('Loofbos aan de kust', (590, 640, 830, 790), (600, 680, 840, 830), 'plek-wereld', (620, 530, 940, 730)), ('Struiken', (700, 350, 860, 450), (680, 310, 840, 410), 'plek-koningsboom', (780, 480, 1280, 792)), ('Sparren', (690, 560, 850, 660), (700, 550, 860, 650), 'plek-spar', (780, 120, 1280, 432))]
-    blad('07-zacht.jpg', [(t, [kaart.crop(k), bron.crop(b), im('na', PC, p).crop(c), zacht(p).crop(c)]) for t, k, b, p, c in R], ['bron: kaart', 'bron: panorama', 'zonder zacht', 'met zacht'], 480, 300)
+leeg = Image.new('RGB', (30, 20), (232, 224, 208))   # the map has no far mountains
+K = [('Verre bergen', None, (600, 0, 900, 200), 'plek-wereld', (600, 0, 900, 200)), ('Rots, Berg en Dal', (1180, 85, 1420, 245), (1100, 60, 1400, 260), 'plek-berg-en-dal', (300, 100, 900, 500)), ('Vlakte', (880, 330, 1120, 490), (780, 380, 1080, 580), 'plek-wereld', (660, 290, 960, 490)),
+     ('Loofbos aan de kust', (590, 640, 830, 800), (600, 680, 840, 840), 'plek-wereld', (620, 530, 860, 690)), ('Sparren', (690, 560, 840, 660), (700, 550, 850, 650), 'plek-spar', (860, 30, 1280, 310)), ('Koningsboom', (815, 385, 950, 475), (840, 345, 1035, 475), 'plek-koningsboom', (455, 220, 995, 580)), ('Struiken', (700, 350, 860, 457), (680, 310, 840, 417), 'plek-koningsboom', (740, 480, 1220, 800))]
+blad('06-kaart-panorama-voor-na.jpg', [(t, [kaart.crop(k) if k else leeg, bron.crop(b)] + [im(w, PC, p).crop(c) for w in ('voor', 'na')]) for t, k, b, p, c in K], ['bron: kaart', 'bron: panorama', 'voor', 'na'], 480, 320)
+blad('07-overige-plekken.jpg', [(t, [im(w, PC, p) for w in ('voor', 'na')]) for t, p in (('Nevelwouden van Eloria', 'plek-eloria'), ('Spar van Uliya', 'plek-spar'), ('Kamp Otterstroom', 'plek-kamp'), ('Vergeten Moeras', 'plek-moeras'), ('Kust', 'cam=0,100,128,0,38.434,49.199,35'.replace('=', '-').replace(',', '-')))  if (U / f'na-{PC}-{p}.png').exists()], ['voor', 'na'], 800, 500)
+if len(sys.argv) > 2: # the unfolding map of PR 19, without and with the proof: the folder in which morph.mjs ran
+    M = pathlib.Path(sys.argv[2]) / 'uit'; mo = lambda n: Image.open(M / n).convert('RGB'); stap = ['0', '0.3', '0.45', '0.6', '1']; R19 = {}
+    blad('08-kaartmorph-pr19.jpg', [(t, [mo(f'morph-liggend-{w}-{k}.png') for k in stap]) for t, w in (('PR 19 zoals hij is', 'voor'), ('PR 19 met de proef', 'na'))] + [('Laatste beeld van de film in PR 19 · wereld zonder proef · wereld met proef', [mo('film-liggend.png'), mo('morph-liggend-voor-1.png'), mo('morph-liggend-na-1.png')])], ['kaart = ' + k.replace('.', ',') for k in stap], 400, 267)
+    for k in ('liggend', 'staand'):
+        v = lambda a, b: round(float(np.abs(np.asarray(a, float) - np.asarray(b.resize(a.size), float)).mean()), 2); R19[k] = {'voor_na_gemiddeld_verschil': {x: v(mo(f'morph-{k}-voor-{x}.png'), mo(f'morph-{k}-na-{x}.png')) for x in ('0', '0.15', '0.3', '0.45', '0.6', '0.75', '0.9', '1')}, **{f'laatste_filmbeeld_tegen_wereld_{w}': v(mo(f'film-{k}.png'), mo(f'morph-{k}-{w}-1.png')) for w in ('voor', 'na')}}
+    (H / 'meting/kaartmorph-pr19.json').write_text(json.dumps(R19, indent=1)); print(R19)
 def lab(a):
     a = np.asarray(a, float) / 255; a = np.where(a > .04045, ((a + .055) / 1.055) ** 2.4, a / 12.92) @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]) / [.9505, 1, 1.089]
     f = np.where(a > .008856, np.cbrt(a), 7.787 * a + 16 / 116); return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1).reshape(-1, 3)
