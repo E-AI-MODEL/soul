@@ -13,9 +13,9 @@ Verder: [gezicht](renders/vergelijk-gezicht.jpg), [boven](renders/vergelijk-bove
 
 | bestand | driehoeken | grootte | texturen huid / schild / ogen |
 |---|---|---|---|
-| `glb/stoffel-detail.glb` | 106.789 | 5,81 MB | 4096 / 2048 / 1024 |
-| `glb/stoffel-medium.glb` | 44.164 | 2,68 MB | 2048 / 2048 / 512 |
-| `glb/stoffel-licht.glb` | 21.359 | 1,18 MB | 1024 / 1024 / 512 |
+| `glb/stoffel-detail.glb` | 106.792 | 5,74 MB | 4096 / 2048 / 1024 |
+| `glb/stoffel-medium.glb` | 44.180 | 2,65 MB | 2048 / 2048 / 512 |
+| `glb/stoffel-licht.glb` | 21.355 | 1,17 MB | 1024 / 1024 / 512 |
 
 Elk bestand heeft drie materialen met kleur, normaal, ruwheid en occlusie, en geen externe verwijzingen. De texturen zijn WebP (`EXT_texture_webp`). De sculpt zelf telt 11,7 miljoen driehoeken; die staat niet in git, maar `sculpt.py` maakt hem in twee tot drie minuten opnieuw.
 
@@ -32,29 +32,108 @@ Alles is gerenderd met dezelfde camera's, hetzelfde licht en dezelfde kleurinste
 
 | model | voor | zij | achter | boven | kleurverschil |
 |---|---|---|---|---|---|
-| sculpt | 0,931 | 0,921 | 0,873 | 0,816 | 9,3 |
-| GLB detail | 0,930 | 0,922 | 0,870 | 0,817 | 9,0 |
-| GLB medium | 0,930 | 0,922 | 0,870 | 0,818 | 9,0 |
-| GLB licht | 0,930 | 0,921 | 0,871 | 0,819 | 8,9 |
+| sculpt | 0,931 | 0,922 | 0,873 | 0,816 | 9,2 |
+| GLB detail | 0,930 | 0,922 | 0,870 | 0,817 | 8,9 |
+| GLB medium | 0,930 | 0,922 | 0,870 | 0,818 | 8,8 |
+| GLB licht | 0,930 | 0,922 | 0,870 | 0,819 | 8,7 |
 | PR 12, `detail.glb` | 0,908 | 0,889 | 0,853 | 0,836 | 13,1 |
 
 PR 12 is hier op hoogte en middelpunt passend gemaakt. Zijn eigen cijfers zijn orthografisch en per aanzicht genormaliseerd, en zijn dus niet met deze tabel te vergelijken. Elk kleurvlak wordt in blad en render op precies dezelfde pixels gelezen.
 
 | GLB tegen de sculpt | silhouet | SSIM | kleurverschil |
 |---|---|---|---|
-| detail | 0,992 tot 0,998 | 0,88 tot 0,94 | 1,2 tot 2,4 |
+| detail | 0,992 tot 0,998 | 0,88 tot 0,94 | 1,2 tot 2,5 |
 | medium | 0,991 tot 0,995 | 0,86 tot 0,93 | 1,3 tot 2,6 |
-| licht | 0,986 tot 0,992 | 0,81 tot 0,90 | 1,7 tot 3,1 |
+| licht | 0,986 tot 0,992 | 0,82 tot 0,90 | 1,7 tot 3,1 |
 
 Silhouet zegt niets over het gezicht. Kijk daarvoor naar de beelden.
 
+## Ronde 3: wenkbrauwboog, blik opzij, snuit en wang
+
+![Gezicht: bron, ronde 2, nu, licht en medium](renders/ronde3-gezicht.jpg)
+![Kop van opzij](renders/ronde3-zijkop.jpg)
+![45 graden](renders/ronde3-45.jpg)
+![Lichte en medium GLB in WebGL, ronde 2 en nu](renders/ronde3-webgl.jpg)
+
+Meer: [voor](renders/ronde3-voor.jpg), [zij](renders/ronde3-zij.jpg), [achter](renders/ronde3-achter.jpg), [boven](renders/ronde3-boven.jpg).
+
+Camera's, licht, maskers, meetpunten en kleurvlakken zijn niet aangeraakt. Nieuw is dat `landmarks.py --glb` dezelfde punten ook op de GLB's zelf meet; ronde 2 is daarmee opnieuw gemeten.
+
+- **Boog.** De wenkbrauw volgde de lengtegraden van de oogbol en werd boven het oog samengeknepen. Hij ligt nu als ronde bult op vaste afstand van het ooglid, het hoogst boven de binnenste helft van het oog, met een ondiep dal erachter.
+- **Blik.** De bovenrand van het oog loopt ronder door naar achteren. De donkere lijn wordt naar buiten toe dunner.
+- **Snuit.** Stomper en voller van voren, met een opgevulde overgang naar oog en wang.
+- **Kleur.** Een bredere, warmere gloed om de blos en een iets warmere schildrand.
+
+| | sculpt ronde 2 | sculpt nu | licht ronde 2 | licht nu | medium ronde 2 | medium nu |
+|---|---|---|---|---|---|---|
+| oog links / rechts van voren, overlap | 0,882 / 0,873 | 0,872 / 0,863 | 0,886 / 0,875 | 0,873 / 0,870 | 0,882 / 0,874 | 0,872 / 0,865 |
+| bovenrand oog links / rechts, te hoog (px) | 1,0 / 1,0 | 1,3 / 1,7 | 1,0 / 1,0 | 1,7 / 1,3 | 1,0 / 1,0 | 1,7 / 1,3 |
+| oog opzij, overlap zoals het is | 0,358 | 0,373 | 0,359 | 0,373 | 0,359 | 0,373 |
+| oog opzij, overlap zonder verschuiving door kophoek | 0,836 | 0,845 | 0,837 | 0,843 | 0,836 | 0,846 |
+| oog opzij, te laag (px, boven / onder) | 19,7 / 16,7 | 19,3 / 16,7 | 19,7 / 17,0 | 19,0 / 16,7 | 19,7 / 16,7 | 19,3 / 17,0 |
+| mond, overlap | 0,848 | 0,883 | 0,877 | 0,903 | 0,866 | 0,897 |
+| iris links / rechts, afstand (px) | 0,9 / 1,6 | 0,9 / 1,6 | 0,9 / 1,6 | 1,0 / 1,6 | 1,0 / 1,6 | 1,0 / 1,6 |
+| neusgat links / rechts, afstand (px) | 1,1 / 1,4 | 1,0 / 1,4 | 1,0 / 1,5 | 1,1 / 1,4 | 1,1 / 1,4 | 1,0 / 1,2 |
+| schildrand laagste punt links / rechts (px) | 8,0 / 3,2 | 8,0 / 3,2 | 10,8 / 5,7 | 10,8 / 5,7 | 9,1 / 4,4 | 9,1 / 4,4 |
+| schildrand buitenste punt links / rechts (px) | 5,1 / 5,4 | 5,1 / 5,4 | 3,5 / 4,1 | 3,5 / 4,1 | 9,1 / 8,9 | 9,1 / 8,9 |
+| zon in bovenaanzicht, afstand (px) | 16,8 | 16,8 | 16,8 | 16,8 | 17,0 | 17,0 |
+| silhouet voor | 0,931 | 0,931 | 0,930 | 0,930 | 0,930 | 0,930 |
+| silhouet zij | 0,921 | 0,922 | 0,921 | 0,922 | 0,922 | 0,922 |
+| silhouet achter | 0,873 | 0,873 | 0,871 | 0,870 | 0,870 | 0,870 |
+| silhouet boven | 0,816 | 0,816 | 0,819 | 0,819 | 0,818 | 0,818 |
+| kleurverschil, 29 vlakken | 9,3 | 9,2 | 8,9 | 8,7 | 9,0 | 8,8 |
+| kleur voor, wang | 11,9 | 9,9 | 11,5 | 9,7 | 11,7 | 10,2 |
+| kleur voor, rand | 25,6 | 26,4 | 25,9 | 26,6 | 25,9 | 26,2 |
+| kleur zij, wang | 15,4 | 14,2 | 15,1 | 13,9 | 14,9 | 13,8 |
+| kleur zij, rand midden | 5,5 | 2,8 | 5,4 | 2,7 | 5,4 | 2,8 |
+| kleur zij, rand voor | 27,2 | 27,3 | 27,8 | 27,4 | 27,7 | 27,1 |
+| kleur achter, rand | 3,0 | 1,8 | 3,4 | 1,9 | 3,0 | 1,9 |
+
+Beter werden de mond, het oog van opzij, de wang en de schildrand van opzij en achter. Niet alles ging vooruit:
+
+- **Oog van voren.** De overlap is 0,005 tot 0,013 lager en de bovenrand ligt 0,3 tot 0,7 px hoger dan in ronde 2. De rondere boog van opzij en de tekening van voren spreken elkaar hier tegen; gekozen is voor opzij en 45 graden.
+- **Blik recht van voren.** Die verandert weinig. In het vlakke licht van het blad blijft hij iets strenger dan de bron, omdat de holte tussen oog en neusrug nog als een V leest.
+- **Kleur.** Kruin (2,3 wordt 4,0), voorhoofd (2,7 wordt 3,6), wenkbrauw (7,7 wordt 9,4), schildrand van voren (25,6 wordt 26,4) en staart (2,3 wordt 4,7) wijken iets meer af. Kruin en staart veranderden doordat de kleurvlekken per schub niet meer op gladde huid liggen; die gaven naast het oog hoekige vlekken. Gemiddeld daalt het verschil.
+- **Schildrand op de GLB's.** De punten zijn daar van de overgebleven hoekpunten gelezen en liggen dus iets anders dan op de sculpt. Aan de rand zelf is alleen de kleur veranderd.
+
+### De achterkant van het schild
+
+Hier is in deze ronde niets aan de vorm veranderd. Het blad tekent van achteren de zon en alle acht planeten recht van voren. Het model toont daar de zon plat op de kruin en vijf planeten: drie helemaal en twee half aan de zijkant. De kop is van achteren breder dan getekend en het schild is hoger en rechter dan de lage, brede boog op het blad. Dat is het grootste verschil dat Stoffel nog heeft. Het is niet op te lossen met één vast schild zonder zij- en bovenaanzicht los te laten; zie de proef met de zon hieronder.
+
+## Proef in het echte kamp
+
+![Stoffel in Kamp Otterstroom, licht en medium](renders/kamp.jpg)
+
+In een losse checkout van `main` (`7cdcdcb`) is Stoffel op de steiger gezet. Hij wordt daar belicht met de eigen formules van het kamp: dezelfde zon, bladschaduw, lantaarns, nacht, nevel en kleurnabewerking als het hout en de stenen om hem heen. De wereld, de camera en de bestanden zijn die van de site. Alleen het materiaal voor een personage en een zachte grondschaduw zijn nieuw. Er is niets aan de site veranderd of gepubliceerd; de losse checkout is weer weg.
+
+**Lees de tijden als verhouding, niet als snelheid.** Deze machine heeft geen grafische kaart: Chromium tekent in software (SwiftShader, 4 kernen), ook zonder Stoffel al veel te traag om te spelen. Over een iPhone of andere telefoon zegt dit niets.
+
+| eerste keer laden, mediaan van 6 (hoogste) | licht | medium |
+|---|---|---|
+| bestand | 1,17 MB | 2,65 MB |
+| uitpakken: mesh en plaatjes | 53 ms (56) | 113 ms (128) |
+| eerste textuur-upload, alle 9 samen | 41 ms (48) | 158 ms (168) |
+| zwaarste losse textuur | 7 ms (9) | 35 ms (40) |
+| textuurgeheugen, berekend | 27 MB | 99 MB |
+
+| tijd per beeld | zonder Stoffel | licht | medium |
+|---|---|---|---|
+| telefoonformaat 390 × 844, zuinige stand, mediaan | 688 ms | 758 ms | 746 ms |
+| telefoonformaat 390 × 844, zuinige stand, p95 | 975 ms | 1063 ms | 918 ms |
+| computerformaat 900 × 600, mediaan | 1759 ms | 1791 ms | 1785 ms |
+| computerformaat 900 × 600, p95 | 2157 ms | 2202 ms | 2230 ms |
+| driehoeken in beeld, telefoonformaat | 230.208 | 251.565 | 274.390 |
+
+- Stoffel maakt het mediane beeld 10% (licht) en 8% (medium) langer op telefoonformaat, en 2% en 1% op computerformaat. Hij kost vier tekenopdrachten extra.
+- Het verschil tussen licht en medium zit per beeld binnen de ruis van de meting; op telefoonformaat kwam medium zelfs iets lager uit. De p95 is gebaseerd op 48 en 40 beelden per variant en schommelt daardoor nog.
+- Het echte verschil zit in het laden: medium vraagt bijna vier keer zoveel uploadtijd en textuurgeheugen. Op deze afstand is er weinig extra detail te zien. Voor het kamp is licht de logische keuze; medium past bij een scène van dichtbij.
+- **In volle zon worden kop en poten te fel geelgroen** (derde beeld). De kampzon is veel sterker dan het licht van het blad. Dat vraagt een aparte afstemming als hij echt in het kamp komt. Bladschaduw op zijn lijf volgt dezelfde formule als de planken; een echte slagschaduw bestaat in het kamp niet, daarom ligt er een zachte vlek onder zijn poten.
+
+Zelf draaien: `bash kamptest/opzetten.sh /tmp/kamp` en daarna `node kamptest/kamptest.mjs /tmp/kamp upload|beeld|plaat ...` (uitleg bovenin het bestand). Alle losse tijden staan in `kamptest/metingen.json`.
+
 ## Ronde 2: gezicht, rand, poten en zon
 
-![Gezicht, vorige ronde en nu](renders/ronde2-gezicht.jpg)
-![Kop van opzij](renders/ronde2-zijkop.jpg)
-![Lichte GLB in WebGL, vorige ronde en nu](renders/ronde2-webgl.jpg)
-
-Meer: [voor](renders/ronde2-voor.jpg), [zij](renders/ronde2-zij.jpg), [achter](renders/ronde2-achter.jpg), [45 graden](renders/ronde2-45.jpg).
+De beelden van ronde 2 staan in commit `cbfcad6`. "Nu" in dit stuk is de stand van toen.
 
 Camera's, licht en maskers zijn gelijk gebleven. De punten in `landmarks.json` zijn op het blad gezet voordat er iets aan de vorm veranderde. De twee kleurvlakken die in de eerste ronde in de render waren verlegd, staan weer op dezelfde pixels als in de bron; de vorige ronde is daarmee opnieuw gemeten.
 
@@ -105,13 +184,13 @@ Schuiven helpt alleen van achteren en maakt opzij, 45 graden en boven slechter; 
 - **Schild van opzij en van achteren.** De zon blijft van opzij een platte schijf op de kruin en er zijn drie tot vijf planeten te zien in plaats van acht. Dat volgt uit één vast schild.
 - **Lengte.** Van boven is het getekende schild bijna rond (1,06), terwijl voor en zij samen ongeveer 1,3 geven. Het model volgt voor en zij.
 - **Kop van opzij.** De tekening kijkt daar ongeveer 12 graden hoger dan van voren. Het oog ligt daardoor in het model 17 tot 20 pixels lager. De overlap van het oog is zowel zonder als met correctie voor die verschuiving gemeten.
-- **Ooghoek.** De buitenhoek van het oog is nog iets hoekiger dan getekend. Nog ronder maken zet het oog van voren te ver open.
-- **Wenkbrauw en blik.** De boog is nu aanwezig, maar van opzij en op 45 graden nog lager, vlakker en minder dik dan getekend. De blik is daar iets strenger dan die van de bron. Dit is het grootste verschil dat nog in het gezicht zit.
-- **Snuit opzij.** De snuit loopt schuiner af en lijkt langer dan in de zijtekening, die een kortere, rondere neus heeft.
+- **Ooghoek.** De bovenste buitenhoek van het oog is van voren nog hoekiger dan getekend. Lager zetten maakt het oog van voren 0,002 beter en van opzij 0,01 slechter.
+- **Wenkbrauw.** De boog is nu rond en loopt door, maar is van opzij nog lager en minder dik dan getekend, met minder groen erboven.
+- **Snuit opzij.** Stomper dan in ronde 2, maar hij wijst nog schuin naar beneden. Op het blad staat de kop van opzij ongeveer 12 graden hoger dan van voren.
 - **Schildrand.** De hoeken hangen nu op de goede hoogte, maar het laagste punt ligt nog iets te ver naar buiten.
 - **Achterpoten.** Het blad belicht achterpoten en staart even licht als de voorkant; onder een schild valt daar in echt licht schaduw. De kleur van die delen is daarom tot 17% lichter gemaakt. Dat is verf en geen licht: in een scène met veel licht van achteren ogen ze iets lichter dan de voorpoten.
 - **Kleur.** `voor/rand`, `zij/rand voor` en `zij/schildsteen` vallen door vormverschil op een ander onderdeel dan in de bron. Ze tellen gewoon mee.
-- **Niet gedaan.** Geen skelet of animatie, geen test op een telefoon, geen vergelijking met TRELLIS: in de repo staat geen TRELLIS-uitvoer, alleen het verslag van een geweigerde proef.
+- **Niet gedaan.** Geen skelet of animatie, geen test op een echte telefoon, geen vergelijking met TRELLIS: in de repo staat geen TRELLIS-uitvoer, alleen het verslag van een geweigerde proef.
 
 ## Herkomst
 

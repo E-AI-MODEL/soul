@@ -103,7 +103,7 @@ def eye_angles(u, v, n):
 # Lid opening as (longitude, latitude) on the eyeball. The outline drawn in the front
 # view and the one in the side view were both cast back onto the ball. The front view leads;
 # beyond longitude 0.5 it hardly sees the ball edge-on, so the outer corner leans on the side view.
-LID = np.array([(0.94, -0.15), (0.90, 0.10), (0.69, 0.355), (0.37, 0.525), (0.03, 0.615), (-0.30, 0.645), (-0.64, 0.58), (-0.87, 0.385), (-0.96, 0.06), (-0.91, -0.28), (-0.74, -0.51), (-0.42, -0.635), (0.0, -0.685), (0.45, -0.66), (0.80, -0.54), (0.95, -0.40)])
+LID = np.array([(0.94, -0.15), (0.92, 0.12), (0.70, 0.375), (0.38, 0.545), (0.03, 0.634), (-0.30, 0.655), (-0.64, 0.585), (-0.87, 0.40), (-0.96, 0.06), (-0.91, -0.28), (-0.74, -0.51), (-0.42, -0.635), (0.0, -0.685), (0.45, -0.66), (0.80, -0.54), (0.95, -0.40)])
 _t = np.arctan2(LID[:, 1], LID[:, 0]) % TAU
 _o = np.argsort(_t)
 _t, _r = np.append(_t[_o], _t[_o][0] + TAU), np.append(np.hypot(*LID.T)[_o], np.hypot(*LID.T)[_o][0])
@@ -118,13 +118,13 @@ def eye_opening(u, v, n):
     return (np.hypot(a, b) / np.interp(t, np.arange(2049), LID_TABLE) - 1) * 0.30
 
 
-NOSTRIL = (0.129, 3.49, 2.676)
+NOSTRIL = (0.129, 3.465, 2.676)
 MOUTH_W = 0.402
 
 
 def mouth_curves(x):
     t = np.abs(x) / MOUTH_W
-    up = 2.400 + 0.046 * t**3.0 - 0.006 * gauss(t, 0.35)
+    up = 2.418 + 0.030 * t**3.0 - 0.006 * gauss(t, 0.35)
     lo = 2.240 + 0.212 * t**2.4
     return up, lo
 
@@ -135,12 +135,31 @@ def mouth_dist(h):
     return smax(smax(d, (np.abs(h[:, 0]) - MOUTH_W) * 0.6, 0.01), 2.86 + 0.30 * (h[:, 0] / MOUTH_W) ** 2 - h[:, 1], 0.05)
 
 
-def brow(a, b):
-    """Where the brow lies over the lid: high at the nose, running down at the temple, as drawn."""
-    inner = smoothstep(0.05, -0.55, a)
-    low = -0.10 + 0.62 * inner
-    weight = smoothstep(0, 0.45, b - low) * gauss(np.maximum(a + 0.05, 0), 0.50) * gauss(np.maximum(-0.55 - a, 0), 0.45)
-    return weight * (1 - 0.40 * inner), 0.235 + 0.055 * inner
+_ta = np.linspace(0, TAU, 2048, endpoint=False)
+_a, _b = LID_TABLE[:-1] * np.cos(_ta), LID_TABLE[:-1] * np.sin(_ta)
+_phi = np.arctan2(np.sin(_b), np.cos(_b) * np.sin(_a)) % TAU
+_k = np.argsort(_phi)
+BROW_PAD, BROW_RIDGE, BROW_STEP = 0.012, 0.036, 0.018
+LID_PHI, LID_THETA = _phi[_k], np.arccos(np.cos(_b) * np.cos(_a))[_k]
+
+
+def above_lid(u, v, n):
+    """Direction around the eye (0 temple, pi / 2 top, pi nose) and angle beyond the lid edge.
+
+    Polar around the gaze, so unlike longitude and latitude it has no pole over the eye where a brow would pinch.
+    """
+    phi = np.arctan2(v, u)
+    return phi, np.arctan2(np.hypot(u, v), n) - np.interp(phi % TAU, LID_PHI, LID_THETA, period=TAU)
+
+
+def brow(phi):
+    """Strength of the brow: full over the eye, soft beside the nose and behind the eye."""
+    return smoothstep(0.25, 1.45, phi) * smoothstep(2.90, 1.95, phi)
+
+
+def crest(phi):
+    """Distance from lid to brow crest: a round arch, highest over the inner half of the eye."""
+    return 0.36 + 0.13 * gauss(phi - 1.85, 0.75)
 
 
 def head_sdf(h):
@@ -149,8 +168,9 @@ def head_sdf(h):
     d = ell(h, (0, 2.39, 2.550), (0.830, 0.915, 0.812))
     d = blend(d, ell(h, (0.43, 2.66, 2.31), (0.41, 0.50, 0.41)), 0.42)
     d = blend(d, ell(h, (0, 2.72, 2.23), (0.62, 0.56, 0.315)), 0.38)
-    d = blend(d, ell(h, (0, 3.10, 2.625), (0.335, 0.455, 0.235)), 0.28)
-    d = blend(d, ell(h, (0, 3.17, 2.615), (0.300, 0.300, 0.205)), 0.24)
+    d = blend(d, ell(h, (0, 3.04, 2.625), (0.350, 0.435, 0.245)), 0.36)
+    blunt = ((np.abs(h - np.array([0, 3.17, 2.605], F)) / np.array([0.300, 0.305, 0.275], F)) ** 2.7).sum(1) ** (1 / 2.7)
+    d = blend(d, (blunt - 1) * 0.285, 0.26)  # a full snout with an upright front
     d = blend(d, ell(h, (0, 2.97, 2.24), (0.41, 0.45, 0.205)), 0.28)
     # brow ridge: a tapering arc above the lids
     u, v, n = eye_uvn(h)
@@ -158,14 +178,19 @@ def head_sdf(h):
     a, b = eye_angles(u, v, n)
     edge = eye_opening(u, v, n)
     d = blend(d, rho - (EYE_R + 0.032), 0.25)
-    # brow ridge and lid crease run parallel to the opening as soft relief
-    arch = smoothstep(-0.15, 0.55, b) * smoothstep(EYE_R + 0.60, EYE_R + 0.15, rho)
-    ends = gauss(np.maximum(a + 0.10, 0), 0.55) * gauss(np.maximum(-0.45 - a, 0), 0.45)
-    bw, crest = brow(a, b)
-    bw = bw * smoothstep(EYE_R + 0.60, EYE_R + 0.15, rho)
-    d = d - 0.066 * gauss(edge - crest, 0.104) * bw  # soft tube of a brow, hanging over the lid
-    d = d + 0.038 * gauss(edge - 0.088, 0.030) * arch * np.sqrt(np.maximum(ends, 0))  # fold
-    d = d - 0.016 * gauss(edge - 0.040, 0.026) * arch  # rolled lid
+    # lid roll, fold and brow run parallel to the opening as soft relief
+    phi, gap = above_lid(u, v, n)
+    close = smoothstep(EYE_R + 0.60, EYE_R + 0.15, rho)
+    bw = brow(phi) * close
+    lift = smoothstep(1.45, 2.40, phi)  # the inner end stays high, which keeps the look open and friendly
+    pad = smoothstep(0.0, 1.3, phi) * smoothstep(3.00, 2.30, phi) * close
+    d = d - BROW_PAD * (1 + 0.5 * lift) * gauss(gap - 0.30, 0.16) * pad - BROW_RIDGE * gauss(gap - crest(phi), 0.17) * bw
+    d = d + BROW_STEP * gauss(gap - crest(phi) - 0.42, 0.15) * bw  # the hollow that sets the brow apart from the skull
+    under = smoothstep(2.4, 3.1, phi % TAU) * smoothstep(4.6, 3.9, phi % TAU) * close
+    d = d - 0.022 * gauss(gap - 0.42, 0.17) * under  # no hollow between eye and snout
+    arch = smoothstep(-0.20, 0.45, phi) * smoothstep(2.40, 1.60, phi) * close
+    d = d + 0.024 * gauss(gap - 0.150, 0.048) * arch  # fold
+    d = d - 0.014 * gauss(gap - 0.070, 0.050) * arch  # rolled lid
     low = smoothstep(0.05, -0.35, b) * smoothstep(EYE_R + 0.3, EYE_R + 0.1, rho)
     d = d - 0.008 * gauss(edge - 0.030, 0.022) * low + 0.007 * gauss(edge - 0.085, 0.030) * low
     # cavity for the eyeball and the opening through the lids
@@ -179,7 +204,9 @@ def head_sdf(h):
     d = smax(d, -mouth_dist(h), 0.022)
     fr = smoothstep(2.75, 3.05, h[:, 1])
     dim = np.linalg.norm(h - np.array([0.395, 3.02, 2.50], F), axis=1)
-    d = d + 0.018 * gauss(dim, 0.085)
+    d = d + 0.008 * gauss(dim, 0.085)
+    groove = np.linalg.norm((h - np.array([0.375, 3.04, 2.60], F)) / np.array([1, 1, 1.3], F), axis=1)
+    d = d - 0.040 * gauss(groove, 0.13) * smoothstep(0.06, 0.20, eye_opening(*eye_uvn(h)))  # the snout runs into the cheek without a groove
     # the smile lifts a soft cheek and ends in a short fold, not in a cut
     d = d - 0.024 * gauss(np.linalg.norm((h - np.array([0.54, 2.95, 2.41], F)) / np.array([1.2, 1, 0.9], F), axis=1), 0.19)
     w1 = np.stack([h[:, 0] - 0.402, h[:, 2] - 2.458], 1) @ np.array([0.80, 0.60], F)
@@ -191,7 +218,7 @@ def head_sdf(h):
     d = d + 0.018 * gauss(h[:, 2] - lo + 0.135, 0.05) * gauss(h[:, 0], 0.24) * fr
     nos = ell(h, NOSTRIL, (0.019, 0.06, 0.025))
     d = smax(d, -nos, 0.022)
-    d = d - 0.010 * gauss(np.linalg.norm(h - np.array([NOSTRIL[0], 3.475, 2.665], F), axis=1), 0.085)
+    d = d - 0.010 * gauss(np.linalg.norm(h - np.array([NOSTRIL[0], 3.45, 2.665], F), axis=1), 0.085)
     return d
 
 
@@ -452,12 +479,12 @@ def mix(a, b, t):
 
 
 PAL = dict(
-    plooi=hexc("9a7d08"),
+    plooi=hexc("9a7d08"), gloed=hexc("f2b418"),
     groen=hexc("bcbf06"), donker=hexc("969c02"), net=hexc("cfcb18"), geel=hexc("ebc90a"),
     wang=hexc("ee7420"), wenk=hexc("c2c814"), keel=hexc("e9c112"), mond=hexc("4a0f0c"),
     lijn=hexc("0c0402"), neus=hexc("6b3408"), buik=hexc("f3a90e"), naad=hexc("a8640a"),
-    teen=hexc("edbe62"), steen=hexc("6c3010"), voeg=hexc("46200c"), rand=hexc("f08000"),
-    randnaad=hexc("8a3a04"), ring=hexc("ee8a08"), munt=hexc("f58a00"), muntlicht=hexc("ffa800"),
+    teen=hexc("edbe62"), steen=hexc("6c3010"), voeg=hexc("46200c"), rand=hexc("f08a04"),
+    randnaad=hexc("98480a"), ring=hexc("ee8a08"), munt=hexc("f58a00"), muntlicht=hexc("ffa800"),
     muntgroef=hexc("d06402"), tong=hexc("f2665c"), onder=hexc("5a2a10"),
 )
 
@@ -534,34 +561,37 @@ def skin(vox):
 
     # --- paint
     tint = np.random.default_rng(1).random(cid.max() + 1)[cid]
-    base = mix(PAL["groen"], PAL["donker"], 0.40 * tint + 0.40 * (0.5 + 0.5 * noise3(v, 3, 8)))
+    base = mix(PAL["groen"], PAL["donker"], 0.40 * tint * np.clip(rough * 1.6, 0, 1) + 0.40 * (0.5 + 0.5 * noise3(v, 3, 8)))
     base = mix(base, PAL["net"], (1 - smoothstep(0.003, 0.011, border)) * (0.38 + 0.18 * is_head) * np.clip(rough, 0, 1))
     temple = smoothstep(0.60, 0.76, q[:, 0]) * smoothstep(2.34, 2.52, h[:, 2])
-    over = gauss(op - 0.43, 0.09) * smoothstep(EYE_R + 0.5, EYE_R + 0.2, eye_r) * smoothstep(0.0, 0.3, w)
-    yellow = yellow * (1 - 0.90 * temple) * (1 - 0.45 * over)
+    phi, gap = above_lid(u, w, en)
+    ridge = brow(phi)
+    over = gauss(gap - crest(phi) - 0.42, 0.20) * smoothstep(EYE_R + 0.5, EYE_R + 0.2, eye_r) * ridge
+    yellow = yellow * (1 - 0.90 * temple) * (1 - 0.65 * over)
     col = mix(base, PAL["geel"], yellow)
     upper = smoothstep(2.34, 2.80, h[:, 2] + 0.25 * np.maximum(q[:, 0] - 0.45, 0)) * (1 - 0.9 * gauss(h[:, 0], 0.36) * smoothstep(3.0, 2.6, h[:, 2]))
     col = mix(col, PAL["wenk"], 0.92 * yellow * upper)
     col = mix(col, PAL['wenk'], 0.75 * yellow * smoothstep(0.50, 0.80, q[:, 0]) * is_head)
     hals = smoothstep(0.62, 0.50, np.linalg.norm((q - np.array([0, 1.62, 1.44], F)) * np.array([1, 1, 0.8], F), axis=1))
     col = mix(col, PAL["wenk"], 0.5 * hals * (1 - yellow))
-    blush = gauss(np.linalg.norm((h - np.array([0.64, 2.93, 2.31], F)) / np.array([1.1, 1, 0.9], F), axis=1), 0.175)
-    col = mix(col, PAL["wang"], 0.88 * blush)
+    cheek = np.linalg.norm((h - np.array([0.64, 2.93, 2.31], F)) / np.array([1.1, 1, 0.9], F), axis=1)
+    col = mix(col, PAL["gloed"], 0.60 * gauss(cheek, 0.34) * np.clip(1 - 0.6 * rough, 0, 1))
+    col = mix(col, PAL["wang"], 0.54 * gauss(cheek, 0.19))
     # the sheet paints soft warm shade in the lid fold and under the brow
-    la, lb = eye_angles(u, w, en)
     near = smoothstep(EYE_R + 0.3, EYE_R + 0.15, eye_r)
-    bw, _ = brow(la, lb)
-    span = gauss(np.maximum(la - 0.1, 0), 0.5) * gauss(np.maximum(-0.5 - la, 0), 0.4) * smoothstep(0.0, 0.35, w)
-    col = mix(col, PAL["plooi"], near * np.clip(0.50 * span * gauss(op - 0.085, 0.020) + 0.30 * bw * gauss(op - 0.120, 0.045), 0, 1))
+    col = mix(col, PAL["donker"], 0.34 * over)
+    col = mix(col, PAL["wenk"], 0.55 * gauss(gap - crest(phi), 0.17) * ridge * near)
+    col = mix(col, PAL["plooi"], near * ridge * np.clip(0.50 * gauss(gap - 0.150, 0.036), 0, 1))
     # freckles on the cheek
-    fr = rng.normal([0.63, 2.44], [0.080, 0.045], (22, 2))
+    rng = np.random.default_rng(5)
+    fr = rng.normal([0.62, 2.44], [0.095, 0.050], (22, 2))
     face_v = np.flatnonzero((h[:, 1] > 2.7) & (n[:, 1] > 0))
     seed = h[face_v[cKDTree(h[face_v][:, [0, 2]]).query(fr)[1]]]
     dist, which = cKDTree(seed).query(h, distance_upper_bound=0.05)
     rad = np.append(rng.uniform(0.0035, 0.0065, 22), 1)[which]
-    col = mix(col, PAL["neus"], 0.15 * (1 - smoothstep(0.5, 1.3, dist / rad)))
+    col = mix(col, PAL["neus"], 0.12 * (1 - smoothstep(0.5, 1.3, dist / rad)))
     lon, lat = eye_angles(u, w, en)
-    width = 0.003 + 0.022 * smoothstep(-0.95, -0.2, lon) * smoothstep(0.72, 0.0, lon)
+    width = 0.003 + 0.021 * smoothstep(-0.85, -0.05, lon) * smoothstep(1.00, 0.45, lon)
     liner = (1 - smoothstep(-0.003, 0.005, op - width)) * smoothstep(-0.10, 0.16, lat) * smoothstep(EYE_R + 0.060, EYE_R + 0.045, eye_r)
     col = mix(col, PAL["lijn"], np.clip(liner, 0, 1))
     nos = ell(h, NOSTRIL, (0.019, 0.06, 0.025))

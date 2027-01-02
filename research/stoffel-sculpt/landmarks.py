@@ -1,6 +1,7 @@
-"""landmarks.py SCULPT.npz [OUT.json] [--min EYE MOUTH]   eye and mouth openings, iris, nostrils, rim corners and sun against landmarks.json.
+"""landmarks.py SCULPT.npz [OUT.json] [--glb FILE] [--min EYE MOUTH]   eye and mouth openings, iris, nostrils, rim corners and sun against landmarks.json.
 
 The model side comes from a flat identity pass with the registered cameras, so lighting cannot influence it.
+With --glb the same points are read from the exported model; the sculpt then only tells which vertices are rim and sun.
 Distances are source pixels; the head is 192 pixels wide on the sheet.
 """
 import json
@@ -11,6 +12,7 @@ import tempfile
 import bpy
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy.spatial import cKDTree
 
 import scene as S
 
@@ -37,6 +39,21 @@ def flat(obs):
         m["oog"] = o.name == "Ogen"
         o.data.materials.clear()
         o.data.materials.append(m)
+
+
+def load_glb(path):
+    """The exported model, showing nothing but its own colour textures."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    obs = [o for o in bpy.data.objects if o not in before and o.type == "MESH"]
+    for o in obs:
+        nt = o.data.materials[0].node_tree
+        src = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].links[0].from_socket
+        e = nt.nodes.new("ShaderNodeEmission")
+        nt.links.new(src, e.inputs[0])
+        nt.links.new(e.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs[0])
+        o.name = o.data.materials[0].name.split(".")[0]
+    return obs
 
 
 def shot(view, hide=None):
@@ -83,11 +100,17 @@ def shape_only(a, b):
     return round(best[0], 3)
 
 
-def main(path, out=None):
+def main(path, out=None, glb=None):
     S.reset()
-    obs = S.load_high(path)
     d = np.load(path)
-    flat(obs)
+    if glb:
+        obs = load_glb(glb)
+        allv = np.concatenate([np.array([o.matrix_world @ p.co for p in o.data.vertices]) for o in obs])
+        part = lambda n: allv[cKDTree(d[n + "/v"]).query(allv, distance_upper_bound=0.004)[0] < 0.004]
+    else:
+        obs = S.load_high(path)
+        flat(obs)
+        part = lambda n: d[n + "/v"]
     eye = next(o for o in obs if o.name == "Ogen")
     res, v = {}, SRC["voor"]
     dist = lambda p, q: round(float(np.hypot(*(np.array(p) - q))), 1)
@@ -102,7 +125,7 @@ def main(path, out=None):
     L, R = ey.copy(), ey.copy()
     L[:, half:], R[:, :half] = False, False
     res["oog_links"], res["oog_rechts"] = shape(poly(v["oog_links"], "gezicht"), L), shape(poly(v["oog_rechts"], "gezicht"), R)
-    mouth = near(b, "ff00ff", 0.1) | near(b, "4a0f0c", 0.12)
+    mouth = near(b, "f2665c", 0.12) | near(b, "ff00ff", 0.1) | near(b, "4a0f0c", 0.12)
     keep = np.zeros_like(mouth)
     keep[118 * Z : 165 * Z, 55 * Z : 165 * Z] = True  # neck shadow and pupils share these colours
     res["mond"] = shape(poly(v["mond"], "gezicht"), mouth & keep)
@@ -113,7 +136,7 @@ def main(path, out=None):
     nose = near(b, "6b3408", 0.12)
     nose[: int(85 * Z)], nose[int(125 * Z) :] = False, False
     pts["neusgat_links"], pts["neusgat_rechts"] = (mean(nose & s, "gezicht") for s in (np.arange(nose.shape[1]) < half, np.arange(nose.shape[1]) >= half))
-    p = S.project("voor", d["Schildrand/v"])
+    p = S.project("voor", part("Schildrand"))
     for n, k in (("links", p[:, 0] < 259), ("rechts", p[:, 0] > 259)):
         q = p[k]
         pts["rand_laagst_" + n] = q[q[:, 1].argmax()].tolist()
@@ -123,19 +146,20 @@ def main(path, out=None):
     c = shot("zijkop")
     res["oog_zij"] = shape(poly(SRC["zijkop"]["oog"], "zijkop"), near(c, "0000ff", 0.1))
     res["oog_zij"]["iou_zonder_verschuiving"] = shape_only(poly(SRC["zijkop"]["oog"], "zijkop"), near(c, "0000ff", 0.1))
-    z = S.project("boven", d["Zon/v"])
+    z = S.project("boven", part("Zon"))
     res["afstand"]["zon_boven"] = dist((z.min(0) + z.max(0)) / 2, SRC["boven"]["zon"])
     res["punten"]["zon_boven"] = [round(float(c), 1) for c in (z.min(0) + z.max(0)) / 2]
-    q = S.project("boven", d["Schildrand/v"])
+    q = S.project("boven", part("Schildrand"))
     res["zon_op_schildlengte"] = dict(model=round(float(((z[:, 1].min() + z[:, 1].max()) / 2 - q[:, 1].min()) / np.ptp(q[:, 1])), 3), blad=SRC["boven"]["zon_op_schildlengte"])
-    # how much of the sun each view shows, in square source pixels
-    for o in obs:
-        if o.name != "Zon":
-            n = next(n for n in o.data.materials[0].node_tree.nodes if n.type == "EMISSION")
-            for l in list(n.inputs[0].links):
-                o.data.materials[0].node_tree.links.remove(l)
-            n.inputs[0].default_value = (0, 0, 0, 1)
-    res["zon_zichtbaar"] = {w: int(near(shot(w), "00ff00", 0.2).sum() / Z**2) for w in ("zij", "achter", "45", "boven")}
+    if not glb:
+        # how much of the sun each view shows, in square source pixels
+        for o in obs:
+            if o.name != "Zon":
+                n = next(n for n in o.data.materials[0].node_tree.nodes if n.type == "EMISSION")
+                for l in list(n.inputs[0].links):
+                    o.data.materials[0].node_tree.links.remove(l)
+                n.inputs[0].default_value = (0, 0, 0, 1)
+        res["zon_zichtbaar"] = {w: int(near(shot(w), "00ff00", 0.2).sum() / Z**2) for w in ("zij", "achter", "45", "boven")}
     txt = json.dumps(res, indent=1)
     if out:
         open(out, "w").write(txt)
@@ -147,8 +171,10 @@ def main(path, out=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    glb = args.pop(args.index("--glb") + 1) if "--glb" in args else None
+    args = [a for a in args if a != "--glb"]
     low = [float(x) for x in args[args.index("--min") + 1 :]] if "--min" in args else []  # eyes, mouth
-    r = main(*args[: args.index("--min") if "--min" in args else 2][:2])
+    r = main(*args[: args.index("--min") if "--min" in args else 2][:2], glb=glb)
     got = [min(r["oog_links"]["iou"], r["oog_rechts"]["iou"]), r["mond"]["iou"]]
     if any(g < m for g, m in zip(got, low)):
         sys.exit(f"te ver van het blad: oog en mond {got}, minimaal {low}")
