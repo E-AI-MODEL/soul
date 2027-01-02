@@ -1,0 +1,325 @@
+{
+ "sculpt": {
+  "silhouet_iou": {
+   "voor": 0.9271,
+   "zij": 0.9205,
+   "achter": 0.8719,
+   "boven": 0.8174
+  },
+  "kleur_dE2000": {
+   "gemiddeld": 8.4,
+   "mediaan": 6.6,
+   "vlakken": {
+    "voor/kruin": 1.7,
+    "voor/voorhoofd": 4.1,
+    "voor/wenkbrauw": 9.1,
+    "voor/wang": 9.7,
+    "voor/kin": 3.6,
+    "voor/oogwit": 6.1,
+    "voor/iris": 3.3,
+    "voor/keel": 8.3,
+    "voor/buik boven": 2.3,
+    "voor/buik onder": 6.6,
+    "voor/voorpoot": 2.1,
+    "voor/voet": 2.4,
+    "voor/teen": 4.6,
+    "voor/rand": 25.9,
+    "zij/achterhoofd": 5.5,
+    "zij/wang": 15.2,
+    "zij/kaak": 7.6,
+    "zij/hals": 10.8,
+    "zij/rand midden": 5.5,
+    "zij/rand voor": 10.1,
+    "zij/schildsteen": 14.5,
+    "zij/buik": 14.8,
+    "zij/voorpoot": 6.7,
+    "zij/achterpoot": 15.7,
+    "zij/teen": 17.7,
+    "achter/achterhoofd": 4.7,
+    "achter/rand": 3.0,
+    "achter/achterpoot": 16.9,
+    "achter/staart": 4.8
+   }
+  }
+ },
+ "detail": {
+  "silhouet_iou": {
+   "voor": 0.9258,
+   "zij": 0.9215,
+   "achter": 0.8709,
+   "boven": 0.8178
+  },
+  "kleur_dE2000": {
+   "gemiddeld": 9.0,
+   "mediaan": 6.7,
+   "vlakken": {
+    "voor/kruin": 2.0,
+    "voor/voorhoofd": 3.7,
+    "voor/wenkbrauw": 9.7,
+    "voor/wang": 9.7,
+    "voor/kin": 4.2,
+    "voor/oogwit": 5.8,
+    "voor/iris": 5.1,
+    "voor/keel": 8.6,
+    "voor/buik boven": 2.2,
+    "voor/buik onder": 6.9,
+    "voor/voorpoot": 2.3,
+    "voor/voet": 2.4,
+    "voor/teen": 4.6,
+    "voor/rand": 25.4,
+    "zij/achterhoofd": 5.5,
+    "zij/wang": 15.1,
+    "zij/kaak": 7.6,
+    "zij/hals": 11.1,
+    "zij/rand midden": 5.5,
+    "zij/rand voor": 9.8,
+    "zij/schildsteen": 30.4,
+    "zij/buik": 14.5,
+    "zij/voorpoot": 6.7,
+    "zij/achterpoot": 16.3,
+    "zij/teen": 16.8,
+    "achter/achterhoofd": 4.7,
+    "achter/rand": 3.0,
+    "achter/achterpoot": 16.5,
+    "achter/staart": 5.1
+   }
+  },
+  "tegen_sculpt": {
+   "voor": {
+    "iou": 0.9937,
+    "ssim": 0.9365,
+    "dE": 1.2
+   },
+   "zij": {
+    "iou": 0.9955,
+    "ssim": 0.9392,
+    "dE": 1.2
+   },
+   "achter": {
+    "iou": 0.994,
+    "ssim": 0.9075,
+    "dE": 1.52
+   },
+   "boven": {
+    "iou": 0.9966,
+    "ssim": 0.8706,
+    "dE": 2.5
+   },
+   "45": {
+    "iou": 0.9946,
+    "ssim": 0.9356,
+    "dE": 1.27
+   }
+  }
+ },
+ "medium": {
+  "silhouet_iou": {
+   "voor": 0.9253,
+   "zij": 0.9215,
+   "achter": 0.8713,
+   "boven": 0.8178
+  },
+  "kleur_dE2000": {
+   "gemiddeld": 9.0,
+   "mediaan": 6.5,
+   "vlakken": {
+    "voor/kruin": 1.8,
+    "voor/voorhoofd": 3.7,
+    "voor/wenkbrauw": 9.8,
+    "voor/wang": 9.7,
+    "voor/kin": 3.8,
+    "voor/oogwit": 5.8,
+    "voor/iris": 4.9,
+    "voor/keel": 8.6,
+    "voor/buik boven": 2.2,
+    "voor/buik onder": 6.5,
+    "voor/voorpoot": 2.1,
+    "voor/voet": 2.4,
+    "voor/teen": 4.5,
+    "voor/rand": 25.0,
+    "zij/achterhoofd": 5.5,
+    "zij/wang": 15.0,
+    "zij/kaak": 7.9,
+    "zij/hals": 11.0,
+    "zij/rand midden": 5.6,
+    "zij/rand voor": 9.8,
+    "zij/schildsteen": 30.8,
+    "zij/buik": 14.5,
+    "zij/voorpoot": 6.7,
+    "zij/achterpoot": 16.0,
+    "zij/teen": 17.4,
+    "achter/achterhoofd": 4.5,
+    "achter/rand": 3.3,
+    "achter/achterpoot": 16.2,
+    "achter/staart": 5.1
+   }
+  },
+  "tegen_sculpt": {
+   "voor": {
+    "iou": 0.9922,
+    "ssim": 0.9211,
+    "dE": 1.4
+   },
+   "zij": {
+    "iou": 0.9949,
+    "ssim": 0.9259,
+    "dE": 1.36
+   },
+   "achter": {
+    "iou": 0.9918,
+    "ssim": 0.8888,
+    "dE": 1.75
+   },
+   "boven": {
+    "iou": 0.9972,
+    "ssim": 0.8566,
+    "dE": 2.63
+   },
+   "45": {
+    "iou": 0.9937,
+    "ssim": 0.9234,
+    "dE": 1.43
+   }
+  }
+ },
+ "licht": {
+  "silhouet_iou": {
+   "voor": 0.9247,
+   "zij": 0.9208,
+   "achter": 0.8716,
+   "boven": 0.8186
+  },
+  "kleur_dE2000": {
+   "gemiddeld": 8.8,
+   "mediaan": 6.4,
+   "vlakken": {
+    "voor/kruin": 1.6,
+    "voor/voorhoofd": 3.6,
+    "voor/wenkbrauw": 9.3,
+    "voor/wang": 9.9,
+    "voor/kin": 3.8,
+    "voor/oogwit": 5.8,
+    "voor/iris": 4.5,
+    "voor/keel": 8.6,
+    "voor/buik boven": 2.0,
+    "voor/buik onder": 6.8,
+    "voor/voorpoot": 2.0,
+    "voor/voet": 2.2,
+    "voor/teen": 5.1,
+    "voor/rand": 24.5,
+    "zij/achterhoofd": 5.6,
+    "zij/wang": 15.2,
+    "zij/kaak": 8.1,
+    "zij/hals": 11.1,
+    "zij/rand midden": 5.5,
+    "zij/rand voor": 10.1,
+    "zij/schildsteen": 27.3,
+    "zij/buik": 14.1,
+    "zij/voorpoot": 6.4,
+    "zij/achterpoot": 14.7,
+    "zij/teen": 17.8,
+    "achter/achterhoofd": 4.4,
+    "achter/rand": 3.3,
+    "achter/achterpoot": 16.2,
+    "achter/staart": 4.8
+   }
+  },
+  "tegen_sculpt": {
+   "voor": {
+    "iou": 0.9907,
+    "ssim": 0.8935,
+    "dE": 1.66
+   },
+   "zij": {
+    "iou": 0.9934,
+    "ssim": 0.8954,
+    "dE": 1.72
+   },
+   "achter": {
+    "iou": 0.9904,
+    "ssim": 0.858,
+    "dE": 2.08
+   },
+   "boven": {
+    "iou": 0.9931,
+    "ssim": 0.8148,
+    "dE": 3.01
+   },
+   "45": {
+    "iou": 0.9916,
+    "ssim": 0.8955,
+    "dE": 1.73
+   }
+  }
+ },
+ "PR12-detail": {
+  "silhouet_iou": {
+   "voor": 0.9076,
+   "zij": 0.8886,
+   "achter": 0.8528,
+   "boven": 0.8355
+  },
+  "kleur_dE2000": {
+   "gemiddeld": 14.0,
+   "mediaan": 10.1,
+   "vlakken": {
+    "voor/kruin": 7.5,
+    "voor/voorhoofd": 2.1,
+    "voor/wenkbrauw": 11.7,
+    "voor/wang": 1.4,
+    "voor/kin": 4.9,
+    "voor/oogwit": 12.8,
+    "voor/iris": 10.2,
+    "voor/keel": 15.1,
+    "voor/buik boven": 3.6,
+    "voor/buik onder": 13.9,
+    "voor/voorpoot": 5.5,
+    "voor/voet": 9.0,
+    "voor/teen": 19.0,
+    "voor/rand": 42.2,
+    "zij/achterhoofd": 8.4,
+    "zij/wang": 9.6,
+    "zij/kaak": 8.7,
+    "zij/hals": 13.5,
+    "zij/rand midden": 8.8,
+    "zij/rand voor": 44.6,
+    "zij/schildsteen": 39.1,
+    "zij/buik": 19.9,
+    "zij/voorpoot": 10.1,
+    "zij/achterpoot": 10.5,
+    "zij/teen": 38.8,
+    "achter/achterhoofd": 7.8,
+    "achter/rand": 7.5,
+    "achter/achterpoot": 11.1,
+    "achter/staart": 8.3
+   }
+  },
+  "tegen_sculpt": {
+   "voor": {
+    "iou": 0.9325,
+    "ssim": 0.518,
+    "dE": 13.74
+   },
+   "zij": {
+    "iou": 0.9107,
+    "ssim": 0.4805,
+    "dE": 13.83
+   },
+   "achter": {
+    "iou": 0.9096,
+    "ssim": 0.4428,
+    "dE": 13.05
+   },
+   "boven": {
+    "iou": 0.9476,
+    "ssim": 0.339,
+    "dE": 14.3
+   },
+   "45": {
+    "iou": 0.9109,
+    "ssim": 0.463,
+    "dE": 13.95
+   }
+  }
+ }
+}
