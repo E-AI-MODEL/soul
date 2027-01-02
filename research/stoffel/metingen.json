@@ -1,0 +1,87 @@
+{
+  "Stoffel.blend": {
+    "triangles": 1379415,
+    "bytes": 23629408,
+    "width_height": 0.8836,
+    "length_height": 1.5991,
+    "head_width_fraction": 0.6591,
+    "textures": 6,
+    "toes_per_leg": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "planets": 8,
+    "sun": 1,
+    "orbits": 3
+  },
+  "ultra.glb": {
+    "triangles": 459864,
+    "bytes": 9968072,
+    "width_height": 0.8836,
+    "length_height": 1.5991,
+    "head_width_fraction": 0.6591,
+    "textures": 6,
+    "toes_per_leg": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "planets": 8,
+    "sun": 1,
+    "orbits": 3
+  },
+  "detail.glb": {
+    "triangles": 143685,
+    "bytes": 3545900,
+    "width_height": 0.8836,
+    "length_height": 1.5989,
+    "head_width_fraction": 0.6592,
+    "textures": 6,
+    "toes_per_leg": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "planets": 8,
+    "sun": 1,
+    "orbits": 3
+  },
+  "medium.glb": {
+    "triangles": 48226,
+    "bytes": 1560508,
+    "width_height": 0.8831,
+    "length_height": 1.5987,
+    "head_width_fraction": 0.659,
+    "textures": 6,
+    "toes_per_leg": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "planets": 8,
+    "sun": 1,
+    "orbits": 3
+  },
+  "licht.glb": {
+    "triangles": 18243,
+    "bytes": 907964,
+    "width_height": 0.8832,
+    "length_height": 1.5971,
+    "head_width_fraction": 0.659,
+    "textures": 6,
+    "toes_per_leg": [
+      3,
+      3,
+      3,
+      3
+    ],
+    "planets": 8,
+    "sun": 1,
+    "orbits": 3
+  }
+}
