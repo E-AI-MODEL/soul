@@ -1,0 +1,10 @@
+/* Een klein welkomstgebaar in de kleuren van SOUL, nooit een schermblokkade. */
+#draaitip{position:fixed;z-index:6;left:50%;top:calc(max(14px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100vw - 32px);max-width:min(278px,calc(100vw - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right))));padding:5px 4px 5px 12px;color:#ffe9bf;background:linear-gradient(145deg,#193a35f0,#0a242bea);border:1px solid #e8c98255;border-radius:22px;box-shadow:0 6px 24px #071a2355;font:500 .82rem/1.35 "Trebuchet MS",system-ui,sans-serif;pointer-events:none;animation:draaitip-verschijn .4s ease-out backwards}
+#draaitip[hidden],body[data-reis] #draaitip,body[data-film] #draaitip,body[data-plek=nacht] #draaitip,body[data-plek=boek] #draaitip{display:none!important}
+#draaitip .draaitip-icoon{flex:0 0 25px;width:25px;height:25px;color:#f5d894;stroke-width:1.55}
+#draaitip p{margin:0;min-width:0}
+#draaitip-sluit{position:static;pointer-events:auto;flex:0 0 44px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;font:400 1.35rem/1 system-ui;background:transparent;color:#ffe4ae}
+#draaitip-sluit:hover,#draaitip-sluit:focus-visible{background:#ffe4ae;color:#172e29}
+@keyframes draaitip-verschijn{from{opacity:0;transform:translate(-50%,-4px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (orientation:landscape),(pointer:fine),(min-width:601px){#draaitip{display:none!important}}
+@media (prefers-reduced-motion:reduce){#draaitip{animation:none}}

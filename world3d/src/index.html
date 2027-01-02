@@ -7,8 +7,10 @@
 <title>SOUL</title>
 <meta name="description" content="Stap de wereld van Stoffel, Otis, Uliya en Lio binnen.">
 <link rel="stylesheet" href="/assets/wereld/ingang.css">
+<link rel="stylesheet" href="/assets/wereld/draaitip.css">
 <link rel="soul-wereld" id="wereldcode" href="/assets/wereld/wereld.js">
 <script defer src="/assets/wereld/ingang.js"></script>
+<script defer src="/assets/wereld/draaitip.js"></script>
 </head>
 <body>
 <picture id="beeld"><source media="(max-aspect-ratio: 1/1)" srcset="/assets/wereld/beeld/nacht-staand.webp"><img src="/assets/wereld/beeld/nacht.webp" alt="" fetchpriority="high"></picture>
@@ -37,6 +39,11 @@
 <button id="stil" type="button" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M9 6v12M15 6v12"/><path class="s" d="M9 6.2v11.6L18 12z"/></svg><span class="vh">Zet stil</span></button>
 <a id="intro-skip" href="/wereld/kamp-otterstroom/">Sla de opening over</a>
 <a id="opnieuw" href="/?intro=1" hidden aria-label="Beleef het begin opnieuw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 1 1 1.8 7M5 10V4m0 6h6"/></svg><span>Bekijk het begin</span></a>
+<aside id="draaitip" aria-label="Tip" hidden>
+  <svg class="draaitip-icoon" viewBox="0 0 28 28" aria-hidden="true"><rect x="3.5" y="4.5" width="10" height="18" rx="2"/><path d="M8.5 19.5h.1M16 5.5a8 8 0 0 1 8 8m-3.5-2L24 15l3-3.5M16 17.5h8a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-8"/></svg>
+  <p>Draai je telefoon om de wereld groter te zien.</p>
+  <button id="draaitip-sluit" type="button" aria-label="Tip sluiten">×</button>
+</aside>
 <section id="boek" aria-label="Het prentenboek" hidden></section>
 </body>
 </html>
