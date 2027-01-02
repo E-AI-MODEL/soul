@@ -23,7 +23,7 @@ export class Route {
   }
   /** where the butterfly for a spot hovers, seen from another spot */
   private mark(id: string, from: string) {
-    if (from === 'wereld') return V(...(spot(id)!.fly as [number, number, number])); const c = this.w.journey.camp;
+    if (from === 'wereld') return V(...(spot(id)!.fly as [number, number, number])); if(id==='borealis'){const p=spot(id)!.fly!;return V(p[0],p[1],p[2]);} if(id==='heelal'){const s=this.shot(from),d=s.tgt.clone().sub(s.pos).normalize();return s.pos.clone().addScaledVector(d,5).add(V(0,2.0,0));} const c = this.w.journey.camp;
     if (id === 'wereld') return V(c.x - 2.4, c.y + 4.35, c.z - 3.2); // high between the trees: the way up
     const a = this.t.art.get(id)!; return a.tilt ? a.pos.clone().add(V(id === 'boek' ? -.34 : 0, id === 'boek' ? .66 : .42, -.1)) : a.pos.clone().add(V(0, (a.lift + a.h / 2) + .34 * a.scale, 0)).add(V(Math.sin(a.yaw), 0, Math.cos(a.yaw)).multiplyScalar(.3));
   }
@@ -33,7 +33,7 @@ export class Route {
     if (Math.abs(d.y / r) > .97) return s;
     return { pos: s.pos.clone(), tgt: s.pos.clone().add(V(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)).multiplyScalar(r)), fov: s.fov * (1 - .38 * l.zoom * k), roll: s.roll };
   }
-  limits(id: string) { return id === 'borealis' ? { yaw: 3.2, pitch: 1.45 } : id === 'wereld' ? { yaw: .8, pitch: .28 } : spot(id)!.kind === 'plek' ? { yaw: id === 'kamp' ? 3.4 : 1.2, pitch: .5 } : { yaw: .12, pitch: .08 }; }
+  limits(id: string) { return ['borealis','heelal'].includes(id) ? { yaw: 3.2, pitch: 1.45 } : id === 'wereld' ? { yaw: .8, pitch: .28 } : spot(id)!.kind === 'plek' ? { yaw: id === 'kamp' ? 3.4 : 1.2, pitch: .5 } : { yaw: .12, pitch: .08 }; }
   flight(from: Shot, to: Shot, a: string, b: string): Flight {
     const d = from.pos.distanceTo(to.pos), c = this.w.journey.camp, out = [V(c.x - 3.0, c.y + 2.7, c.z + 6.7), V(c.x - 4.2, c.y + 8.5, c.z + 13)], inCamp = (id: string) => id === 'kamp' || spot(id)!.up === 'kamp', via: THREE.Vector3[] = [];
     const atlas = a === 'wereld' || b === 'wereld';
@@ -49,7 +49,7 @@ export class Route {
       const q = smoother(k), t = smoother(clamp(k * 1.08)), yaw = A[0] + dy * t, p = lerp(A[1], B[1], t), pos = L > 1e-3 ? path.at(q * L) : to.pos.clone();
       // A world flight climbs once or descends once, rather than hopping over successive waypoint hills.
       if (atlas) { pos.x = lerp(from.pos.x, to.pos.x, q); pos.z = lerp(from.pos.z, to.pos.z, q); const altitude = to.pos.y > from.pos.y ? 1 - (1 - q) ** 2.8 : q ** 2.8; pos.y = lerp(from.pos.y, to.pos.y, altitude); }
-      if (k >= 1) return to; return { pos, tgt: pos.clone().add(V(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)).multiplyScalar(lerp(A[2], B[2], t))), fov: lerp(from.fov, to.fov, t) + (atlas ? 0 : 6 * Math.sin(Math.PI * k) * clamp(L / 60)), roll: atlas ? 0 : lerp(from.roll, to.roll, t) - .05 * Math.sin(Math.PI * k) * clamp(dy, -1, 1) };
+      if (k >= 1) return to; return { pos, tgt: pos.clone().add(V(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)).multiplyScalar(lerp(A[2], B[2], t))), fov: lerp(from.fov, to.fov, t) + (atlas ? 0 : 6 * Math.sin(Math.PI * k) * clamp(L / 60)), roll: atlas ? 0 : lerp(from.roll, to.roll, t) - .014 * Math.sin(Math.PI * k) * clamp(dy, -1, 1) };
     } };
   }
   /** every way on from here, with its place on the screen; what lies out of view waits at the edge on that side */
@@ -82,13 +82,13 @@ export class Route {
     let id = '', best = 1; if (p.y > .25) for (const k of to) { const f = spot(k)!.fly; if (!f?.[3]) continue; const d = Math.hypot(p.x - f[0], p.z - f[2]) / f[3]; if (d < best) { best = d; id = k; } } return id; // the sea belongs to no one
   }
   /** on a journey one butterfly flies ahead */
-  lead(time: number, k: number) { const c = this.w.cam, t = Math.tan(THREE.MathUtils.degToRad(c.fov / 2)), a = Math.sin(Math.PI * clamp(k * 1.1)), p = V((.16 * Math.sin(time * 1.3) + .05) * 4 * t * Math.min(1, c.aspect), (-.14 + .10 * Math.sin(time * 1.9)) * 4 * t, -4 - 2 * k).applyMatrix4(c.matrixWorld); return a < .05 ? [] : [[p.x, p.y, p.z, .52 * t * a, Math.atan2(c.position.x - p.x, c.position.z - p.z) + .7, .3, a, 0]]; }
+  lead(time: number, k: number) { const c = this.w.cam, t = Math.tan(THREE.MathUtils.degToRad(c.fov / 2)), a = Math.sin(Math.PI * clamp(k * 1.1)), p = V((.10 * Math.sin(time * .82) + .05) * 4 * t * Math.min(1, c.aspect), (-.14 + .055 * Math.sin(time * 1.14)) * 4 * t, -4 - 2 * k).applyMatrix4(c.matrixWorld); return a < .05 ? [] : [[p.x, p.y, p.z, .52 * t * a, Math.atan2(c.position.x - p.x, c.position.z - p.z) + .7, .3, a, 0]]; }
   rows(cues: Cue[], hot = '') { const p = this.w.cam.position; return cues.map((c, i) => [c.pos.x, c.pos.y, c.pos.z, c.size * (c.id === hot ? 1.3 : 1), Math.atan2(p.x - c.pos.x, p.z - c.pos.z), i * .37 + .11, 1, c.id === hot ? 1 : 0]); }
   /** tests and stills: one resting view */
   async still(k: string, v: string) {
     const w = this.w; if (k === 'kaart') { await this.t.show('kaart'); w.sh.uMap.value = this.t.art.get('kaart')!.m.uniforms.uTex.value; w.emerge = Number(v); w.paper = Number(v) < .02 ? 1 : 0; w.pose = w.journey.at(Number(v)); return []; }
     const [id, yaw = '0', pitch = '0'] = v.split(','), s = spot(id)!; w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.plain = s.plain ?? 0; this.look = { yaw: +yaw, pitch: +pitch, zoom: 0 };
-    for (const a of ['vrienden', 'otis', 'uliya', 'lio']) await this.t.show(a); if (id === 'kaart') await this.t.show(id);
+    for (const a of ['vrienden', 'otis', 'uliya', 'lio','stoffel']) await this.t.show(a); if (id === 'kaart') await this.t.show(id);
     for (const [a, o] of this.t.art) o.m.uniforms.uShow.value = a === id && s.kind !== 'boek' ? 1 : 0;
     w.torch.dir.set(.3, -.2, 1).normalize(); w.torch.pos.set(w.journey.camp.x - 5.51, w.journey.camp.y + 2.44, w.journey.camp.z + 6.44); this.t.hang(w.torch.dir, w.torch.pos);
     w.pose = this.turned(this.shot(id)); w.cam.position.copy(w.pose.pos); w.cam.up.set(0, 1, 0); w.cam.lookAt(w.pose.tgt); w.cam.fov = w.pose.fov; w.cam.updateProjectionMatrix(); w.cam.updateMatrixWorld(); const c = this.cues(id); this.t.butterflies(this.rows(c)); return c.map(({ id, x, y }) => ({ id, x: +x.toFixed(4), y: +y.toFixed(4) }));

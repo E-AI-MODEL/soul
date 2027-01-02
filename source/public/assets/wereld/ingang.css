@@ -113,6 +113,7 @@ body[data-film] #naam{opacity:1}
 #plekken-links a{display:flex;align-items:center;min-height:44px;padding:.45rem .65rem;color:#fff4db;text-decoration:none;border-radius:.6rem;border-bottom:1px solid #e8c98217}
 #plekken-links a::after{content:"›";margin-left:auto;color:#e3c180;font-size:1.15rem}
 #plekken-links a:hover,#plekken-links a:focus-visible,#plekken-sluit:hover,#vlinder-wissel:hover{background:#e8c982;color:#142b25}
+#vlinder-wissel[hidden]{display:none!important}
 #vlinder-wissel{width:100%;margin-top:.45rem;border:1px solid #e8c98244;padding:.45rem .65rem;text-align:left;}
 #vlinder-wissel span{float:right}
 #meer[aria-expanded=true]{background:#e8c982;color:#142b25}

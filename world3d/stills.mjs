@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { serve, stage } from './test/server.mjs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? '/opt/node22/lib/node_modules/')('playwright');
 const pub = path.resolve(import.meta.dirname, '../source/public'), out = pub + '/assets/wereld/beeld'; fs.mkdirSync(out, { recursive: true });
-const ALL = ['nacht', 'kamp', 'wereld', 'spar', 'koningsboom', 'borealis', 'telios', 'berg-en-dal', 'runevaar', 'moeras', 'grus', 'sculptor', 'eloria', 'tualu'], want = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
+const ALL = ['nacht', 'kamp', 'wereld', 'spar', 'koningsboom', 'borealis', 'heelal', 'telios', 'berg-en-dal', 'runevaar', 'moeras', 'grus', 'sculptor', 'eloria', 'tualu'], want = process.argv.slice(2).length ? process.argv.slice(2) : ALL;
 const s = await serve(pub, 0, { '/_kijk': stage }), file = out + '/plekken.json', plek = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {};
 const jobs = [[1500, 1000, '', 'liggend'], [750, 1400, '-staand', 'staand']].flatMap(f => [0, 1].map(k => [...f, want.filter((_, i) => i % 2 === k)])).filter(j => j[4].length);
 await Promise.all(jobs.map(async ([w, h, tail, kind, list]) => {
