@@ -59,6 +59,8 @@ def scatter(H, l):
 
     def add(kind, x, z, size, var=0.34, sink=0.05):
         y = G(H, x, z) - sink * size
+        sea = ~((np.abs(x - cu + 5.9) < 3.4) & (z - cv > 1) & (z - cv < 15)) | (kind in ('shrub', 'tuft'))   # the way in from the shore stays open
+        x, y, z, size = (np.broadcast_to(q, x.shape)[sea] for q in (x, y, z, size))
         for a in zip(x, y, z, size * (1 + rng.uniform(-var, var, len(x))), rng.uniform(0, 2 * np.pi, len(x)), rng.random(len(x))):
             out[kind].append(a)
 
@@ -121,6 +123,8 @@ def scatter(H, l):
     sx, sz = L.SWAMP
     a = np.array([-11, -7.6, -4.2, -1, 2.6, 6.2, 9.6, 12.6, -2.6, 4.2, 8, -8.8, .9]); b = np.array([.5, -1.6, 1.2, -2.2, 1.6, -1.4, .8, -1.2, 3.2, -4, 3.4, 2.8, 4.6])
     add("dead", sx + a, sz + b, np.array([4.6, 6, 5, 7, 6, 6.8, 5.2, 4.6, 4, 5, 4, 4, 3.6]), 0.1)
+    r = np.random.default_rng(77); a, b = r.uniform(-15, 15, 260), r.uniform(-7, 7, 260); y = G(H, sx + a, sz + b); k = (y > .78) & (y < 1.02)   # reeds along the water's edge
+    add("tuft", sx + a[k], sz + b[k], np.full(int(k.sum()), .75), .4)
     # shrubs: hems of the woods, rags across the plain, island undergrowth
     x, z = jitter(1.9, rng)
     woods = np.maximum(np.maximum(G(camp_forest, x, z), G(south, x, z)), G(eloria, x, z) * .4)
@@ -278,7 +282,8 @@ def albedo(H, l, masks, inst):
     # wet banks and beds
     c = mix(c, col(.34, .30, .18), (smooth(1.25, .8, up(riv)) * (H > .1) * .6)[..., None])
     sw = U("swamp")
-    c = mix(c, mix(col(.33, .33, .17), col(.50, .47, .22), smooth(-.3, .4, n2)[..., None]), (sw * .85)[..., None])
+    c = mix(c, mix(col(.27, .30, .15), col(.45, .45, .21), smooth(-.3, .4, n2)[..., None]), (sw * .92)[..., None])
+    c = mix(c, col(.17, .17, .10), (sw * smooth(1.05, .82, H) * .9)[..., None])   # wet mud around the pools
     # the trodden meadow around the tent
     u, v = X - L.CAMP[0], Z - L.CAMP[1]
     tr = smooth(1.15, .5, np.hypot((u + 10.6) / 4.2, (v + 2.0) / 2.9) + .25 * n2)

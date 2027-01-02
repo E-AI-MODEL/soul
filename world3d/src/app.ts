@@ -1,165 +1,209 @@
-/** The reader's side: one picture, one action at a time. Places are 0 the map, 1 the world, 2 the camp. */
+/** The reader's side. The world fills the screen; golden butterflies are the only signposts. */
 import type { World as WorldClass } from './world';
-declare global { interface Window { SoulWereld?: { World: typeof WorldClass; THREE: typeof import('three') } } }
+import type { Entrance as EntranceClass } from './entrance';
+import type { Things as ThingsClass } from './things';
+import type { Route as RouteClass, Flight, Cue } from './route';
+import { spot } from './spots';
+declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('wereld'), still = $('still'), ga = $<HTMLButtonElement>('ga'), gaTekst = $('gaTekst'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), tip = $('tip'), titel = $('titel'), meld = $('meld');
-const PLACES = [
-  { hash: '', name: 'kaart', title: 'De wereld van SOUL', go: 'Ontdek de wereld', back: '', say: 'De kaart van SOUL.', see: '' },
-  { hash: '#wereld', name: 'wereld', title: 'De wereld van SOUL', go: 'Naar Kamp Otterstroom', back: 'Terug naar de kaart', say: 'De wereld van SOUL ligt voor je.', see: 'Een groot land met bossen, bergen, een rivier en de zee.' },
-  { hash: '#kamp', name: 'kamp', title: 'Kamp Otterstroom', go: '', back: 'Terug naar de wereld', say: 'Je bent in Kamp Otterstroom.', see: 'Een steiger aan het water, met een waterval, glijbanen en lantaarns tussen de bomen.' }];
-const TAU = [0, 9.5, 10.5], BACK = [0, 6.5, 7.5]; // seconds per stretch, there and back
+const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLButtonElement>('verder'), boek = $('boek'), verhaal = $('verhaal');
+const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
-const proef = Number(new URLSearchParams(location.search).get('proef')) || 0; // tests only: insists on 3D and hurries time along
-const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
+const proef = Number(new URLSearchParams(location.search).get('proef')) || 0; // tests only: insists on 3D and sets the pace of time
+const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), ease = (x: number) => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); }, wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+const store = { get: () => { try { return sessionStorage.getItem('soul-binnen'); } catch { return null; } }, set: () => { try { sessionStorage.setItem('soul-binnen', '1'); } catch { /* private window */ } } };
+const fromUrl = () => { const id = location.hash.slice(1); return spot(id) ? id : 'kamp'; };
 
-let world: WorldClass | null = null, loading: Promise<void> | null = null, camp: Promise<void> | null = null;
-let flat = false;        // true: no 3D here, use pictures of the same scene
-let place = 0, goal = 0; // where the reader is, and where they are going
-let paused = false, shown = false, last = 0, raf = 0, looked = false;
-let ratio = 1, top = 1, slow = 0, count = 0, judged = 0;
-const look = { yaw: 0, pitch: 0, zoom: 0, vy: 0, vp: 0 };
+let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, intro: EntranceClass, rest: Promise<void> | null = null;
+let flat = false;                       // true: no 3D here; pictures of the same places, with the same butterflies
+let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
+let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
+let ratio = 1, top = 1, slow = 0, count = 0, judged = 0, crawl = 0;
+const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
 
-// ---- what the page says
-function label() {
-  const p = PLACES[place], moving = goal !== place;
-  document.body.dataset.plek = p.name; document.body.toggleAttribute('data-bezig', moving);
-  document.title = p.title + (place === 2 ? ' · SOUL' : ''); titel.textContent = p.title;
-  ga.hidden = moving || !p.go; if (!ga.getAttribute('aria-disabled')) gaTekst.textContent = p.go;
-  terug.hidden = place === 0 && !moving; terug.textContent = moving ? 'Ga terug' : p.back;
-  if (moving && Math.min(place, goal) === 0 && goal === 0) terug.hidden = true;
-  stil.hidden = flat || calm.matches || !shown; canvas.tabIndex = shown && !flat ? 0 : -1;
-  canvas.setAttribute('aria-label', p.see); tip.hidden = looked || moving || place === 0 || flat;
-  tip.textContent = touch.matches ? 'Veeg om rond te kijken' : 'Sleep om rond te kijken';
+// ---- words
+function say(id: string) {
+  const s = spot(id); if (!s) { tekst.textContent = ''; return; }
+  tekst.replaceChildren(); if (!s.say) return;
+  if (id === 'kamp' && !greeted) { greeted = true; tekst.textContent = 'Volg de gouden vlinders.'; return; }
+  const b = document.createElement('strong'); b.textContent = s.name; tekst.append(b, s.say);
 }
-function arrive(p: number) { place = goal = p; label(); meld.textContent = PLACES[p].say; if (document.activeElement === document.body) (ga.hidden ? terug : ga).focus({ preventScroll: true }); }
+function state() {
+  const moving = !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
+  const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
+  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; verder.hidden = !(t0 >= 0 || sheet >= 0); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
+}
+/** one link per butterfly; its place follows the butterfly itself */
+function signs(id: string) {
+  const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat);
+  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.append(n);
+    a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); }; a.onpointerenter = () => { hot = to; run(); }; a.onpointerleave = a.onblur = () => { if (hot === to) hot = ''; run(); };
+    a.onfocus = () => { hot = to; if (!flat && a.matches(':focus-visible')) { swing.to = route.toward(to, here); run(); } }; return a; }));
+  if (had) verhaal.focus({ preventScroll: true });
+}
+function place(list: { id: string; x: number; y: number; edge?: number; off?: boolean }[]) {
+  const W = innerWidth, H = innerHeight, taken: number[][] = []; if (!tekst.hidden && tekst.textContent) { const r = tekst.getBoundingClientRect(); taken.push([r.left - 6, r.top - 4, r.right + 6, r.bottom]); }
+  const order = [...list].sort((a, b) => +(b.id === hot) - +(a.id === hot) || Math.abs(a.edge ?? 0) - Math.abs(b.edge ?? 0) || b.y - a.y);
+  for (const c of order) {
+    const a = nav.querySelector<HTMLElement>(`[data-naar="${c.id}"]`); if (!a) continue; const hide = !!c.off && document.activeElement !== a; a.style.opacity = hide ? '0' : ''; a.style.pointerEvents = hide ? 'none' : ''; const x = c.x * W, y = c.y * H, n = a.textContent!.length * (W < 600 ? 8.1 : 8.8) + 20;
+    a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const left = x < n / 2 + 8, right = x > W - n / 2 - 8; a.classList.toggle('links', left); a.classList.toggle('rechts', right); if (hide) continue;
+    const x0 = left ? x - 36 : right ? x + 36 - n : x - n / 2, free = [y + 24, y - 50].map(t => [x0, t, x0 + n, t + 26]).findIndex(q => q[1] > 4 && !taken.some(b => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]));
+    a.classList.toggle('stilte', free < 0); a.classList.toggle('boven', free === 1); if (free >= 0) { const t = free ? y - 50 : y + 24; taken.push([x0, t, x0 + n, t + 26]); }
+    
+  }
+}
 
-// ---- pictures of the same scene, for devices without 3D
-function picture(p: number) {
-  if (p === 0) { still.classList.remove('aan'); return; }
-  const n = PLACES[p].name, img = new Image(); img.alt = '';
-  const src = document.createElement('source'); src.media = '(max-aspect-ratio: 1/1)'; src.srcset = `beeld/${n}-staand.webp`;
-  img.onload = () => still.classList.add('aan'); img.src = `beeld/${n}.webp`; still.replaceChildren(src, img);
+/** butterflies waiting at one edge: above the whole world only two, elsewhere every way out stays in reach */
+const most = () => here === 'wereld' ? 2 : 5;
+
+// ---- getting somewhere
+async function go(id: string, push = true) {
+  if (id === (goal || here)) return; const s = spot(id)!;
+  if (push) history.pushState(null, '', id === 'kamp' ? location.pathname + location.search : '#' + id);
+  if (t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
+  if (here === 'boek') shut(); tekst.textContent = ''; goal = id; state();
+  if (s.kind === 'boek') page();
+  if (flat) { await picture(id); return; }
+  const w = world!; unpause();
+  if (s.kind === 'prent' || s.kind === 'kaart') await things.show(id);
+  if (!inCamp(id) || s.kind === 'kaart') { const slowly = setTimeout(() => { tekst.textContent = 'De vlinder wacht even…'; document.body.dataset.wacht = ''; }, 500); await further(); clearTimeout(slowly); delete document.body.dataset.wacht; tekst.textContent = ''; }
+  if (flat || goal !== id) return; const from = trip ? trip.from : here;
+  if (calm.matches) { await jump(s.kind === 'kaart' ? 'wereld' : id); return; }
+  const a = trip ? { ...w.pose } : route.turned(route.shot(here)); route.look = { yaw: 0, pitch: 0, zoom: 0 }; swing.y = swing.p = 0; swing.to = null;
+  trip = { f: route.flight({ pos: a.pos.clone(), tgt: a.tgt.clone(), fov: a.fov, roll: a.roll }, route.shot(id), from, id), t: 0, from, night: [w.night, s.night ?? 0], dusk: [w.dusk, s.dusk ?? 0] }; state(); run();
+}
+const inCamp = (id: string) => id === 'kamp' || spot(id)?.up === 'kamp';
+const further = () => rest ??= world!.loadRest().catch(e => { console.warn('SOUL: zonder 3D verder.', e); noWorld(); });
+function arrive(id: string) {
+  const first = here === 'nacht'; here = id; goal = ''; trip = null; t0 = -1; sheet = -1; store.set(); if (first) greeted = false;
+  if (!flat) { const w = world!, s = spot(id)!; w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.torch.on = false; w.emerge = 1; w.paper = 0; for (const [k, a] of things.art) a.m.uniforms.uShow.value = k === id && s.kind === 'prent' ? 1 : 0; w.pose = route.shot(id); }
+  state(); signs(id); say(id); if (spot(id)!.kind === 'boek') open(); else if (!nav.contains(document.activeElement) && document.activeElement !== document.body && (document.activeElement as HTMLElement)?.hidden) verhaal.focus({ preventScroll: true });
+  if (spot(id)!.kind === 'kaart' && !flat) { sheet = 0; world!.sh.uMap.value = things.art.get('kaart')!.m.uniforms.uTex.value; state(); }
+  if (!flat) { draw(0); run(); setTimeout(() => further(), first ? 900 : 0); }
+}
+/** another view without a journey: for readers who prefer less motion, and for links straight to a place */
+async function jump(id: string) { const was = canvas.classList.contains('aan'); if (was) { canvas.style.opacity = '0'; await wait(260); } if (flat) return; route.look = { yaw: 0, pitch: 0, zoom: 0 }; arrive(id); canvas.classList.add('aan'); canvas.style.opacity = ''; }
+/** ends the entrance or the map right away */
+function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; if (id === 'wereld') history.replaceState(null, '', '#wereld'); arrive(id); }
+
+// ---- the picture book: the book itself opens, on top of the one that lies on the landing stage
+function page() {
+  if (boek.firstChild) return; const f = document.createElement('iframe'); f.src = '/verhalen/'; f.title = 'Het prentenboek';
+  f.onload = () => { const d = f.contentDocument; if (!d) return; const c = d.createElement('style'); c.textContent = 'html,body,.shell,.page{background:none!important}body::before,body::after{display:none!important}.soul-header,.soul-footer,.soul-skip,.reader-intro{display:none!important}.reader-page{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-top:max(76px,env(safe-area-inset-top))!important;padding-bottom:20px!important}.picture-book{width:100%}'; d.head.append(c); d.addEventListener('keydown', e => { if (e.key === 'Escape') back(); }); f.dataset.klaar = ''; };
+  boek.append(f);
+}
+function open() { page(); boek.hidden = false; void boek.offsetWidth; boek.classList.add('open'); boek.querySelector('iframe')!.focus(); }
+function shut() { boek.classList.remove('open'); if (boek.contains(document.activeElement)) verhaal.focus({ preventScroll: true }); // the arrow keys work again at once
+  setTimeout(() => { if (!boek.classList.contains('open')) { boek.hidden = true; boek.replaceChildren(); } }, 450); }
+
+// ---- pictures of the same places, for devices without 3D
+let spots: Record<string, Record<string, { id: string; x: number; y: number }[]>> | null = null;
+const upright = matchMedia('(max-aspect-ratio: 1/1)');
+async function picture(id: string) {
+  if (id === 'kaart') spots ??= {}; const s = spot(id)!; spots ??= await fetch(BASE + 'beeld/plekken.json').then(r => r.json()).catch(() => ({}));
+  const src = s.kind === 'prent' ? ART[id] : s.kind === 'kaart' ? BASE + 'kaart.jpg' : `${BASE}beeld/${s.kind === 'boek' ? 'kamp' : id}.webp`, img = new Image(), pic = document.createElement('source'); img.alt = s.kind === 'plek' ? '' : s.name;
+  if (s.kind === 'plek' || s.kind === 'boek') { pic.media = '(max-aspect-ratio: 1/1)'; pic.srcset = src.replace('.webp', '-staand.webp'); }
+  const old = beeld.querySelector('img')!; old.style.opacity = '0'; await wait(calm.matches ? 0 : 260); beeld.classList.toggle('heel', s.kind === 'prent' || s.kind === 'kaart'); beeld.replaceChildren(...(pic.srcset ? [pic] : []), img); img.src = src; canvas.classList.remove('aan'); arrive(id); lay();
+}
+const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp' };
+function lay() {
+  if (!flat) return; const k = upright.matches ? 'staand' : 'liggend', [w, h] = upright.matches ? [750, 1400] : [1500, 1000], m = Math.max(innerWidth / w, innerHeight / h), all = spots?.[here]?.[k] ?? [];
+  place((spot(here)?.to ?? []).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; }));
 }
 function noWorld() {
-  if (flat) return; flat = true; cancelAnimationFrame(raf); raf = 0; world = null; canvas.classList.remove('aan'); ga.removeAttribute('aria-disabled'); ga.style.removeProperty('--vol');
-  arrive(goal); picture(place);
+  if (flat) return; flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
+  const id = goal || (here === 'nacht' ? fromUrl() : here); goal = ''; picture(id);
 }
 
 // ---- 3D
-function load() {
-  return loading ??= (async () => {
+async function start() {
+  const first = fromUrl(), straight = first !== 'kamp' || !!store.get() || calm.matches; state();
+  try {
     await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = $<HTMLLinkElement>('wereldcode').href; s.onload = () => ok(); s.onerror = () => no(new Error('wereld.js')); document.head.append(s); });
-    const { World, THREE } = window.SoulWereld!, low = touch.matches || (navigator.hardwareConcurrency ?? 8) <= 4;
-    const gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    const S = window.SoulWereld!, low = touch.matches || (navigator.hardwareConcurrency ?? 8) <= 4, gl = new S.THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), chip = info ? String(gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
     if (!proef && /swiftshader|llvmpipe|software|basic render/i.test(chip)) { gl.dispose(); throw new Error('geen grafische kaart'); }
-    const w = new World(gl, 'wereld/', $<HTMLImageElement>('kaart'), low);
-    top = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75); ratio = Math.min(top, low ? 1.25 : 1.5);
-    await w.load(f => ga.style.setProperty('--vol', String(f)));
-    if (flat) { w.dispose(); return; }
-    world = w; fit(); w.stage = 0; w.render(0); // compiles the shaders while the picture is still on screen
-  })().catch(e => { console.warn('SOUL: zonder 3D verder.', e); noWorld(); });
+    const w = new S.World(gl, BASE, low); top = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75); ratio = Math.min(top, low ? 1.25 : 1.5);
+    await w.load(() => {}); if (flat) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (flat) { w.dispose(); return; }
+    world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, pick, draw: () => draw(0), at: (t: number) => { t0 = t; paused = true; draw(0); } };
+    if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
+    // the first frame of the entrance is the picture that is already on the screen
+    t0 = 0; draw(0); state(); canvas.classList.add('aan'); await wait(600); run();
+  } catch (e) { console.warn('SOUL: zonder 3D verder.', e); noWorld(); }
 }
-const loadCamp = () => camp ??= world ? world.loadCamp().catch(e => { console.warn('SOUL: zonder 3D verder.', e); noWorld(); }) : null;
-function fit() { world?.resize(innerWidth, innerHeight, ratio); }
+function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio); route.shape(innerWidth / innerHeight); intro.shape(); if (!trip && t0 < 0 && here !== 'nacht') world.pose = route.shot(here); }
 
-async function go(to: number, push = true) {
-  if (to === goal && to === place) return;
-  if (push) history.pushState({ p: to }, '', PLACES[to].hash || location.pathname);
-  goal = to;
-  if (!flat && !world) {
-    ga.setAttribute('aria-disabled', 'true'); gaTekst.textContent = 'De kaart gaat open…'; await load(); ga.removeAttribute('aria-disabled'); ga.style.removeProperty('--vol');
-    if (flat) return; // noWorld() has already shown the picture
-    to = goal;
-  }
-  if (flat) { arrive(to); picture(to); return; }
-  if (to > 1) { const c = loadCamp(); if (world!.stage >= .98 || calm.matches) await c; if (flat) return; }
-  look.vy = look.vp = 0; unpause();
-  if (calm.matches) { await jump(goal); return; }
-  show(); label(); run();
+function draw(dt: number) {
+  const w = world; if (!w) return;
+  if (t0 >= 0) { intro.at(t0); things.hang(w.torch.dir, w.torch.pos); }
+  else if (sheet >= 0) leaf(); else if (trip) { const k = clamp(trip.t / trip.f.time, 0, 1); w.pose = trip.f.at(k); w.night = trip.night[0] + (trip.night[1] - trip.night[0]) * ease(k * 1.25 - .2); w.dusk = trip.dusk[0] + (trip.dusk[1] - trip.dusk[0]) * ease(k * 1.25 - .2);
+    for (const id of [trip.from, goal]) if (spot(id)?.kind === 'prent') things.art.get(id)!.m.uniforms.uShow.value = id === goal ? ease(k * 1.5 - .5) : 1 - ease(k * 2); if (goal === 'kaart') things.art.get('kaart')!.m.uniforms.uShow.value = ease(k * 1.5 - .5); things.near(w.pose.pos); }
+  else if (here !== 'nacht') { w.pose = route.turned(route.shot(here)); things.near(w.pose.pos); if (w.torch.pos.lengthSq() < .01) { intro.at(7.95); w.torch.on = false; w.night = spot(here)!.night ?? 0; things.hang(w.torch.dir, w.torch.pos); w.pose = route.turned(route.shot(here)); } }
+  const c = w.cam, p = w.pose; c.position.copy(p.pos); c.up.set(0, 1, 0); c.lookAt(p.tgt); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+  if (t0 < 0 && sheet < 0 && !trip && here !== 'nacht') { cues = route.cues(here); const side: Record<string, number> = {}; for (const q of cues) q.off = !!q.edge && (side[q.edge] = (side[q.edge] ?? 0) + 1) > most(); place(cues); things.butterflies(route.rows(cues.filter(q => !q.off), hot)); }
+  else if (trip) things.butterflies(route.lead(w.clock, trip.t / trip.f.time)); else things.butterflies([]);
+  w.render(dt);
 }
-/** no journey, just another picture: for readers who prefer less motion, and for deep links */
-async function jump(to: number) {
-  canvas.classList.remove('aan'); await new Promise(r => setTimeout(r, shown ? 320 : 0)); if (!world) return;
-  look.yaw = look.pitch = look.zoom = 0; world.stage = to; goal = to; draw(0); shown = to > 0; if (shown) canvas.classList.add('aan'); arrive(to); run();
+/** the map: first the whole sheet, then closer until it fills the view, then the land rises out of it */
+function leaf() {
+  const w = world!, [a, b, c] = KAART, m = things.art.get('kaart')!.m.uniforms; m.uShow.value = 1;
+  if (sheet < a + b) { const k = ease((sheet - a) / b), p = things.face('kaart', route.aspect, 1), q = things.face('kaart', route.aspect, -1); w.pose = { pos: p.pos.lerp(q.pos, k), tgt: p.tgt, fov: p.fov, roll: 0 }; return; }
+  const s = clamp((sheet - a - b) / c, 0, 1), j = w.journey, t = Math.tan(17.5 * Math.PI / 180), close = 2 * Math.atan(Math.min(t, t * 1.5 / j.aspect)) * 180 / Math.PI; w.emerge = s; w.paper = s < .001 ? 1 : 0; w.pose = j.at(s); w.pose.fov = close + (w.pose.fov - close) * ease(s * 1.5);
 }
-function show() { if (shown) return; shown = true; draw(0); canvas.classList.add('aan'); wait = .5; }
-let wait = 0, crawl = 0; // the picture first has to have faded into its double
-
-function draw(dt: number) { if (!world) return; world.yaw = look.yaw; world.pitch = look.pitch; world.zoom = look.zoom; world.render(dt); }
 function run() { if (!raf && world && !flat && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 function frame(now: number) {
-  raf = 0; const w = world; if (!w || flat) return;
-  const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .12) * (proef || 1); last = now;
-  const moving = w.stage !== goal;
-  if (moving && !paused) {
-    if (wait > 0) wait -= dt; else {
-      const up = goal > w.stage, leg = up ? Math.floor(w.stage + 1e-6) + 1 : Math.ceil(w.stage - 1e-6);
-      if (leg === 2 && up && !w.campReady && w.stage >= .9999) { /* wait above the land until the camp is there */ } else w.stage = up ? Math.min(w.stage + dt / TAU[leg], leg, goal) : Math.max(w.stage - dt / BACK[leg], leg - 1, goal);
-      if (w.stage > .55) loadCamp();
-    }
-    const k = Math.exp(-dt * 2.6); look.yaw *= k; look.pitch *= k; look.zoom *= k;
-    if (w.stage === goal) { arrive(goal); if (goal === 0) { canvas.classList.remove('aan'); shown = false; label(); return; } }
-  } else if (!held.size) { look.yaw += look.vy * dt; look.pitch += look.vp * dt; const k = Math.exp(-dt * 3.4); look.vy *= k; look.vp *= k; bound(); }
+  raf = 0; if (!world || flat) return; const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .07) * (proef || 1), step = paused ? 0 : dt; last = now;
+  if (t0 >= 0) { t0 += step; if (t0 >= window.SoulWereld!.Entrance.LENGTH) { route.look = { yaw: 0, pitch: 0, zoom: 0 }; arrive('kamp'); return; } }
+  else if (sheet >= 0) { sheet += step; if (sheet >= KAART[0] + KAART[1] + KAART[2]) { end(); return; } }
+  else if (trip) { trip.t += step; if (trip.t >= trip.f.time) { arrive(goal); return; } }
+  else if (here !== 'nacht') {
+    const l = route.look; if (swing.to) { const k = 1 - Math.exp(-dt * 5); l.yaw += (swing.to.yaw - l.yaw) * k; l.pitch += (swing.to.pitch - l.pitch) * k; if (Math.abs(swing.to.yaw - l.yaw) + Math.abs(swing.to.pitch - l.pitch) < .003) swing.to = null; }
+    else if (!held.size) { l.yaw += swing.y * dt; l.pitch += swing.p * dt; const k = Math.exp(-dt * 3.2); swing.y *= k; swing.p *= k; bound(); }
+  }
   draw(paused || calm.matches ? 0 : dt); tune(real, now);
-  const idle = (paused || calm.matches) && !held.size && !keys.size && Math.abs(look.vy) + Math.abs(look.vp) < .002;
-  if (!idle) raf = requestAnimationFrame(frame);
+  const resting = (paused || calm.matches) && !held.size && !swing.to && Math.abs(swing.y) + Math.abs(swing.p) < .002 && (paused || (!trip && t0 < 0)); if (!resting && (here !== 'boek' || trip)) raf = requestAnimationFrame(frame);
 }
-/** keeps the picture fluent: fewer pixels on a slow phone, more on a fast one */
+/** keeps the picture fluent: fewer pixels on a slow device, more on a fast one */
 function tune(real: number, now: number) {
-  if (real > 0 && real < 1) { slow += real; count++; }
-  if (count < 24 || now - judged < 1200) return;
-  const ms = slow / count * 1000; slow = count = 0; judged = now; const was = ratio;
-  if (ms > 30) ratio = Math.max(.6, ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && world!.stage === goal) ratio = Math.min(top, ratio * 1.12);
-  if (Math.abs(was - ratio) > .03) fit();
-  // a device that cannot keep up gets the pictures instead of a stutter
-  crawl = !proef && ratio <= .6 && ms > 110 ? crawl + 1 : 0; if (crawl > 1) noWorld();
+  if (real > 0 && real < 1) { slow += real; count++; } if (count < 20 || now - judged < 900) return;
+  const ms = slow / count * 1000, was = ratio; slow = count = 0; judged = now;
+  if (ms > 30) ratio = Math.max(.6, ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && !trip && t0 < 0) ratio = Math.min(top, ratio * 1.12); if (Math.abs(was - ratio) > .03) fit();
+  crawl = !proef && ratio <= .6 && ms > 110 ? crawl + 1 : 0; if (crawl > 2) noWorld(); // a device that cannot keep up gets the pictures instead of a stutter
 }
-function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false'); stil.setAttribute('aria-label', 'Zet stil'); }
+function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false'); stil.lastElementChild!.textContent = 'Zet stil'; }
 
 // ---- looking around: drag, pinch, wheel, arrows
-const held = new Map<number, [number, number]>(), keys = new Set<string>(); let spread = 0, moved = 0, t0 = 0;
-function bound() { const c = place === 2; look.yaw = clamp(look.yaw, c ? -.75 : -1.05, c ? .95 : 1.05); look.pitch = clamp(look.pitch, c ? -.28 : -.16, c ? .42 : .30); look.zoom = clamp(look.zoom, 0, 1); }
-function seen() { if (!looked) { looked = true; label(); } }
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; t0 = e.timeStamp; look.vy = look.vp = 0; spread = 0; run(); });
+const held = new Map<number, [number, number]>(); let spread = 0, when = 0, tap: { x: number; y: number; t: number } | null = null; // tap: one finger, down and up on the same spot
+const still = () => !trip && t0 < 0 && sheet < 0 && here !== 'nacht' && !flat;
+function bound() { const m = route.limits(here), l = route.look; l.yaw = clamp(l.yaw, -m.yaw, m.yaw); l.pitch = clamp(l.pitch, -m.pitch, m.pitch); l.zoom = clamp(l.zoom, 0, 1); }
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); tap = !held.size && e.button === 0 && still() && Math.abs(swing.y) + Math.abs(swing.p) < .05 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; held.set(e.pointerId, [e.clientX, e.clientY]); when = e.timeStamp; swing.y = swing.p = 0; swing.to = null; spread = 0; run(); });
 canvas.addEventListener('pointermove', e => {
-  const p = held.get(e.pointerId);
-  if (!p) { canvas.classList.toggle('op-kamp', place === 1 && goal === 1 && !!world?.onCamp(e.clientX / innerWidth, e.clientY / innerHeight, .05)); return; }
-  const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
-  if (goal !== place) return;
-  if (held.size === 2) { const [a, b] = [...held.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) look.zoom += (s - spread) / 320; spread = s; }
-  else { const k = (place === 2 ? 1.5 : 2.0) / Math.max(innerWidth, 700) * (place === 2 ? 1 : -1); look.yaw += dx * k; look.pitch += dy * k * (place === 2 ? 1 : -1) * .8; const q = Math.min(1, 16 / Math.max(8, e.timeStamp - t0)); look.vy = look.vy * .6 + dx * k * 24 * q; look.vp = look.vp * .6 + dy * k * (place === 2 ? 1 : -1) * 16 * q; }
-  t0 = e.timeStamp; bound(); if (moved > 24) seen(); run();
+  const p = held.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]); if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null; if (!still()) return; const l = route.look;
+  if (held.size === 2) { const [a, b] = [...held.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) l.zoom += (s - spread) / 300; spread = s; }
+  else { const k = world!.cam.fov * Math.PI / 180 / innerHeight * 1.15, q = Math.min(1, 16 / Math.max(8, e.timeStamp - when)); l.yaw += -dx * k; l.pitch += dy * k; swing.y = swing.y * .6 - dx * k * 24 * q; swing.p = swing.p * .6 + dy * k * 16 * q; }
+  when = e.timeStamp; bound(); run();
 });
-const up = (e: PointerEvent) => {
-  if (!held.delete(e.pointerId)) return; spread = 0; if (e.timeStamp - t0 > 90) look.vy = look.vp = 0;
-  // the camp itself is the button
-  if (e.type === 'pointerup' && moved < 10 && place === 1 && goal === 1 && world?.onCamp(e.clientX / innerWidth, e.clientY / innerHeight, .07)) go(2);
+const pick = (x: number, y: number) => { draw(0); return route.pick(here, x / innerWidth, y / innerHeight); };
+const lift = (e: PointerEvent) => {
+  if (!held.delete(e.pointerId)) return; spread = 0; if (e.timeStamp - when > 90) swing.y = swing.p = 0;
+  // the thing itself is the button too, exactly as far as it is seen; the butterflies are the generous targets
+  const t = tap; tap = null; if (t && e.type === 'pointerup' && !held.size && e.timeStamp - t.t < 700 && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= 10 && still()) { const id = pick(t.x, t.y); if (id) go(id); }
 };
-canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-canvas.addEventListener('wheel', e => { e.preventDefault(); if (goal === place) { look.zoom += -e.deltaY * .0012; bound(); run(); } }, { passive: false });
-canvas.addEventListener('keydown', e => {
-  const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], '+': [0, 0, 1], '=': [0, 0, 1], '-': [0, 0, -1] } as Record<string, number[]>)[e.key];
-  if (!d || goal !== place) return; e.preventDefault(); const s = place === 2 ? -1 : 1; look.yaw += d[0] * .09 * s; look.pitch += d[1] * .05; look.zoom += (d[2] ?? 0) * .12; bound(); seen(); run();
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (still()) { route.look.zoom -= e.deltaY * .0012; bound(); run(); } }, { passive: false });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { back(); return; } if (!still() || e.altKey || e.ctrlKey || e.metaKey || here === 'boek') return;
+  const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], '+': [0, 0, 1], '=': [0, 0, 1], '-': [0, 0, -1] } as Record<string, number[]>)[e.key]; if (!d) return;
+  e.preventDefault(); const l = route.look; swing.to = null; l.yaw += d[0] * .10; l.pitch += d[1] * .06; l.zoom += (d[2] ?? 0) * .14; bound(); run();
 });
 
 // ---- buttons, history, the device
-ga.addEventListener('click', () => { if (ga.getAttribute('aria-disabled') !== 'true') go(Math.min(2, place + 1)); });
-// while travelling, 'back' turns around on the spot
-const back = () => { if (place === 0 && goal === 0) return; const to = goal > place ? place : Math.max(0, goal === place ? place - 1 : goal); if (to !== goal) go(to); };
-terug.addEventListener('click', back);
-addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
-stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true; stil.setAttribute('aria-pressed', 'true'); stil.setAttribute('aria-label', 'Ga verder'); } run(); });
-const fromUrl = () => Math.max(0, PLACES.findIndex(p => p.hash === location.hash));
-addEventListener('popstate', () => go(fromUrl(), false));
-let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { fit(); if (shown) { draw(0); run(); } }, 60); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (shown) run(); });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); });
-calm.addEventListener('change', label);
-
-// ---- start: the picture is there already, the world comes after it
-$('doen').hidden = false; label();
-const first = fromUrl(), ready = () => { const save = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData; if (!first && !save) ('requestIdleCallback' in window ? requestIdleCallback(() => load(), { timeout: 2500 }) : setTimeout(load, 900)); };
-if (first) { goal = first; ga.setAttribute('aria-disabled', 'true'); gaTekst.textContent = 'De kaart gaat open…'; ga.hidden = false; load().then(async () => { ga.removeAttribute('aria-disabled'); ga.style.removeProperty('--vol'); if (flat) return; if (first === 2) await loadCamp(); if (!flat) await jump(goal); }); }
-else if (document.readyState === 'complete') ready(); else addEventListener('load', ready);
+function back() { if (t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
+terug.addEventListener('click', back); verder.addEventListener('click', end);
+stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true; stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
+addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
+let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (canvas.classList.contains('aan')) run(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', state);
+start();

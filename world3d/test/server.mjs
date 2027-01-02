@@ -13,9 +13,14 @@ export function serve(root, port = 0, extra = {}) {
   });
   return new Promise(k => s.listen(port, '127.0.0.1', () => k({ url: `http://127.0.0.1:${s.address().port}`, log, close: () => s.close() })));
 }
-/** a bare page around the real World, for stills and measurements */
-export const stage = `<!doctype html><body style="margin:0"><canvas id=c></canvas><script src="/voorproef/wereld.js"></script><script>
-async function open3d(w, h, low = false) { const { World, THREE } = window.SoulWereld, gl = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, preserveDrawingBuffer: true }), map = new Image(); map.src = '/voorproef/kaart.jpg'; window.W = new World(gl, '/voorproef/wereld/', map, low); await W.load(() => {}); W.resize(w, h, 1); await W.loadCamp(); }
-function frame(a) { W.clock = 20; W.yaw = W.pitch = W.zoom = 0; W.manual = null; if (String(a).startsWith('cam=')) { const v = a.slice(4).split(',').map(Number), V = W.cam.position.constructor; W.manual = { pos: new V(v[0], v[1], v[2]), tgt: new V(v[3], v[4], v[5]), fov: v[6] }; W.stage = v[7] ?? 1; } else { const [s, y, q] = String(a).split(':').map(Number); W.stage = s; W.yaw = y || 0; W.pitch = q || 0; } W.render(0); }
-function shot(a, type = 'image/jpeg', q = .92) { frame(a); return document.getElementById('c').toDataURL(type, q); }
+/** a bare page around the real World, for stills and measurements. A shot is
+ *  in=<seconds of the entrance> | plek=<place>[,yaw,pitch] | cam=x,y,z,tx,ty,tz,fov[,night] | beeld=<picture> | kaart=<0..1 of the map unfolding> */
+export const stage = `<!doctype html><body style="margin:0"><canvas id=c></canvas><script src="/assets/wereld/wereld.js"></script><script>
+async function open3d(w, h, low = false, rest = true) { const S = window.SoulWereld, gl = new S.THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false, preserveDrawingBuffer: true }); window.W = new S.World(gl, '/assets/wereld/', low); await W.load(() => {}); W.resize(w, h, 1); await W.loadCamp(); window.T = new S.Things(W); await T.load(); if (rest) await W.loadRest(); window.E = new S.Entrance(W); window.R = new S.Route(W, T); await R.load?.(); }
+async function frame(a) { const [k, v = ''] = String(a).split('='), n = v.split(',').map(Number), V = S3.Vector3; W.clock = 20; W.night = 0; W.torch.on = false; W.emerge = 1; W.dusk = 0; W.paper = 0; R.shape(W.cam.aspect); T.butterflies([]);
+  if (k === 'in') { W.clock = 20 + n[0]; E.shape(); E.at(n[0]); T.hang(W.torch.dir, W.torch.pos); await T.show('vrienden'); }
+  else if (k === 'cam') { W.pose = { pos: new V(n[0], n[1], n[2]), tgt: new V(n[3], n[4], n[5]), fov: n[6], roll: 0 }; W.night = n[7] || 0; for (const a of T.art.keys()) if (a !== 'kaart') await T.show(a); E.at(0); W.torch.on = false; if (!n[7]) W.night = 0; W.pose = { pos: new V(n[0], n[1], n[2]), tgt: new V(n[3], n[4], n[5]), fov: n[6], roll: 0 }; T.hang(W.torch.dir, W.torch.pos); }
+  else window.C = await R.still(k, v);
+  if (window.noFlies) T.butterflies([]); W.render(0); }
+async function shot(a, type = 'image/jpeg', q = .92) { window.S3 = SoulWereld.THREE; await frame(a); return document.getElementById('c').toDataURL(type, q); }
 </script>`;

@@ -445,7 +445,7 @@ def cloth_art():
     for i in range(8):
         b = i * math.pi / 4; d.ellipse([452 + 62 * math.cos(b) - 27, 270 + 62 * math.sin(b) - 27, 452 + 62 * math.cos(b) + 27, 270 + 62 * math.sin(b) + 27], outline=(62, 33, 17), width=9)
     d.ellipse([430, 248, 474, 292], fill=(62, 33, 17))
-    out = ROOT / "source/public/voorproef/wereld"
+    out = ROOT / "source/public/assets/wereld"
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(out / "vaandels.webp", quality=84, method=6)
     sg.resize((768, 472), Image.LANCZOS).save(out / "bord.webp", quality=86, method=6)
 
@@ -484,7 +484,7 @@ def planting():
     for k, u, v, s in (("fern", -6.95, 3.95, .95), ("fern", -7.25, 5.0, .9), ("bloomN", -3.25, 4.1, .42), ("fern", -3.3, 4.65, .9), ("fern", -3.1, 3.55, .7), ("bloomN", -6.95, 4.55, .5), ("fern", -2.6, 5.2, .8), ("fern", -8.9, -.75, 1.0), ("fern", -6.9, -1.45, .9), ("shrubN", -9.9, -1.2, 1.0), ("fern", 3.7, -5.1, .9), ("fern", -3.6, -5.5, .8)):
         put(k, u, v, s)
     put("twig", -2.0, 2.2, 1.9, 0, 2.75, 4.9); put("twig", -7.2, 2.9, 1.9, 0, .30, 3.16); put("twig", -7.4, 1.2, 2.2, 0, .15, 3.9); put("twig", -4.9, .4, 1.7, 0, 1.2, 4.5); put("twig", -2.6, 3.4, 1.5, 0, 2.4, 3.95)
-    out = ROOT / "source/public/voorproef/wereld"; blob, idx, n = [], {}, 0
+    out = ROOT / "source/public/assets/wereld"; blob, idx, n = [], {}, 0
     for k, r in I.items():
         b = np.array(r); e = np.stack([(b[:, 0] + 200) / 400, (b[:, 1] + 10) / 60, (b[:, 2] + 200) / 400, b[:, 3] / 16, b[:, 4] / (2 * np.pi) % 1, b[:, 5], b[:, 6] / 10, b[:, 7]], 1)
         blob.append((np.clip(e, 0, 1) * 65535).round().astype("<u2").tobytes()); idx[k] = [n, len(b)]; n += len(b)

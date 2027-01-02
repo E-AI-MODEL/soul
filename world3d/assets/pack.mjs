@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const work = path.join(here, '../.work'), out = path.join(here, '../../source/public/voorproef/wereld');
+const work = path.join(here, '../.work'), out = path.join(here, '../../source/public/assets/wereld');
 fs.mkdirSync(out, { recursive: true });
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready;
 
@@ -64,10 +64,14 @@ function load(name) {
 const has = n => fs.existsSync(path.join(work, n + '.json'));
 const pick = process.argv.slice(2), want = n => !pick.length || pick.includes(n);
 
-for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp']) if (want(n) && has(n)) {
-  const g = new Glb(); let tris = 0;
-  for (const [k, m] of Object.entries(load(n))) tris += g.mesh(k, m).tris;
-  g.write(n + '.glb'); console.log('  ', tris, 'triangles');
+for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp', 'things']) if (want(n) && has(n)) {
+  const g = new Glb(), away = new Glb(); let tris = 0;
+  for (const [k, m] of Object.entries(load(n))) {
+    const part = { steen: .32, 'steen|boog': .42, 'dead.wood': .5 }[k];   // round stones keep their shape with far fewer faces
+    if (part) { const [i] = MeshoptSimplifier.simplify(Uint32Array.from(m.i), Float32Array.from(m.p), 3, Math.floor(m.i.length * part / 3) * 3, .02, []); m.i = i; }
+    tris += (n === 'plants' && /^(king|spar|acacia|dead)/.test(k) ? away : g).mesh(k, m).tris;
+  }
+  g.write(n + '.glb'); if (away.len) away.write('plants_far.glb'); console.log('  ', tris, 'triangles');
 }
 
 if (want('terrain')) {
@@ -77,19 +81,21 @@ if (want('terrain')) {
   const px = i => M.x0 + (i + .5) * M.dx, pz = j => M.z0 + (j + .5) * M.dz;
   const pos = new Float32Array(W * W * 3), lock = new Uint8Array(W * W);
   for (let j = 0, k = 0; j < W; j++) for (let i = 0; i < W; i++, k++) { pos[k * 3] = px(i); pos[k * 3 + 1] = H[k]; pos[k * 3 + 2] = pz(j); }
-  const near = [], far = [];
+  const near = [], squares = new Map(), N = 5;   // the land in squares; equal borders, so a fine square fits beside a coarse one
   for (let j = 0; j < W - 1; j++) for (let i = 0; i < W - 1; i++) {
     const a = j * W + i, b = a + 1, c = a + W, d = c + 1;
     if (Math.max(H[a], H[b], H[c], H[d]) < -1.7) continue;
     const inC = Math.hypot(px(i) - M.camp[0], pz(j) - M.camp[1]) < 21;
-    (inC ? near : far).push(a, c, b, b, c, d);
+    const q = Math.floor(i / W * N) + N * Math.floor(j / W * N); (inC ? near : squares.get(q) ?? squares.set(q, []).get(q)).push(a, c, b, b, c, d);
   }
-  const tiles = [[near, 30000, 'terrain.camp'], [far, 150000, 'terrain.land']];
   const g = new Glb();
-  for (const [idx, tris, name] of tiles) {
-    const [si, err] = MeshoptSimplifier.simplify(new Uint32Array(idx), pos, 3, Math.min(tris * 3, idx.length), 1, ['LockBorder']);
-    console.log(name, idx.length / 3, '->', si.length / 3, 'error', err);
-    g.mesh(name, { p: pos, i: si, extra: { _BIRTH: Float32Array.from(B, v => v / 8) } });
-  }
-  g.write('terrain.glb');
+  const less = (idx, tris, name, flags) => { const [si] = MeshoptSimplifier.simplify(new Uint32Array(idx), pos, 3, Math.min(Math.round(tris) * 3, idx.length), 1, flags); g.mesh(name, { p: pos, i: new Uint32Array(si), extra: { _BIRTH: Float32Array.from(B, v => v / 8) } }); return si; };
+  const rest = new Glb();   // squares far from the camp keep their coarse form until this second file is in
+  less(near, 24000, 'terrain.camp', ['LockBorder']);
+  // first the whole land at once, then cut: the squares share the corners along their borders
+  const all = [...squares.values()].flat(), [land] = MeshoptSimplifier.simplify(new Uint32Array(all), pos, 3, 110000 * 3, 1, ['LockBorder']), cut = new Map(); let fine = 0, coarse = 0;
+  for (let k = 0; k < land.length; k += 3) { const t = [land[k], land[k + 1], land[k + 2]], x = (t[0] % W + t[1] % W + t[2] % W) / 3, y = ((t[0] / W | 0) + (t[1] / W | 0) + (t[2] / W | 0)) / 3, q = Math.floor(x / W * N) + N * Math.floor(y / W * N); (cut.get(q) ?? cut.set(q, []).get(q)).push(...t); }
+  for (const [q, idx] of cut) { fine += idx.length / 3; coarse += less(idx, idx.length / 3 * .34, `land.${q}.ver`, ['LockBorder']).length / 3; (Math.hypot(px((q % N + .5) * W / N) - M.camp[0], pz((Math.floor(q / N) + .5) * W / N) - M.camp[1]) < 48 ? g : rest).mesh(`land.${q}`, { p: pos, i: new Uint32Array(idx), extra: { _BIRTH: Float32Array.from(B, v => v / 8) } }); }
+  console.log('land', land.length / 3, '->', fine, 'fine,', coarse, 'coarse, in', cut.size, 'squares');
+  g.write('terrain.glb'); rest.write('land.glb');
 }

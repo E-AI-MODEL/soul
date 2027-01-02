@@ -5,7 +5,7 @@ from scipy import ndimage as ndi
 
 from common import ROOT, smooth, mix
 
-OUT = ROOT / "source/public/voorproef/wereld"
+OUT = ROOT / "source/public/assets/wereld"
 OUT.mkdir(parents=True, exist_ok=True)
 rng = np.random.default_rng(77)
 

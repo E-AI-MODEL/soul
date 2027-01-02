@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04141c">
+<title>SOUL</title>
+<meta name="description" content="Stap de wereld van Stoffel, Otis, Uliya en Lio binnen.">
+<link rel="stylesheet" href="/assets/wereld/ingang.css">
+<link rel="soul-wereld" id="wereldcode" href="/assets/wereld/wereld.js">
+<script defer src="/assets/wereld/ingang.js"></script>
+</head>
+<body>
+<picture id="beeld"><source media="(max-aspect-ratio: 1/1)" srcset="/assets/wereld/beeld/nacht-staand.webp"><img src="/assets/wereld/beeld/nacht.webp" alt="" fetchpriority="high"></picture>
+<canvas id="wereld" aria-hidden="true"></canvas>
+<main id="verhaal" tabindex="-1">
+  <h1 id="naam">SOUL</h1>
+  <p id="tekst" aria-live="polite"></p>
+  <nav id="vlinders" aria-label="Volg een gouden vlinder">
+    <noscript>
+      <a href="/wereld/kamp-otterstroom/">Kamp Otterstroom</a>
+      <a href="/wereld/">De wereld van SOUL</a>
+      <a href="/dieren/">De vier vrienden</a>
+      <a href="/verhalen/">Het prentenboek</a>
+    </noscript>
+  </nav>
+</main>
+<button id="terug" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg><span class="vh">Terug</span></button>
+<button id="stil" type="button" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M9 6v12M15 6v12"/><path class="s" d="M9 6.2v11.6L18 12z"/></svg><span class="vh">Zet stil</span></button>
+<button id="verder" type="button" hidden>Meteen naar binnen</button>
+<section id="boek" aria-label="Het prentenboek" hidden></section>
+</body>
+</html>

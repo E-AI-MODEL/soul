@@ -150,7 +150,7 @@ def main():
         A[r * 512:r * 512 + 512, c * 512:c * 512 + 512] = np.dstack([rgb, a[..., 3]]).clip(0, 255).astype(np.uint8)
     im = Image.fromarray(A)
     im.save(WORK / "foliage.png")
-    im.save(WORK / "foliage.webp", quality=82, alpha_quality=80, method=6, exact=True)
+    im.save(WORK / "foliage.webp", quality=74, alpha_quality=72, method=6, exact=True)
     bg = Image.new("RGBA", im.size, (70, 90, 60, 255)); bg.alpha_composite(im); bg.convert("RGB").resize((1024, 512)).save(WORK / "foliage_preview.png")
     print("foliage", (WORK / "foliage.webp").stat().st_size)
 

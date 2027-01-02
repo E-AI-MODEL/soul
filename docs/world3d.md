@@ -1,61 +1,59 @@
-# The 3D world and the journey to Kamp Otterstroom
+# The 3D world is the page
 
-Preview route: `/voorproef/`. It is `noindex`, no live page links to it, and no existing page, book or navigation file is changed by it.
+`/` opens inside the world. There is no home page around it. The older pages (`/wereld/`, `/dieren/`, `/verhalen/` and the places under them) are unchanged and stay as the plain way in for readers without JavaScript.
 
 ## What the reader gets
 
-The supplied map fills the screen, byte for byte the original file. One button, *Ontdek de wereld*, lets it become land. *Naar Kamp Otterstroom* (or a tap on the camp itself) flies there. Every step can be turned around on the way, with the button, Escape or browser Back. Drag, swipe, pinch, wheel and arrow keys look around. `#wereld` and `#kamp` are deep links.
+1. **Dark camp.** The first thing on the screen is a picture of the scene's own first frame; the live scene takes its place without a jump.
+2. **The torch.** It hangs on a rope above the landing stage. Its beam wanders over the sign, the fall and the slides, turns to the reader and shines into the camera. The warm light fills the view, the camera is drawn forward under the lamp, and day breaks.
+3. **Kamp Otterstroom.** Five golden butterflies lead on: the picture book that lies on the boards, the map in the crate, the four friends, Otis, and the whole world. The things themselves can be tapped too.
+4. **The whole world.** Twelve places, each in its own hour: Tualu at sunset, Borealis and Runevaar under the stars, Eloria in mist.
+5. **The map** is a real sheet in a crate. Tapped, it fills the view as the exact supplied illustration, and the land rises out of it. It is a choice, never a step on the way.
+6. **The book** is the existing book, loaded from `/verhalen/` in a frame on top of the one in the scene. Its code is untouched.
+
+Drag, swipe, pinch, wheel and arrow keys look around. *Meteen naar binnen* or Escape skips the entrance; a second visit in the same tab goes straight to the camp. Every place has an address (`/#tualu`). Browser Back works. Less motion: no entrance, no flights, a still scene. No 3D, lost graphics or missing files: pictures of the same places with the same butterflies.
 
 ## How it is built
 
-- `world3d/assets/*.py` makes the geometry and textures, `pack.mjs` writes meshopt GLB, `world3d/src` is the TypeScript / Three.js runtime, `build.mjs` bundles it into `source/public/voorproef/`. Built files are committed because the site's CI has no npm step.
-- **Registration.** `assets/layout.py` holds painted positions in map pixels; `px2w` puts them in the world through one fixed camera (height 100, distance 128, pitch 38°, 35° vertical field of view). `assets/pano_camera.py` recovered the panorama's camera from 18 landmarks: practically the same one, so a single view is compared with both illustrations.
-- **No painted texture in the world.** The map is projected on the geometry only while a spot has not yet turned into land. After that every surface has its own colour, relief and light. The comparison renders contain no map pixels.
-- **One number.** The whole journey is a pure function of `stage` (0 map, 1 world, 2 camp), so it runs backwards through the same frames.
+- `world3d/assets/*.py` makes geometry and textures, `pack.mjs` writes meshopt GLB, `build.mjs` bundles `world3d/src` into `source/public/`. Built files are committed because the site's CI has no npm step.
+- `entrance.ts` is one function of time: lamp, beam, camera and daylight. The torch is a spotlight with a shadow map and a beam through the air; the glow in the eye follows from the distance and angle between lamp and camera. There is no mask or overlay.
+- `spots.ts` lists the places and words, `route.ts` the flights and butterflies, `things.ts` the objects that carry supplied artwork, `app.ts` touch, keys, history and fallbacks.
+- **Detail on demand.** `flock.ts` draws only the plants in view, each in one of up to three forms by distance. The land is cut into squares with a fine and a coarse form. What lies beyond the camp loads after arrival.
+- **Registration** is as in the previous change: painted positions from the map, one fixed camera, comparison renders without any map pixels in them.
 
-Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> assets/all.sh` (about three minutes), `node build.mjs`, `node stills.mjs`. `evidence.sh` makes the pictures below. A clean rebuild gave identical hashes for all files in `voorproef/wereld/`.
+Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> assets/all.sh`, `node build.mjs`, `node stills.mjs`. `evidence.sh` makes the pictures below.
 
 ## Evidence
 
 | File | Shows |
 | --- | --- |
-| [reis.jpg](voorproef/reis.jpg) | start, emergence (3×), hold, approach (3×), arrival |
-| [naast-panorama.jpg](voorproef/naast-panorama.jpg) | supplied panorama beside the 3D world from the matching camera |
-| [registratie.jpg](voorproef/registratie.jpg) | painted outlines (pink) and built ones (cyan) on both pictures |
-| [uitsneden.jpg](voorproef/uitsneden.jpg) | detail crops at equal scale, source above, render below |
-| [gedraaid.jpg](voorproef/gedraaid.jpg) | independent camera positions |
-| [kamp-naast-bron.jpg](voorproef/kamp-naast-bron.jpg) | arrival beside the two supplied camp scenes |
-| [telefoon.jpg](voorproef/telefoon.jpg) | the same stages at 390 × 844 |
-| [meting.json](voorproef/meting.json) | all measurements |
+| [ingang-breed.jpg](ingang/ingang-breed.jpg) | the entrance, nine moments from 0.8 to 9.2 s |
+| [ingang-telefoon.jpg](ingang/ingang-telefoon.jpg) | the same at 390 × 844, light version |
+| [schermen-telefoon.jpg](ingang/schermen-telefoon.jpg) | the page on a phone-sized screen: camp, world, Otis, book, Tualu |
+| [schermen-computer.jpg](ingang/schermen-computer.jpg) | the page on a wide screen: camp, world, Spar, book |
+| [kaart.jpg](ingang/kaart.jpg) | the supplied map turning into land |
+| [plekken-naast-bron.jpg](ingang/plekken-naast-bron.jpg) | supplied illustration above, 3D below |
+| [plekken.jpg](ingang/plekken.jpg) | six more places |
+| [naast-panorama.jpg](ingang/naast-panorama.jpg), [registratie.jpg](ingang/registratie.jpg), [uitsneden.jpg](ingang/uitsneden.jpg), [meting.json](ingang/meting.json) | same view as the panorama, outlines, crops and all measurements |
+
+These are software renders and emulated screens, not photographs of devices. The pictures in `docs/voorproef/` belong to the previous change.
+
+## Strengthened from the sources in this change
+
+Glacier and Berg en Dal have sharper faces. The Rotsbogen are separate cut blocks on footings. The swamp has pools, mud and reeds. Eloria has mist. Uliya's house shows under a full crown. The whale's tail has the painted fork. Tualu has the low sun and the path of light on the water.
 
 ## Visual identity gate: not passed yet
 
-What matches: coast, placement of all landmarks, rivers and lakes, overall palette, the order of the land, and a recognisable camp. What does not match yet, from the crops and the measurements:
-
-1. **Rock.** Gletsjer, Berg en Dal and Runevaar look rounded and streaked; the paintings have sharp facets with crisp light and dark sides.
-2. **Telios** reads low and wide, with too much glow in the crater and a thin plume.
-3. **Rotsbogen van Grus** is a lumpy arch; the paintings show separate cut blocks.
-4. **Spar van Uliya** hides its tree house under the crown from the matching camera.
-5. **Koningsboom and the plain trees** are round where the painted ones are flat umbrellas.
-6. **Camp on the map.** The fall is 27 px (1.8 % of the picture width) from its painted place and about 1.6 times too wide; the slide box is a third of the painted width.
-7. **Camp arrival.** In the supplied scenes the slide winds down left of the fall, on the map it lies right of it. The world follows the map. Trees behind the pool are rounder and the light is greener than painted; ferns and boulders are fewer.
-8. **Tualu** is larger than on the map (1.25 × 1.43). Eloria is too yellow (ΔE 11).
-
-There was no threshold agreed before the measurements, so none is claimed as met.
+1. **Borealis** misses the big tree in front, the grass with purple flowers and the strong orange horizon; its ground is too red.
+2. **Tualu** misses the beach with shells and hibiscus that the source looks out from. On the map it is still too large (1.25 × 1.43).
+3. **Glacier and Berg en Dal** are still softer than the painted rock.
+4. **Camp.** The supplied scenes have the slide left of the fall, the map has it right of it; the world follows the map. From the map's own camera the fall is 27 px (1.8 %) from its painted place and 1.6 times too wide, and the slides about a third of the painted width.
+5. **Koningsboom** is 1.24 times too wide. **Eloria** is too yellow (ΔE 9).
+6. Near shrubs look faceted when the camera passes close by.
+7. **Friends.** Otis, Uliya, Lio and the four together appear in the supplied artwork on boards, not as 3D characters. Stoffel has no place of his own yet. The Otis and Stoffel models are made on their own branches and are not touched here.
 
 ## Derived, inferred, invented
 
-- **Derived** from the illustrations: coast, landforms, lakes, rivers, landmark places and sizes, tree kinds per region, blossom spots, camp parts, sign text and emblems, colours.
-- **Inferred:** heights and depths (solved so that they project onto the painting), everything behind a painted edge, the camp's ground plan.
-- **Invented** to keep the world closed: the far plain and ranges beyond the map (after the panorama's horizon), undergrowth, single stones and plants, the sea floor.
-
-## Next: the entrance inside this world
-
-Direction from the owner, for a separate change after this one. The flat flashlight-on-a-picture entrance is not the final one.
-
-- The entrance starts inside this renderer, in real geometry, not in a mask or overlay.
-- A soft light moves physically through the scene, **turns toward the reader and shines into the camera**, and gently fills the view. No white flash, no strobe.
-- Then the camera is drawn forward into the world. One continuous path of light and camera; it does not end on a menu.
-- Skip, reduced motion and the picture fallback stay available. The exact source start frame, the book and the navigation stay.
-- Hooks: `World.stage` / `manual` camera and `lamp()` in `src/materials.ts` (point lights on all camp surfaces). The `soul:world-ready` contract in [cinematic-entrance.md](cinematic-entrance.md) is the place to connect it.
-- Otis and Stoffel are made on their own branches and are not touched here.
+- **Derived** from the illustrations: coast, landforms, lakes, rivers, landmark places and sizes, tree kinds, blossom, camp parts, sign, colours, the hour of Tualu, Borealis and Runevaar.
+- **Inferred:** heights and depths, everything behind a painted edge, the camp's ground plan.
+- **Invented** for the experience: the torch and its gate, the crate, the boards that hold the artwork, the golden butterflies as guides, night in the camp, the far plain and ranges, undergrowth, the sea floor. The short sentences per place describe what can be seen and add no story.

@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1d120a">
-<meta name="robots" content="noindex,nofollow">
-<title>De wereld van SOUL</title>
-<meta name="description" content="Zie hoe de kaart van SOUL een echte wereld wordt en reis naar Kamp Otterstroom.">
-<link rel="preload" as="image" href="kaart.jpg" fetchpriority="high">
-<link rel="stylesheet" href="voorproef.css">
-<!-- fetched later by voorproef.js; named here so the build gives it its fingerprint -->
-<link id="wereldcode" rel="soul-wereld" href="wereld.js">
-<script defer src="voorproef.js"></script>
+<meta name="theme-color" content="#04141c">
+<title>SOUL</title>
+<meta name="description" content="Stap de wereld van Stoffel, Otis, Uliya en Lio binnen.">
+<link rel="stylesheet" href="/assets/wereld/ingang.css">
+<link rel="soul-wereld" id="wereldcode" href="/assets/wereld/wereld.js">
+<script defer src="/assets/wereld/ingang.js"></script>
 </head>
-<body data-plek="kaart">
-<main id="toneel">
-  <img id="kaart" src="kaart.jpg" width="1536" height="1024" alt="De kaart van SOUL: links de zee met Tualu en een walvis, in het midden het bos met Kamp Otterstroom, rechts de bergen en de vulkaan Telios." draggable="false">
-  <picture id="still" aria-hidden="true"></picture>
-  <canvas id="wereld" tabindex="-1" role="img" aria-label=""></canvas>
-  <h1 id="titel">De wereld van SOUL</h1>
-  <a class="merk" href="/" aria-label="SOUL, naar het begin">SOUL</a>
-  <button id="stil" class="rond" type="button" aria-pressed="false" aria-label="Zet stil" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8 5v14M16 5v14"/><path class="s" d="M8 5l11 7-11 7z"/></svg></button>
-  <div id="doen" hidden>
-    <p id="tip" hidden></p>
-    <button id="ga" type="button"><span id="gaTekst">Ontdek de wereld</span></button>
-    <button id="terug" type="button" hidden>Terug</button>
-  </div>
-  <p id="meld" class="alleen-voorlezen" aria-live="polite"></p>
-  <noscript><a class="zonder" href="/wereld/">Bekijk de kaart</a></noscript>
+<body>
+<picture id="beeld"><source media="(max-aspect-ratio: 1/1)" srcset="/assets/wereld/beeld/nacht-staand.webp"><img src="/assets/wereld/beeld/nacht.webp" alt="" fetchpriority="high"></picture>
+<canvas id="wereld" aria-hidden="true"></canvas>
+<main id="verhaal" tabindex="-1">
+  <h1 id="naam">SOUL</h1>
+  <p id="tekst" aria-live="polite"></p>
+  <nav id="vlinders" aria-label="Volg een gouden vlinder">
+    <noscript>
+      <a href="/wereld/kamp-otterstroom/">Kamp Otterstroom</a>
+      <a href="/wereld/">De wereld van SOUL</a>
+      <a href="/dieren/">De vier vrienden</a>
+      <a href="/verhalen/">Het prentenboek</a>
+    </noscript>
+  </nav>
 </main>
+<button id="terug" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg><span class="vh">Terug</span></button>
+<button id="stil" type="button" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M9 6v12M15 6v12"/><path class="s" d="M9 6.2v11.6L18 12z"/></svg><span class="vh">Zet stil</span></button>
+<button id="verder" type="button" hidden>Meteen naar binnen</button>
+<section id="boek" aria-label="Het prentenboek" hidden></section>
 </body>
 </html>

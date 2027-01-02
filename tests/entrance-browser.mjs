@@ -1,164 +1,125 @@
+// The entrance: one 3D scene from the first dark frame to the camp. Real browsers, the built site, real files.
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
 import fs from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-// The production build must never pair a new scene with an old cached script
-// or stylesheet. Verify the actual generated home entrypoint bytes.
+
+// A new page must never be paired with an old cached script or stylesheet.
 const builtHome=await fs.readFile('dist/index.html','utf8');
-for(const [name,extension] of [['reader-shell','css'],['reader-opening','js'],['site','css'],['site','js']]){
- const re=new RegExp('/assets/'+name+'[.]([a-f0-9]{64})[.]'+extension);
- const found=builtHome.match(re);assert(found,'versioned '+name+'.'+extension);
+for(const [name,extension] of [['ingang','css'],['ingang','js'],['wereld','js']]){
+ const found=builtHome.match(new RegExp('/assets/wereld/'+name+'[.]([a-f0-9]{64})[.]'+extension));
+ assert(found,'versioned '+name+'.'+extension);
  const asset=await fs.readFile('dist'+found[0]);
  assert.equal(createHash('sha256').update(asset).digest('hex'),found[1],'exact content hash '+name);
  console.log('ENTRANCE_VERSIONED '+found[0]);
 }
+assert(!/soul-opening|reader-opening/.test(builtHome),'no painted torch over a still picture');
 
-const root='http://127.0.0.1:8125',old='http://127.0.0.1:8126';
+const root='http://127.0.0.1:8125',old='http://127.0.0.1:8126',LONG=150000;
+// GitHub's machines have no graphics chip. ?proef=N makes the page draw in 3D anyway, N times faster than life.
+const software=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'];
 await fs.mkdir('entrance-frames',{recursive:true});
-const monitor=()=>{
- window.__entranceEvents=[];
- for(const n of ['soul:entrance-start','soul:entrance-complete']){
-  window.addEventListener(n,e=>window.__entranceEvents.push({name:n,at:performance.now(),
-    heroComplete:!!document.querySelector('.soul-start img')?.complete,
-    heroNatural:document.querySelector('.soul-start img')?.naturalWidth||0,detail:e.detail}));
- }
-};
-const events=p=>p.evaluate(()=>window.__entranceEvents);
-const samples={};
-async function shot(p,n){
- const actual=await p.evaluate(()=>({time:Number(document.getElementById('soul-opening')?.dataset.elapsed)||0,
-   state:document.getElementById('soul-opening')?.hidden?'home':'opening',
-   art:document.getElementById('soul-opening')?.dataset.art||'none'}));
- const bytes=await p.screenshot({type:'jpeg',quality:42,path:'entrance-frames/'+n+'.jpg'});
- samples[n]=actual;console.log('ENTRANCE_CAPTURE '+n+' '+JSON.stringify(actual));
- const b=bytes.toString('base64');
- for(let i=0;i<b.length;i+=8000)console.log('ENTRANCE_FRAME '+n+' '+i+' '+b.slice(i,i+8000));
+const only=process.env.SOUL_ENGINES?.split(',');
+const shown=[];
+async function fresh(browser,settings,prepare){
+ const ctx=await browser.newContext(settings),p=await ctx.newPage(),errors=[];
+ p.setDefaultTimeout(LONG);p.on('pageerror',e=>errors.push(String(e)));await prepare?.(p);
+ return {ctx,p,errors};
 }
-async function fresh(browser,settings){
- const ctx=await browser.newContext(settings);await ctx.addInitScript(monitor);
- const p=await ctx.newPage();return {ctx,p};
-}
-async function finished(p){
- await p.locator('#soul-opening').waitFor({state:'hidden',timeout:3300});
- const e=(await events(p)).find(e=>e.name==='soul:entrance-complete');
- assert(e,'completion event');return e.detail;
-}
-for(const [n,engine,settings] of [
- ['chromium-desktop',chromium,{viewport:{width:1440,height:900}}],
- ['webkit-phone',webkit,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true}]
+const at=(p,place)=>p.waitForFunction(x=>document.body.dataset.plek===x&&!document.body.dataset.reis,place);
+const real=p=>p.evaluate(()=>document.getElementById('wereld').classList.contains('aan'));
+const picture=p=>p.waitForFunction(()=>{const i=document.querySelector('#beeld img');return i?.complete&&i.naturalWidth>0;});
+
+for(const [n,engine,settings,launch] of [
+ ['chromium-desktop',chromium,{viewport:{width:960,height:600}},{args:software}],
+ ['webkit-phone',webkit,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true},{}]
 ]){
- const browser=await engine.launch();
- // BEFORE: actually warm the original release, keep HTTP cache, reset only
- // its first-visit session marker to exercise the old fast-start behavior.
- const before=await fresh(browser,settings);
- await before.p.goto(old+'/');await before.p.locator('#soul-opening').waitFor({state:'hidden',timeout:4000});
- await before.p.evaluate(()=>sessionStorage.removeItem('soul.opened'));
- await before.p.goto(old+'/404.html');await before.p.goto(old+'/',{waitUntil:'domcontentloaded'});
- await before.p.waitForTimeout(500);await shot(before.p,n+'-before-500ms');
- await before.p.waitForTimeout(650);await shot(before.p,n+'-before-1150ms');
- await before.ctx.close();
- // AFTER: same real warmed cache, new context first-visit marker reset.
- const after=await fresh(browser,settings);
- await after.p.goto(root+'/');await finished(after.p);
- await after.p.evaluate(()=>sessionStorage.removeItem('soul.entrance.v2'));
- await after.p.goto(root+'/404.html');await after.p.goto(root+'/',{waitUntil:'domcontentloaded'});
- await after.p.locator('#soul-opening').waitFor({state:'visible',timeout:1000});
- const start=(await events(after.p)).find(e=>e.name==='soul:entrance-start');
- assert(start,'illustrated narrative starts even on warmed connection');
- console.log('CACHE_START '+n+' '+JSON.stringify(start));
- for(const time of [180,620,1120,1660]){
-   await after.p.waitForFunction(t=>Number(document.getElementById('soul-opening').dataset.elapsed)>=t,time,{timeout:2450});
-   assert(!(await after.p.locator('#soul-opening').isHidden()),'opening disappeared before '+time);
-   await shot(after.p,n+'-after-'+time+'ms');
+ if(only&&!only.includes(n.split('-')[0]))continue;
+ const phone=n==='webkit-phone',browser=await engine.launch(launch),press=(p,s)=>phone?p.locator(s).tap():p.locator(s).click();
+
+ // 1. Light and camera: the lamp, the reader's eye and the picture, at chosen moments of the entrance.
+ const a=await fresh(browser,settings);
+ await a.p.goto(root+'/?proef=6');await picture(a.p);
+ await a.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-first.jpg'});
+ await a.p.waitForFunction(()=>window.soulProef||document.body.dataset.plek==='kamp');
+ const three=await a.p.evaluate(()=>!!window.soulProef);
+ if(!phone)assert(three,'Chromium draws the entrance in 3D');
+ console.log('ENTRANCE_3D '+n+' '+three);
+ if(three){
+  const light=[];
+  for(const t of [.8,2.2,4.5,5.6,6.6,7.8]){
+   light.push(await a.p.evaluate(t=>{const s=window.soulProef;s.at(t);const w=s.world,to=w.cam.position.clone().sub(w.torch.pos).normalize();
+    return {t,aim:to.dot(w.torch.dir),onEye:w.post.lamp.on?w.post.lamp.glare.x:0,night:w.night};},t));
+   await a.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-'+t+'.jpg'});shown.push([n,t]);
+  }
+  console.log('ENTRANCE_LIGHT '+n+' '+JSON.stringify(light));
+  assert(light[0].aim<.9&&light[0].night===1,'the torch first looks elsewhere, in the dark');
+  assert(light[3].aim>.995&&light[4].aim>.995,'the torch points at the camera itself');
+  assert(light[4].onEye>light[3].onEye&&light[3].onEye>light[2].onEye,'its light on the camera grows');
+  assert(light[5].night<.2,'day has come');
  }
- const end=await finished(after.p);
- assert(end.reason==='narrative-complete'||end.reason==='deadline');
- assert(end.elapsedMs>=1500&&end.elapsedMs<=2500,'bounded deliberate entrance');
- assert.equal(end.mode,'illustration');assert.equal(end.worldReady,false);
- await shot(after.p,n+'-after-world');
- assert(await after.p.locator('#soul-world-surface').isVisible());
- assert.equal(await after.p.locator('.soul-scene-destinations a').count(),3);
- assert.equal(await after.p.locator('.soul-header,.soul-footer,.soul-land-entry').count(),0,'no editorial homepage underneath');
- const surface=await after.p.locator('#soul-world-surface').boundingBox();assert(surface.width>=settings.viewport.width-1&&surface.height>=settings.viewport.height-1,'full viewport scene');
- const frame=await after.p.locator('.soul-source-frame').boundingBox(),hit=await after.p.locator('.soul-butterfly-portal').boundingBox();
- const mobile=n.startsWith('webkit'),sx=mobile?.5:.474,sy=mobile?.43:.788;
- assert(Math.abs(frame.width/frame.height-(mobile?9/16:16/9))<.007,'actual source aspect ratio');
- assert(Math.abs(hit.x+hit.width/2-(frame.x+frame.width*sx))<1.5,'source-locked x');
- assert(Math.abs(hit.y+hit.height/2-(frame.y+frame.height*sy))<1.5,'source-locked y');
- assert(hit.width>=43.5&&hit.width<=96.5&&hit.height>=43.5&&hit.height<=96.5,'bounded hit target');
- assert.equal(await after.p.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('.soul-butterfly-portal')?.getAttribute('href'),{x:hit.x+hit.width/2,y:hit.y+hit.height/2}),'/wereld/');
- assert.equal(await after.p.evaluate(({x,y})=>!!document.elementFromPoint(x,y)?.closest('.soul-butterfly-portal'),{x:Math.min(frame.x+frame.width-1,hit.x+hit.width+15),y:hit.y+hit.height/2}),false,'no giant false hit');
- // Repeat visit stays fast even with the cached illustration.
- await after.p.goto(root+'/404.html');await after.p.goto(root+'/',{waitUntil:'domcontentloaded'});
- assert(await after.p.locator('#soul-opening').isHidden());
- assert.equal((await events(after.p)).find(e=>e.name==='soul:entrance-complete').detail.reason,'returning');
- const landmark=after.p.getByRole('link',{name:'Volg de gouden vlinder naar de wereld'});
- if(n.startsWith('webkit'))await landmark.tap();else {await landmark.focus();await after.p.keyboard.press('Enter');}
- await after.p.waitForURL(root+'/wereld/');
- await after.p.locator('.soul-brand').click();await after.p.waitForURL(root+'/');
- await after.p.locator('.soul-nav a[href="/wereld/"]').click();await after.p.waitForURL(root+'/wereld/');
- await after.ctx.close();
- // Deliberate first visit can be dismissed by an actual keyboard or touch.
- const skip=await fresh(browser,settings);
- await skip.p.goto(root+'/',{waitUntil:'domcontentloaded'});
- await skip.p.locator('#soul-opening').waitFor({state:'visible',timeout:1000});
- if(n.startsWith('webkit'))await skip.p.locator('.soul-opening-skip').tap();
- else await skip.p.keyboard.press('Escape');
- assert.equal((await finished(skip.p)).reason,'skip');await skip.ctx.close();
- const fail=await fresh(browser,settings);
- await fail.p.route('**/assets/reader/*',route=>route.abort());
- await fail.p.goto(root+'/',{waitUntil:'domcontentloaded'});await finished(fail.p);
- await fail.p.locator('.soul-nav a[href="/dieren/"]').click();await fail.p.waitForURL(root+'/dieren/');
- await fail.ctx.close();
- const slow=await fresh(browser,settings);
- await slow.p.route('**/assets/reader/*',async r=>{
-  if(r.request().url().includes('-320.webp')||r.request().url().includes('-270.webp'))await r.continue();
-  else{await new Promise(resolve=>setTimeout(resolve,3000));await r.abort();}
- });
- await slow.p.goto(root+'/',{waitUntil:'domcontentloaded'});
- const bounded=await finished(slow.p);assert(bounded.elapsedMs<=2500);
- assert(await slow.p.locator('.soul-nav a').first().isVisible());await slow.ctx.close();
- const reduced=await fresh(browser,{...settings,reducedMotion:'reduce'});await reduced.p.goto(root+'/');
- assert(await reduced.p.locator('#soul-opening').isHidden());
- assert.equal((await events(reduced.p)).find(e=>e.name==='soul:entrance-complete').detail.reason,'reduced-motion');
- await reduced.ctx.close();
- const nojs=await browser.newContext({...settings,javaScriptEnabled:false});const no=await nojs.newPage();await no.goto(root+'/');
- assert(await no.locator('#soul-opening').isHidden());await no.locator('.soul-nav a[href="/verhalen/"]').click();await no.waitForURL(root+'/verhalen/');await nojs.close();
- // Real handoff contract, deterministic DOM fixture only, NOT a renderer.
- const contract=await fresh(browser,settings);
- await contract.ctx.addInitScript(()=>{
-  window.addEventListener('soul:entrance-start',()=>{
-   const element=document.createElement('div');element.dataset.soulWorldReady='true';element.style.cssText='position:absolute;width:1px;height:1px;left:-2px;top:0';
-   document.getElementById('soul-world-surface').append(element);element.addEventListener('soul:world-enter',e=>window.__worldEnter=e.detail);
-   window.dispatchEvent(new CustomEvent('soul:world-ready',{detail:{ready:true,root:element}}));
-  });
- });
- await contract.p.goto(root+'/',{waitUntil:'domcontentloaded'});
- const handed=await finished(contract.p);assert(handed.worldReady&&handed.mode==='world');
- assert.equal(await contract.p.evaluate(()=>window.__worldEnter.version),2);
- await contract.ctx.close();
+ assert.deepEqual(a.errors,[]);await a.ctx.close();
+
+ // 2. Left alone, the entrance ends in the camp: five named butterflies, no menu, no page underneath.
+ const b=await fresh(browser,settings);
+ await b.p.goto(root+'/?proef=6');await at(b.p,'kamp');
+ assert.equal(await b.p.locator('#vlinders a').count(),5);
+ assert.equal(await b.p.locator('.soul-header,.soul-footer,.soul-nav').count(),0,'no web page around the world');
+ assert(await b.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1),'the scene fills the screen');
+ for(const box of await b.p.locator('#vlinders a').evaluateAll(e=>e.map(x=>x.getBoundingClientRect().toJSON())))assert(box.width>=44&&box.height>=44,'generous tap target');
+ await b.p.waitForTimeout(500);await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-kamp.jpg'});
+ // A second visit in the same tab goes straight to the camp.
+ await b.p.goto(root+'/404.html');await b.p.goto(root+'/?proef=6');
+ await b.p.waitForFunction(()=>document.body.dataset.plek==='kamp'||!document.getElementById('verder').hidden);
+ assert.equal(await b.p.evaluate(()=>document.body.dataset.plek),'kamp','no entrance on return');
+ assert.deepEqual(b.errors,[]);await b.ctx.close();
+
+ // 3. It can be skipped, by touch and by keyboard.
+ if(three){
+  const c=await fresh(browser,settings);await c.p.goto(root+'/?proef=1');await c.p.locator('#verder').waitFor({state:'visible'});
+  if(phone)await c.p.locator('#verder').tap();else await c.p.keyboard.press('Escape');
+  await at(c.p,'kamp');await c.ctx.close();
+ }
+
+ // 4. Less motion, no JavaScript, no 3D, missing files: the same places, and the book, stay within reach.
+ const d=await fresh(browser,{...settings,reducedMotion:'reduce'});
+ await d.p.goto(root+'/?proef=1');await at(d.p,'kamp');assert(await d.p.locator('#verder').isHidden());await d.ctx.close();
+ const e=await fresh(browser,{...settings,javaScriptEnabled:false});
+ await e.p.goto(root+'/');await press(e.p,'#vlinders a[href="/verhalen/"]');await e.p.waitForURL(root+'/verhalen/');await e.ctx.close();
+ for(const [what,prepare] of [['no 3D here',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};})],['world files missing',p=>p.route(/\.glb$/,r=>r.abort())]]){
+  const f=await fresh(browser,settings,prepare);await f.p.goto(root+'/?proef=6');await at(f.p,'kamp');assert.equal(await real(f.p),false,what+': pictures');await picture(f.p);
+  await press(f.p,'[data-naar="boek"]');await at(f.p,'boek');
+  await f.p.frameLocator('#boek iframe').locator('#readingNext').click();
+  await f.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await f.ctx.close();
+ }
+ // 5. A finger on the things themselves, at 390 x 844: the book opens where it lies, the water beside it does nothing.
+ if(three){
+  const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  await h.p.goto(root+'/?proef=6');await at(h.p,'kamp');assert(await real(h.p),'the live scene');await h.p.waitForTimeout(1500);
+  const finger=async(x,y)=>{assert.equal(await h.p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,y]),'wereld','the scene itself is touched at '+x+', '+y);await h.p.touchscreen.tap(x,y);};
+  await finger(90,630);await h.p.waitForTimeout(2500);
+  assert.deepEqual(await h.p.evaluate(()=>[document.body.dataset.plek,document.body.dataset.reis??'',location.hash]),['kamp','',''],'open water opens nothing');
+  await finger(89,765);await at(h.p,'boek');
+  await h.p.frameLocator('#boek iframe').locator('#readingNext').tap();
+  await h.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await h.p.goBack();await at(h.p,'kamp');await h.p.waitForTimeout(1500);
+  const spot=await h.p.locator('#vlinders [data-naar="wereld"]').evaluate(e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,free:e.contains(document.elementFromPoint(x,y))};});
+  assert(spot.free,'the closed book lets go of the scene');await h.p.touchscreen.tap(spot.x,spot.y);await at(h.p,'wereld');
+  assert.deepEqual(h.errors,[]);await h.ctx.close();
+  console.log('ENTRANCE_TOUCH '+n+': water 90,630 nothing; book 89,765 opens; butterfly after the book');
+ }
+ // For comparison: the entrance this one replaces.
+ if(!process.env.SOUL_NO_BEFORE){const g=await fresh(browser,settings);await g.p.goto(old+'/');await g.p.waitForTimeout(600);await g.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-before.jpg'});await g.ctx.close();}
  await browser.close();
- console.log('ENTRANCE_VERIFIED '+n+' bounded cached narrative, original images, before and after screenshots, repeat, user skip, failed/slow network, reduced motion, noJS and real event contract');
+ console.log('ENTRANCE_VERIFIED '+n+': light on the camera, camp, return, skip, less motion, no script, no 3D, missing files');
 }
 
-// Contact sheets are composed solely from the real captured browser frames,
-// not from reconstructed visuals or interpolated illustration states.
-const review=await chromium.launch();
-const sheet=await review.newPage({viewport:{width:1540,height:710},deviceScaleFactor:1});
-let rows='';
-for(const name of ['chromium-desktop','webkit-phone']){
- const captures=['180ms','620ms','1120ms','1660ms','world'];
- let cells='';
- for(const c of captures){
-  const n=name+'-after-'+c;
-  const bytes=await fs.readFile('entrance-frames/'+n+'.jpg');
-  const label=c==='world'?'Immersive scene':'Actual '+samples[n].time+' ms';
-  cells+='<figure><img src="data:image/jpeg;base64,'+bytes.toString('base64')+'"><figcaption>'+label+'</figcaption></figure>';
- }
- rows+='<section class="'+name+'"><h2>'+name+'</h2><div>'+cells+'</div></section>';
-}
-await sheet.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:16px;background:#061621;color:#ecd5a4;font-family:system-ui}h1{font-size:20px;margin:0 0 10px}h2{font-size:14px;font-weight:600;margin:12px 0 8px}section div{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}figure{margin:0;text-align:center}img{width:100%;height:auto;object-fit:contain;display:block}.webkit-phone img{height:360px}.chromium-desktop img{height:172px}figcaption{font-size:13px;margin:4px}</style><h1>SOUL · actual captured browser entrance</h1>'+rows);
-await sheet.locator('img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
-await sheet.screenshot({path:'entrance-frames/intro-contact-sheet.jpg',type:'jpeg',quality:90,fullPage:true});
+// One sheet with the frames as the browsers showed them.
+const review=await chromium.launch(),sheet=await review.newPage({viewport:{width:1540,height:600}});
+let cells='';
+for(const [n,t] of shown)cells+='<figure><img src="data:image/jpeg;base64,'+(await fs.readFile('entrance-frames/'+n+'-'+t+'.jpg')).toString('base64')+'"><figcaption>'+n+' '+t+' s</figcaption></figure>';
+await sheet.setContent('<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:12px;background:#04141c;color:#ecd5a4;font:13px system-ui;display:grid;grid-template-columns:repeat(6,1fr);gap:8px}figure{margin:0;text-align:center}img{width:100%;display:block}</style>'+cells);
+await sheet.locator('img').evaluateAll(i=>Promise.all(i.map(x=>x.decode())));
+await sheet.screenshot({path:'entrance-frames/intro-contact-sheet.jpg',type:'jpeg',quality:85,fullPage:true});
 await review.close();
-console.log('Contact sheet: source browser frames collected without interpolation');
