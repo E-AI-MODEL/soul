@@ -27,6 +27,7 @@ export class Things {
     board('otis', 'hoog', g(3.5, 4.3, .40), -1.05, 1.15, '/assets/camp.webp');
     board('uliya', 'hoog', V(-11.0, 1.35, 9.5), .42, 2.0, '/assets/owlscene.webp');
     board('lio', 'breed', V(4.2, .95, 5.2), .25, 2.2, '/assets/lionstars.webp');
+    board('stoffel','breed',V(-40.2,.11,26.6),2.85,1.25,'/assets/allfour.webp');
     const crate = g(-3.0, 5.5, -.02); put('kist', crate, -.72, 1, undefined, 'kaart'); const top = crate.clone().add(V(0, .535, 0)), map = M.artMaterial(sh, null), sheet = new THREE.Mesh(new THREE.PlaneGeometry(.93, .62).rotateX(-Math.PI / 2), map); { const n = sheet.geometry.attributes.position.count, c = new Float32Array(n * 4).fill(1); sheet.geometry.setAttribute('color', new THREE.BufferAttribute(c, 4)); }
     sheet.position.copy(top); sheet.rotation.y = -.72; w.scene.add(sheet); this.solid.push(['kaart', sheet]); this.art.set('kaart', { id: 'kaart', pos: top, yaw: -.72, w: .93, h: .62, scale: 1, src: w.base + 'kaart.jpg', tilt: 1, lift: 0, m: map });
     // butterflies: two wings on a thin body, all in one draw

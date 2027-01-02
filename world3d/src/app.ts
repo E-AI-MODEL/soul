@@ -3,7 +3,7 @@ import type { World as WorldClass } from './world';
 import type { Entrance as EntranceClass } from './entrance';
 import type { Things as ThingsClass } from './things';
 import type { Route as RouteClass, Flight, Cue } from './route';
-import { spot } from './spots';
+import { spot,menuPlaces } from './spots';
 import { separate } from './signs';
 import { initialRenderScale, measuredSlowScale, tuneRenderScale } from './render-budget';
 declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
@@ -71,7 +71,7 @@ function state() {
   const moving = openingTour || !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
   if(perfHud && flat) perfHud.textContent='Beeldmodus · geen 3D-framerate'; else if(perfHud&&filmRunning)perfHud.textContent='Film · 3D-vooraf gerenderd'; else if(perfHud&&!world)perfHud.textContent='Echte 3D laden…';
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
-  meer.hidden = moving || !!goal || (s?.to.length ?? 0) <= CUE_LIMIT; if(meer.hidden)closePlaces(false);
+  meer.hidden = moving || !!goal || !s || s.kind==='boek'; if(meer.hidden)closePlaces(false);
   stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; introSkip.hidden = !(filmRunning || openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
@@ -107,7 +107,8 @@ function advanceCues(redraw=true) {cuePage++;cueSince=performance.now();cueFade=
 function closePlaces(restore=true){if(plekkenMenu.hidden)return;const had=plekkenMenu.contains(document.activeElement);plekkenMenu.hidden=true;meer.setAttribute('aria-expanded','false');meer.setAttribute('aria-label','Andere plekken openen');if(restore&&!meer.hidden)meer.focus({preventScroll:true});else if(had)verhaal.focus({preventScroll:true});}
 function openPlaces(){
   if(meer.hidden)return;
-  plekkenLinks.replaceChildren(...(spot(here)?.to??[]).map(id=>{const a=document.createElement('a');a.href='#'+id;a.dataset.naar=id;a.textContent=spot(id)!.name;
+  vlinderWissel.hidden=(spot(here)?.to.length??0)<=CUE_LIMIT;
+  plekkenLinks.replaceChildren(...menuPlaces(here).map(id=>{const a=document.createElement('a');a.href='#'+id;a.dataset.naar=id;a.textContent=spot(id)!.name;
     a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();closePlaces(false);go(id);};return a;}));
   plekkenMenu.hidden=false;meer.setAttribute('aria-expanded','true');meer.setAttribute('aria-label','Andere plekken sluiten');
   updateCueOpacity(1);if(flat)lay();else{draw(0);run();}
@@ -223,7 +224,7 @@ async function picture(id: string) {
   if (s.kind === 'plek' || s.kind === 'boek') { pic.media = '(max-aspect-ratio: 1/1)'; pic.srcset = src.replace('.webp', '-staand.webp'); }
   const old = beeld.querySelector('img')!; old.style.opacity = '0'; await wait(calm.matches ? 0 : 260); beeld.classList.toggle('heel', s.kind === 'prent' || s.kind === 'kaart'); beeld.replaceChildren(...(pic.srcset ? [pic] : []), img); img.src = src; canvas.classList.remove('aan'); arrive(id); lay(); live();
 }
-const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp' };
+const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp', stoffel:'/assets/allfour.webp' };
 function lay() {
   if (!flat) return; const k = upright.matches ? 'staand' : 'liggend', [w, h] = upright.matches ? [750, 1400] : [1500, 1000], m = Math.max(innerWidth / w, innerHeight / h), all = spots?.[here]?.[k] ?? [];
   const visible = chooseCues(); const pins=(spot(here)?.to ?? []).filter(id=>visible.has(id)).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; });
