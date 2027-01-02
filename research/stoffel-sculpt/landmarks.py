@@ -1,4 +1,4 @@
-"""landmarks.py SCULPT.npz [OUT.json]   eye and mouth openings, iris, nostrils, rim corners and sun against landmarks.json.
+"""landmarks.py SCULPT.npz [OUT.json] [--min EYE MOUTH]   eye and mouth openings, iris, nostrils, rim corners and sun against landmarks.json.
 
 The model side comes from a flat identity pass with the registered cameras, so lighting cannot influence it.
 Distances are source pixels; the head is 192 pixels wide on the sheet.
@@ -142,5 +142,13 @@ def main(path, out=None):
     print("\n".join(f"{k:14} {json.dumps(x)}" for k, x in res.items()))
 
 
+    return res
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    args = sys.argv[1:]
+    low = [float(x) for x in args[args.index("--min") + 1 :]] if "--min" in args else []  # eyes, mouth
+    r = main(*args[: args.index("--min") if "--min" in args else 2][:2])
+    got = [min(r["oog_links"]["iou"], r["oog_rechts"]["iou"]), r["mond"]["iou"]]
+    if any(g < m for g, m in zip(got, low)):
+        sys.exit(f"te ver van het blad: oog en mond {got}, minimaal {low}")

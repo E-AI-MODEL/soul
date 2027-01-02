@@ -103,7 +103,7 @@ def eye_angles(u, v, n):
 # Lid opening as (longitude, latitude) on the eyeball. The outline drawn in the front
 # view and the one in the side view were both cast back onto the ball. The front view leads;
 # beyond longitude 0.5 it hardly sees the ball edge-on, so the outer corner leans on the side view.
-LID = np.array([(0.94, -0.15), (0.88, 0.06), (0.67, 0.285), (0.36, 0.455), (0.03, 0.565), (-0.32, 0.635), (-0.64, 0.585), (-0.87, 0.385), (-0.96, 0.06), (-0.91, -0.28), (-0.74, -0.51), (-0.42, -0.635), (0.0, -0.685), (0.45, -0.66), (0.80, -0.54), (0.95, -0.40)])
+LID = np.array([(0.94, -0.15), (0.90, 0.10), (0.69, 0.355), (0.37, 0.525), (0.03, 0.615), (-0.30, 0.645), (-0.64, 0.58), (-0.87, 0.385), (-0.96, 0.06), (-0.91, -0.28), (-0.74, -0.51), (-0.42, -0.635), (0.0, -0.685), (0.45, -0.66), (0.80, -0.54), (0.95, -0.40)])
 _t = np.arctan2(LID[:, 1], LID[:, 0]) % TAU
 _o = np.argsort(_t)
 _t, _r = np.append(_t[_o], _t[_o][0] + TAU), np.append(np.hypot(*LID.T)[_o], np.hypot(*LID.T)[_o][0])
@@ -139,8 +139,8 @@ def brow(a, b):
     """Where the brow lies over the lid: high at the nose, running down at the temple, as drawn."""
     inner = smoothstep(0.05, -0.55, a)
     low = -0.10 + 0.62 * inner
-    weight = smoothstep(0, 0.45, b - low) * gauss(np.maximum(a - 0.10, 0), 0.60) * gauss(np.maximum(-0.55 - a, 0), 0.45)
-    return weight * (1 - 0.40 * inner), 0.205 + 0.085 * inner
+    weight = smoothstep(0, 0.45, b - low) * gauss(np.maximum(a + 0.05, 0), 0.50) * gauss(np.maximum(-0.55 - a, 0), 0.45)
+    return weight * (1 - 0.40 * inner), 0.235 + 0.055 * inner
 
 
 def head_sdf(h):
