@@ -1,0 +1,250 @@
+{
+  "front": {
+    "source": {
+      "meanRGB": [
+        192.46,
+        115.46,
+        74.94
+      ],
+      "lumaStd": 59.12,
+      "irisDistance600": 114.06
+    },
+    "old": {
+      "meanRGB": [
+        177.26,
+        113.08,
+        75.66
+      ],
+      "lumaStd": 49.97,
+      "IoU": 0.8088,
+      "maxRGBDelta": 15.2,
+      "errors": {
+        "irisL": 0.027,
+        "irisR": 0.0459,
+        "hook": 0.0278,
+        "tipL": 0.1226,
+        "tipR": 0.0603,
+        "flower": 0.0594,
+        "footL": 0.0206,
+        "footR": 0.0255
+      },
+      "meanError": 0.0487,
+      "maxError": 0.1226,
+      "irisDistance600": 111.0
+    },
+    "near": {
+      "meanRGB": [
+        187.38,
+        119.96,
+        86.15
+      ],
+      "lumaStd": 48.25,
+      "IoU": 0.8809,
+      "maxRGBDelta": 11.21,
+      "errors": {
+        "irisL": 0.0067,
+        "irisR": 0.0078,
+        "hook": 0.0058,
+        "tipL": 0.0314,
+        "tipR": 0.0051,
+        "flower": 0.0239,
+        "footL": 0.007,
+        "footR": 0.011
+      },
+      "meanError": 0.0123,
+      "maxError": 0.0314,
+      "irisDistance600": 114.28
+    }
+  },
+  "side": {
+    "source": {
+      "meanRGB": [
+        172.12,
+        97.92,
+        53.89
+      ],
+      "lumaStd": 58.11
+    },
+    "old": {
+      "meanRGB": [
+        159.47,
+        90.63,
+        55.43
+      ],
+      "lumaStd": 45.69,
+      "IoU": 0.5876,
+      "maxRGBDelta": 12.65,
+      "errors": {
+        "tail": 0.1627,
+        "hook": 0.1956,
+        "toe": 0.1058,
+        "crown": 0.1161
+      },
+      "meanError": 0.1451,
+      "maxError": 0.1956
+    },
+    "near": {
+      "meanRGB": [
+        169.51,
+        98.37,
+        63.79
+      ],
+      "lumaStd": 47.88,
+      "IoU": 0.8311,
+      "maxRGBDelta": 9.9,
+      "errors": {
+        "tail": 0.0177,
+        "hook": 0.0234,
+        "toe": 0.0503,
+        "crown": 0.0332
+      },
+      "meanError": 0.0312,
+      "maxError": 0.0503
+    }
+  },
+  "back": {
+    "source": {
+      "meanRGB": [
+        167.92,
+        81.01,
+        41.04
+      ],
+      "lumaStd": 43.64
+    },
+    "old": {
+      "meanRGB": [
+        180.25,
+        93.71,
+        53.78
+      ],
+      "lumaStd": 38.37,
+      "IoU": 0.8203,
+      "maxRGBDelta": 12.74,
+      "errors": {
+        "tipL": 0.0685,
+        "tipR": 0.0885,
+        "tail": 0.0485,
+        "neck": 0.0791
+      },
+      "meanError": 0.0711,
+      "maxError": 0.0885
+    },
+    "near": {
+      "meanRGB": [
+        176.47,
+        92.33,
+        57.69
+      ],
+      "lumaStd": 35.6,
+      "IoU": 0.8707,
+      "maxRGBDelta": 16.65,
+      "errors": {
+        "tipL": 0.0385,
+        "tipR": 0.052,
+        "tail": 0.0039,
+        "neck": 0.0841
+      },
+      "meanError": 0.0446,
+      "maxError": 0.0841
+    }
+  },
+  "portrait": {
+    "source": {
+      "meanRGB": [
+        196.94,
+        117.76,
+        75.94
+      ],
+      "lumaStd": 58.52,
+      "irisDistance600": 116.18
+    },
+    "old": {
+      "meanRGB": [
+        170.68,
+        105.08,
+        69.88
+      ],
+      "lumaStd": 48.45,
+      "IoU": 0.7209,
+      "maxRGBDelta": 26.26,
+      "errors": {
+        "irisL": 0.1122,
+        "irisR": 0.1634,
+        "hook": 0.1132,
+        "flower": 0.2558,
+        "tipL": 0.1663,
+        "tipR": 0.1896
+      },
+      "meanError": 0.1667,
+      "maxError": 0.2558,
+      "irisDistance600": 80.32
+    },
+    "near": {
+      "meanRGB": [
+        181.0,
+        113.4,
+        82.19
+      ],
+      "lumaStd": 49.94,
+      "IoU": 0.8017,
+      "maxRGBDelta": 15.94,
+      "errors": {
+        "irisL": 0.0208,
+        "irisR": 0.0262,
+        "hook": 0.0225,
+        "flower": 0.0134,
+        "tipL": 0.0701,
+        "tipR": 0.0469
+      },
+      "meanError": 0.0334,
+      "maxError": 0.0701,
+      "irisDistance600": 112.92
+    }
+  },
+  "top": {
+    "source": {
+      "meanRGB": [
+        168.44,
+        87.33,
+        47.63
+      ],
+      "lumaStd": 55.23
+    },
+    "old": {
+      "meanRGB": [
+        201.33,
+        113.65,
+        66.44
+      ],
+      "lumaStd": 42.17,
+      "IoU": 0.6039,
+      "maxRGBDelta": 32.89,
+      "errors": {
+        "hook": 0.0791,
+        "tail": 0.2208,
+        "tipL": 0.0736,
+        "tipR": 0.0775
+      },
+      "meanError": 0.1127,
+      "maxError": 0.2208
+    },
+    "near": {
+      "meanRGB": [
+        184.57,
+        104.16,
+        67.82
+      ],
+      "lumaStd": 38.73,
+      "IoU": 0.7947,
+      "maxRGBDelta": 20.19,
+      "errors": {
+        "hook": 0.0156,
+        "tail": 0.0327,
+        "tipL": 0.0419,
+        "tipR": 0.0443
+      },
+      "meanError": 0.0336,
+      "maxError": 0.0443
+    }
+  }
+}

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uliya · atelier</title>
+<style>
+  body{margin:0;background:#ffe1bf;color:#542a20;font:18px Georgia,serif;text-align:center}
+  canvas{display:block;width:min(100vw,85vh);height:min(100vw,85vh);margin:auto;touch-action:none}
+  nav{padding:.75rem}
+  a{color:inherit;margin:0 .6rem;padding:.4rem;border-radius:.5rem}
+  a[aria-current]{background:#73301f;color:#fff4dc;text-decoration:none}
+  p{margin:.5rem 0}
+</style>
+<nav><a href="?lod=small">Klein</a><a href="?lod=near">Detail</a></nav>
+<canvas aria-label="Uliya Uil" tabindex="0"></canvas>
+<p id="info">Uliya laden…</p>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const lod = new URLSearchParams(location.search).get('lod')==='near' ? 'near' : 'small';
+document.querySelector('[href="?lod='+lod+'"]').setAttribute('aria-current','page');
+const canvas=document.querySelector('canvas'), info=document.querySelector('#info');
+const gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
+if(!gl) info.textContent='Deze test heeft WebGL 2 nodig.';
+else {
+  const renderer=new THREE.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
+  const scene=new THREE.Scene();
+  const camera=new THREE.OrthographicCamera(-.09804,.09804,.09804,-.09804,.001,4);
+  camera.position.set(0,.08686,.6);
+  const orbit=new OrbitControls(camera,canvas);
+  orbit.target.set(0,.08686,0);
+  orbit.enablePan=false;
+  orbit.minZoom=.65;
+  orbit.maxZoom=3;
+  orbit.update();
+  orbit.saveState();
+  scene.add(new THREE.HemisphereLight(0xfff6f1,0xffd5bf,1.56));
+  for (const [x,y,z,p] of [[-3,4,5,2.1],[4,2,3,1.25],[-1,4,-3,2.65]]) {
+    const light=new THREE.DirectionalLight(0xfff1de,p);
+    light.position.set(x,y,z);
+    scene.add(light);
+  }
+  const draw=()=>renderer.render(scene,camera);
+  function resize(){
+    const n=Math.min(1200,Math.round(canvas.clientWidth*devicePixelRatio));
+    renderer.setSize(n,n,false);
+    draw();
+  }
+  const {scene:owl}=await new GLTFLoader().loadAsync('./uliya-'+lod+'.glb');
+  scene.add(owl);
+  orbit.addEventListener('change',draw);
+  addEventListener('resize',resize);
+  canvas.onkeydown=e=>{
+    if(e.key==='Home') orbit.reset();
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      camera.position.sub(orbit.target).applyAxisAngle(camera.up,e.key==='ArrowLeft'?-.21:.21).add(orbit.target);
+      orbit.update();
+    }
+  };
+  resize();
+  info.textContent='Sleep om te draaien · scroll om in te zoomen · Home om terug te gaan';
+  const debug=gl.getExtension('WEBGL_debug_renderer_info');
+  window.proof={lod,renderer:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):'WebGL2',
+    calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
+    textures:renderer.info.memory.textures, error:gl.getError(),width:canvas.width};
+}
+</script>
+</html>

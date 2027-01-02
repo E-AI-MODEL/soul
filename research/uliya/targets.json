@@ -1,0 +1,16 @@
+{
+  "source": "../../references/uliya-reference.jpg",
+  "sha256": "705113d1dec96951ed887a3701bc3452fa08de7979b8ae86bbce55adfb68cdfd",
+  "baseline": "9deb5e4cf8096a8dc4df379ce87993bfd63345be",
+  "median7xy": [[395,908],[483,908],[571,908],[657,908],[744,908],[831,908],[923,908],[1014,908]],
+  "sRGB": [[247,211,181],[237,170,116],[202,100,38],[158,66,22],[111,47,19],[253,131,3],[12,1,0],[210,2,45]],
+  "views": {
+    "front": {"yaw":0,"center":[151,229],"span":456,"crop":[26,20,325,434],"points":{"irisL":[115,165],"irisR":[198,190],"hook":[146,211],"tipL":[156,26],"tipR":[281,54],"flower":[279,143],"footL":[114,419],"footR":[185,419]}},
+    "side": {"yaw":-90,"center":[513,280],"span":338,"crop":[366,127,659,432],"points":{"tail":[371,421],"hook":[654,214],"toe":[592,423],"crown":[552,143]}},
+    "back": {"yaw":180,"center":[122,611],"span":285,"crop":[36,479,202,739],"points":{"tipL":[65,485],"tipR":[179,485],"tail":[121,735],"neck":[122,597]}},
+    "portrait": {"yaw":45,"center":[896,259],"span":395,"crop":[750,84,1051,434],"points":{"irisL":[854,191],"irisR":[923,224],"hook":[872,236],"flower":[1004,200],"tipL":[928,87],"tipR":[1031,123]}},
+    "top": {"yaw":0,"center":[358,610],"span":290,"crop":[266,486,443,738],"points":{"hook":[358,489],"tail":[357,733],"tipL":[279,566],"tipR":[438,566]}}
+  },
+  "ortho":456, "aim":[0,0,202],
+  "review": {"maxPointErrorOfSpan":0.04,"minSilhouetteIoU":0.85,"maxMeanChannelDifference":20,"maxMobileMiB":3,"maxMobileTriangles":40000}
+}
