@@ -83,7 +83,7 @@ for(const [n,engine,settings,launch] of [
   assert(trace.some(x=>x.place==='kaart'&&x.mapFocus&&!x.foliage&&x.source===1),'original map with all foliage clear');
   const phases=trace.filter(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1&&x.foliage).map(x=>x.emerge);
   assert(phases.length>=5&&phases.every((x,i)=>i===0||x>=phases[i-1])&&phases.some(x=>x<.25)&&phases.some(x=>x>.75),'actual terrain rises monotonically through multiple real rendered phases and all foliage returns '+JSON.stringify(phases));
-  await at(b.p,'wereld');assert.equal(await b.p.locator('#vlinders a').count(),12);assert(b.p.url().endsWith('#wereld'));assert(await real(b.p));
+  await at(b.p,'wereld');assert.equal(await b.p.locator('#vlinders a').count(),13);assert(b.p.url().endsWith('#wereld'));assert(await real(b.p));
   await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-opening-world.jpg'});
   await press(b.p,'#terug');
  }
@@ -176,7 +176,7 @@ for(const [n,engine,settings,launch] of [
   const s=await fresh(browser,settings,prepare);await s.p.goto(root+path,{waitUntil:'commit'});cold[what]={};
   if(what!=='no3d'){cold[what].choice=await usable(s.p);const t=await s.p.evaluate(()=>performance.now());await keyboardSkip(s.p);cold[what].camp=Math.round(await camp(s.p)-t);if(what==='missing')await s.p.waitForTimeout(3500);}
   else {cold[what].camp=await at(s.p,'wereld').then(()=>s.p.evaluate(()=>Math.round(performance.now())));await press(s.p,'#terug');await at(s.p,'kamp');}
-  assert.equal(await real(s.p),false,what+': pictures');await picture(s.p);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert.equal(await s.p.locator('#vlinders a').count(),12);
+  assert.equal(await real(s.p),false,what+': pictures');await picture(s.p);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert.equal(await s.p.locator('#vlinders a').count(),13);
   assert.deepEqual(s.errors,[]);await s.ctx.close();
  }
  // No graphics chip, and a browser that does not tell (WebKit never does): one timed frame shows it, and nobody has to choose.
