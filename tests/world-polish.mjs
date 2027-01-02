@@ -22,7 +22,7 @@ try {
    let fading=false,initial= (await links()).map(x=>x.id).join(',');
    for(let i=0;i<80;i++){const a=await links();assert(a.length<=3);if(a.some(x=>x.alpha>.05&&x.alpha<.8))fading=true;if(a.map(x=>x.id).join(',')!==initial)break;await p.waitForTimeout(170);}
    assert(fading,'the actual page reveals and dissolves a cue group');assert.notEqual((await links()).map(x=>x.id).join(','),initial,'another group follows automatically');
-   const groups=new Set();for(let i=0;i<4;i++){for(const a of await links())groups.add(a.id);await p.locator('#meer').click();}assert.equal(groups.size,12,'all places reachable');
+   const groups=new Set();for(let i=0;i<4;i++){for(const a of await links())groups.add(a.id);await p.locator('#meer').click();assert.equal(await p.locator('#plekken-links a:visible').count(),12);await p.locator('#vlinder-wissel').click();}assert.equal(groups.size,12,'all places reachable');
    await p.screenshot({path:`reader-screenshots/polish-${name}-three.png`});assert.deepEqual(errors,[]);await p.close();
    // First map-only excursion is a genuine history entry, even in the image/film route.
    const h=await b.newPage(settings);h.setDefaultTimeout(45000);await h.addInitScript(()=>{sessionStorage.setItem('soul-binnen-v2','1');const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:orig.call(this,k,...a)}});
@@ -42,7 +42,7 @@ try {
   const b=await chromium.launch({...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
   try{const c=await b.newPage({viewport:{width:640,height:540}});await c.addInitScript(()=>sessionStorage.setItem('soul-binnen-v2','1'));await c.goto(s.url+'/?proef=10');await c.waitForFunction(()=>document.body.dataset.plek==='kamp'&&document.querySelector('#wereld').classList.contains('aan'));await c.locator('#stil').click();assert.equal(await c.locator('#stil').getAttribute('aria-pressed'),'true');
    const campCues=()=>c.locator('#vlinders a:not([hidden])').evaluateAll(a=>a.map(e=>({id:e.dataset.naar,alpha:+e.style.getPropertyValue('--cue-alpha'),events:e.style.pointerEvents})));
-   const initial=(await campCues()).map(x=>x.id);await c.locator('#meer').click();const selected=await campCues();const ids=selected.map(x=>x.id);
+   const initial=(await campCues()).map(x=>x.id);await c.locator('#meer').click();assert.equal(await c.locator('#plekken-links a:visible').count(),5);await c.locator('#vlinder-wissel').click();const selected=await campCues();const ids=selected.map(x=>x.id);
    // Slow GPU initialization can already have rotated to group two before
    // pause; check both disjoint exact groups, not a race against the timer.
    assert.deepEqual([...initial,...ids].sort(),['boek','kaart','otis','vrienden','wereld']);assert(initial.length+ids.length===5&&Math.max(initial.length,ids.length)===3&&Math.min(initial.length,ids.length)===2);

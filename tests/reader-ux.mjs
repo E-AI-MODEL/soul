@@ -25,7 +25,7 @@ try {
   assert(await p.locator('#opnieuw').isVisible());
   const signs=await p.locator('#vlinders a:visible').evaluateAll(a=>a.map(e=>({label:e.getAttribute('aria-label'),opacity:getComputedStyle(e.querySelector('span')).opacity,rect:e.getBoundingClientRect().width})));
   assert.equal(signs.length,3); assert.equal(await p.locator('#vlinders a').count(),12);
-  const destinations=new Set();for(let i=0;i<4;i++){const links=await p.locator('#vlinders a:visible').evaluateAll(x=>x.map(e=>e.dataset.naar));assert(links.length<=3);links.forEach(x=>destinations.add(x));await p.locator('#meer').click();}assert.equal(destinations.size,12,'all twelve places remain accessible');assert(signs.every(x=>x.label&&x.opacity==='0'&&x.rect>=44),JSON.stringify(signs));
+  await p.locator('#meer').click();assert.equal(await p.locator('#meer').getAttribute('aria-expanded'),'true');assert.equal(await p.locator('#plekken-links a:visible').count(),12,'all twelve places in menu');await p.locator('#plekken-sluit').click();assert(await p.locator('#plekken-menu').isHidden());assert(signs.every(x=>x.label&&x.opacity==='0'&&x.rect>=44),JSON.stringify(signs));
   const controls=await p.evaluate(()=>{const a=document.querySelector('#terug').getBoundingClientRect(),b=document.querySelector('#opnieuw').getBoundingClientRect();return {backEnd:a.right,replayStart:b.left}});assert(controls.backEnd<=controls.replayStart,'Back and replay must never overlap '+JSON.stringify(controls));
   await p.waitForTimeout(700); await p.screenshot({path:out+'/ux-'+name+'-wereld.jpg',type:'jpeg'});
   await p.locator('#terug').click();await at('kamp');await p.locator('#opnieuw').click();
