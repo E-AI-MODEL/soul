@@ -1,0 +1,67 @@
+name: Stoffel sculpt
+on:
+  pull_request:
+    paths:
+      - research/stoffel-sculpt/**
+      - .github/workflows/stoffel-sculpt.yml
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    # from source to GLB on a coarse setting, then measured against the sheet
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: research/stoffel-sculpt
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
+      - run: pip install -q -r requirements.txt
+      - name: Check the committed models
+        run: python check.py glb/stoffel-*.glb
+      - name: Rebuild the smallest model from the sculpt code
+        run: |
+          mkdir -p "$RUNNER_TEMP/r"
+          python sculpt.py "$RUNNER_TEMP/s.npz" 0.018
+          python bake.py "$RUNNER_TEMP/s.npz" "$RUNNER_TEMP/r" licht
+          python check.py "$RUNNER_TEMP/r/stoffel-licht.glb"
+      - name: Compare with the character sheet
+        run: |
+          python preview.py "$RUNNER_TEMP/r/stoffel-licht.glb" "$RUNNER_TEMP/r" voor:1.5 zij:1 achter:1.3 samples=8
+          python compare.py "$RUNNER_TEMP/r" "$RUNNER_TEMP/r/vergelijking.jpg" voor zij achter --min 0.91 0.90 0.855
+          python landmarks.py "$RUNNER_TEMP/s.npz" "$RUNNER_TEMP/r/landmarks.json" --min 0.85 0.85
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stoffel-opnieuw-gebouwd
+          path: |
+            ${{ runner.temp }}/r/stoffel-licht.glb
+            ${{ runner.temp }}/r/vergelijking.jpg
+            ${{ runner.temp }}/r/landmarks.json
+          retention-days: 30
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Load every model in a real browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/w/out" && cd "$RUNNER_TEMP/w"
+          npm init -y >/dev/null && npm i --no-audit --no-fund --ignore-scripts --save-exact three@0.180.0 playwright@1.62.1
+          CHROME=$(command -v google-chrome) NODE_PATH="$PWD/node_modules" \
+            node "$GITHUB_WORKSPACE/research/stoffel-sculpt/webgl.mjs" "$PWD/node_modules/three" "$PWD/out" \
+            "$GITHUB_WORKSPACE"/research/stoffel-sculpt/glb/stoffel-*.glb
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: stoffel-webgl
+          path: ${{ runner.temp }}/w/out
+          retention-days: 30

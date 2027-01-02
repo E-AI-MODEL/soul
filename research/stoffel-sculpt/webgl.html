@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>Stoffel · WebGL-proef</title>
+<style>html,body{margin:0;height:100%;background:#edc6af}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// Research page only: loads one exported GLB the way the site's own renderer would.
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const q = new URLSearchParams(location.search);
+const views = await (await fetch("views.json")).json();
+const r = new T.WebGLRenderer({ antialias: true });
+r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight);
+r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+document.body.append(r.domElement);
+const scene = new T.Scene(); scene.background = new T.Color("#edc6af");
+const rig = new T.Group(); scene.add(rig);
+scene.add(new T.HemisphereLight("#fff4e6", "#d9a98c", 1.7));
+for (const [x, y, z, e, s] of [[-3, 5, 5.8, 1.9, 1], [3.5, .4, 7, .55, 0], [-5, 4, -4.6, 1, 0], [5, 4, -4.6, 1, 0]]) {
+  const l = new T.DirectionalLight("#fff3e2", e); l.position.set(x, y, z);
+  if (s) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); l.shadow.radius = 6; l.shadow.normalBias = .03; }
+  rig.add(l);
+}
+const floor = new T.Mesh(new T.PlaneGeometry(40, 40), new T.ShadowMaterial({ opacity: .28 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const t0 = performance.now();
+const g = await new GLTFLoader().loadAsync(q.get("glb"));
+const load = performance.now() - t0;
+g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+scene.add(g.scene);
+const cam = new T.PerspectiveCamera(14, innerWidth / innerHeight, .1, 100);
+const ctl = new OrbitControls(cam, r.domElement);
+window.view = (az, el, dist = 21, y = 1.55, z = .5) => {
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  ctl.target.set(0, y, z); rig.rotation.y = a;
+  cam.position.set(dist * Math.cos(e) * Math.sin(a), y + dist * Math.sin(e), z + dist * Math.cos(e) * Math.cos(a));
+  ctl.update(); r.render(scene, cam);
+  return { calls: r.info.render.calls, triangles: r.info.render.triangles };
+};
+view(+(q.get("az") ?? 0), +(q.get("el") ?? 4));
+ctl.addEventListener("change", () => r.render(scene, cam));
+window.ready = { load: Math.round(load), gl: r.getContext().getError(), programs: r.info.programs.length, textures: r.info.memory.textures };
+</script>
