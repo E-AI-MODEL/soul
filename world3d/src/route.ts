@@ -64,10 +64,10 @@ export class Route {
   }
   /** how far to turn to look at the way on to `id` */
   toward(id: string, from: string) { const s = this.shot(from), a = s.tgt.clone().sub(s.pos), b = this.mark(id, from).sub(s.pos); let y = Math.atan2(a.x, a.z) - Math.atan2(b.x, b.z); y -= Math.round(y / (2 * Math.PI)) * 2 * Math.PI; const m = this.limits(from), t = THREE.MathUtils.degToRad(s.fov / 2), dp = Math.asin(b.y / b.length()) - Math.asin(a.y / a.length()); return { yaw: clamp(y, -m.yaw, m.yaw), pitch: Math.abs(dp) < t * .55 ? 0 : clamp(dp - Math.sign(dp) * t * .4, -m.pitch, m.pitch) }; }
-  /** the things themselves, as places to tap */
-  targets(from: string) {
-    const cam = this.w.cam; return spot(from)!.to.flatMap(id => { const a = from === 'wereld' ? null : this.t.art.get(id), f = spot(id)!.fly, p = a ? a.pos.clone().add(V(0, a.lift, 0)) : f && from === 'wereld' ? V(f[0], Math.max(2, f[1] - 7), f[2]) : null; if (!p) return []; const d = p.distanceTo(cam.position); p.project(cam); if (p.z > 1) return [];
-      return [{ id, x: p.x * .5 + .5, y: .5 - p.y * .5, r: a ? clamp(a.h * 7 / d, .5, 4) : .55 }]; });
+  /** what is really seen at a point of the screen (0..1): a thing by its own mesh, or from above the place whose ground it is */
+  pick(from: string, x: number, y: number) {
+    const to = spot(from)!.to, p = this.w.surface(x, y); if (!p) return ''; if (from !== 'wereld') return this.t.at(p, to);
+    let id = '', best = 1; if (p.y > .25) for (const k of to) { const f = spot(k)!.fly; if (!f?.[3]) continue; const d = Math.hypot(p.x - f[0], p.z - f[2]) / f[3]; if (d < best) { best = d; id = k; } } return id; // the sea belongs to no one
   }
   /** on a journey one butterfly flies ahead */
   lead(time: number, k: number) { const c = this.w.cam, t = Math.tan(THREE.MathUtils.degToRad(c.fov / 2)), a = Math.sin(Math.PI * clamp(k * 1.1)), p = V((.16 * Math.sin(time * 1.3) + .05) * 4 * t * Math.min(1, c.aspect), (-.14 + .10 * Math.sin(time * 1.9)) * 4 * t, -4 - 2 * k).applyMatrix4(c.matrixWorld); return a < .05 ? [] : [[p.x, p.y, p.z, .52 * t * a, Math.atan2(c.position.x - p.x, c.position.z - p.z) + .7, .3, a, 0]]; }

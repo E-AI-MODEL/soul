@@ -37,6 +37,8 @@ for (const [name,engine,settings] of [
  await book.locator('#readingCount',{hasText:'2 / 6'}).waitFor();
  await page.screenshot({path:'reader-screenshots/'+name+'-boek.png'});
  await page.locator('#terug').click();await at('kamp');
+ // The closed book lets go of the scene: the butterflies take a real click or touch again.
+ await follow('wereld');await page.goBack();await at('kamp');
  // A shared link opens the place itself.
  const link=await browser.newPage(settings);await link.goto(root+'/#koningsboom');
  await link.waitForFunction(()=>document.body.dataset.plek==='koningsboom'&&!document.body.dataset.reis);await link.close();

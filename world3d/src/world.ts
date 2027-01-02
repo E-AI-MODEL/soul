@@ -187,6 +187,8 @@ export class World {
     this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
     this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n) * (1 - .9 * this.dusk), this.clock);
   }
+  /** the surface that the last drawn picture shows at a point (0..1 from the top left); null for the sky */
+  surface(x: number, y: number) { const { width: w, height: h } = this.post.main; x = (Math.floor(x * w) + .5) / w; y = 1 - (Math.floor((1 - y) * h) + .5) / h; const d = this.post.depthAt(x, 1 - y); return d > .999999 ? null : new THREE.Vector3(x * 2 - 1, 1 - y * 2, d * 2 - 1).unproject(this.cam); }
   /** the torch's own view of the scene tells what it can reach */
   private shine() {
     const t = this.torch, u = this.sh, l = this.post.lamp!; l.on = t.on && t.power > .001; u.uTI.value = l.on ? t.power : 0; if (!l.on) { u.uTS.value = this.blank; return; }

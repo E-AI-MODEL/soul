@@ -3,21 +3,21 @@ export interface Spot { id: string; name: string; say: string; up?: string; kind
 const PLACES = ['kamp', 'spar', 'koningsboom', 'borealis', 'telios', 'berg-en-dal', 'runevaar', 'moeras', 'grus', 'sculptor', 'eloria', 'tualu'];
 const plek = (id: string, name: string, say: string, eye: number[], aim: number[], fly: number[], hour: { night?: number; dusk?: number; close?: boolean } = {}, to: string[] = [], fov = 50): Spot => ({ id, name, say, up: 'wereld', kind: 'plek', eye, aim, fly, to, fov, ...hour });
 const prent = (id: string, name: string, up: string, say: string): Spot => ({ id, name, say, up, kind: 'prent', to: [] });
-/** eye and aim: where one stands and looks; fly: where the butterfly of this place hovers, seen from above */
+/** eye and aim: where one stands and looks; fly: where the butterfly of this place hovers, seen from above, and how far the place reaches around it */
 export const SPOTS: Spot[] = [
-  { id: 'kamp', name: 'Kamp Otterstroom', say: 'Hier spelen de otters in het water.', kind: 'plek', to: ['boek', 'vrienden', 'otis', 'kaart', 'wereld'], fly: [-25, 8.5, 22] },
+  { id: 'kamp', name: 'Kamp Otterstroom', say: 'Hier spelen de otters in het water.', kind: 'plek', to: ['boek', 'vrienden', 'otis', 'kaart', 'wereld'], fly: [-25, 8.5, 22, 9] },
   { id: 'wereld', name: 'De hele wereld', say: 'Dit is de wereld van SOUL. Waar vlieg je heen?', up: 'kamp', kind: 'plek', to: PLACES },
-  plek('spar', 'Spar van Uliya', 'Hoog in de boom brandt licht. Hier woont Uliya.', [-5, 6, 15.5], [-16, 6.6, 1.7], [-16.3, 21, 1.8], { close: true }, ['uliya']),
-  plek('koningsboom', 'Koningsboom', 'Een grote boom staat midden in de vlakte, vlak bij de rivier.', [6, 5, 16], [11, 4.5, -6], [11.4, 14, -5.7], { close: true }, ['lio']),
-  plek('borealis', 'Vlaktes van Borealis', 'Hier is alles open en wijd. Kijk omhoog: daar is de Melkweg.', [24, 4.2, -13], [26, 7.2, -45], [33, 5, -24], { night: .94 }),
-  plek('telios', 'Telios', 'Een vulkaan die rookt. Kijk hoe de lava naar beneden stroomt.', [32, 15, 44], [48, 7, 17], [48.6, 17, 16.8]),
-  plek('berg-en-dal', 'Berg en Dal', 'Tussen de bergen liggen meren. Volg het water maar naar beneden.', [52, 20, -12], [68, 10, -50], [66, 23, -38]),
-  plek('runevaar', 'Runevaar', 'Diepe, rode ravijnen. Boven de rotsen staan de sterren.', [13, 9, -36], [18, 5, -62], [18, 12, -61], { night: .84 }),
-  plek('moeras', 'Vergeten Moeras', 'Het is stil in het moeras. De bomen zijn kaal.', [-9, 5.5, -22], [-11, 1.5, -38], [-10.8, 9, -36.4]),
-  plek('grus', 'Rotsbogen van Grus', 'Een boog van steen tussen de bergen. Wat ligt er aan de andere kant?', [-40, 7, -19], [-45, 4.5, -37], [-44.5, 14, -34.6], { close: true }),
-  plek('sculptor', 'Gletsjer van Sculptor', 'Witte toppen van ijs en sneeuw. Brr, wat een kou.', [-57, 13, -25], [-54, 6, -50], [-56, 18, -52]),
-  plek('eloria', 'Nevelwouden van Eloria', 'Mist hangt tussen de bomen. Hoe ver kun je kijken?', [-50, 17, -58], [-62, 7, -90], [-62, 16, -82]),
-  plek('tualu', 'Tualu', 'Een klein eiland ver in zee. Zie je de staart van de walvis?', [-19, 3.6, 40], [-45, 4.6, 44.4], [-49.4, 10, 42.3], { dusk: 1 }),
+  plek('spar', 'Spar van Uliya', 'Hoog in de boom brandt licht. Hier woont Uliya.', [-5, 6, 15.5], [-16, 6.6, 1.7], [-16.3, 21, 1.8, 6], { close: true }, ['uliya']),
+  plek('koningsboom', 'Koningsboom', 'Een grote boom staat midden in de vlakte, vlak bij de rivier.', [6, 5, 16], [11, 4.5, -6], [11.4, 14, -5.7, 7], { close: true }, ['lio']),
+  plek('borealis', 'Vlaktes van Borealis', 'Hier is alles open en wijd. Kijk omhoog: daar is de Melkweg.', [24, 4.2, -13], [26, 7.2, -45], [33, 5, -24, 9], { night: .94 }),
+  plek('telios', 'Telios', 'Een vulkaan die rookt. Kijk hoe de lava naar beneden stroomt.', [32, 15, 44], [48, 7, 17], [48.6, 17, 16.8, 15]),
+  plek('berg-en-dal', 'Berg en Dal', 'Tussen de bergen liggen meren. Volg het water maar naar beneden.', [52, 20, -12], [68, 10, -50], [66, 23, -38, 20]),
+  plek('runevaar', 'Runevaar', 'Diepe, rode ravijnen. Boven de rotsen staan de sterren.', [13, 9, -36], [18, 5, -62], [18, 12, -61, 20], { night: .84 }),
+  plek('moeras', 'Vergeten Moeras', 'Het is stil in het moeras. De bomen zijn kaal.', [-9, 5.5, -22], [-11, 1.5, -38], [-10.8, 9, -36.4, 11]),
+  plek('grus', 'Rotsbogen van Grus', 'Een boog van steen tussen de bergen. Wat ligt er aan de andere kant?', [-40, 7, -19], [-45, 4.5, -37], [-44.5, 14, -34.6, 8], { close: true }),
+  plek('sculptor', 'Gletsjer van Sculptor', 'Witte toppen van ijs en sneeuw. Brr, wat een kou.', [-57, 13, -25], [-54, 6, -50], [-56, 18, -52, 15]),
+  plek('eloria', 'Nevelwouden van Eloria', 'Mist hangt tussen de bomen. Hoe ver kun je kijken?', [-50, 17, -58], [-62, 7, -90], [-62, 16, -82, 20]),
+  plek('tualu', 'Tualu', 'Een klein eiland ver in zee. Zie je de staart van de walvis?', [-19, 3.6, 40], [-45, 4.6, 44.4], [-49.4, 10, 42.3, 8], { dusk: 1 }),
   prent('vrienden', 'De vier vrienden', 'kamp', 'Stoffel, Otis, Uliya en Lio kijken naar een gouden vlinder.'),
   prent('otis', 'Otis', 'kamp', 'Otis is een otter. Hij springt het liefst meteen in het water.'),
   prent('uliya', 'Uliya', 'spar', 'Uliya is de kleine uil met de roze bloem.'),

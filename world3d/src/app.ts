@@ -95,7 +95,7 @@ function page() {
 }
 function open() { page(); boek.hidden = false; void boek.offsetWidth; boek.classList.add('open'); boek.querySelector('iframe')!.focus(); }
 function shut() { boek.classList.remove('open'); if (boek.contains(document.activeElement)) verhaal.focus({ preventScroll: true }); // the arrow keys work again at once
-  setTimeout(() => { if (here !== 'boek') { boek.hidden = true; boek.replaceChildren(); } }, 450); }
+  setTimeout(() => { if (!boek.classList.contains('open')) { boek.hidden = true; boek.replaceChildren(); } }, 450); }
 
 // ---- pictures of the same places, for devices without 3D
 let spots: Record<string, Record<string, { id: string; x: number; y: number }[]>> | null = null;
@@ -126,7 +126,7 @@ async function start() {
     if (!proef && /swiftshader|llvmpipe|software|basic render/i.test(chip)) { gl.dispose(); throw new Error('geen grafische kaart'); }
     const w = new S.World(gl, BASE, low); top = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75); ratio = Math.min(top, low ? 1.25 : 1.5);
     await w.load(() => {}); if (flat) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (flat) { w.dispose(); return; }
-    world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, at: (t: number) => { t0 = t; paused = true; draw(0); } };
+    world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, pick, draw: () => draw(0), at: (t: number) => { t0 = t; paused = true; draw(0); } };
     if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
     // the first frame of the entrance is the picture that is already on the screen
     t0 = 0; draw(0); state(); canvas.classList.add('aan'); await wait(600); run();
@@ -174,20 +174,21 @@ function tune(real: number, now: number) {
 function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false'); stil.lastElementChild!.textContent = 'Zet stil'; }
 
 // ---- looking around: drag, pinch, wheel, arrows
-const held = new Map<number, [number, number]>(); let spread = 0, moved = 0, when = 0;
+const held = new Map<number, [number, number]>(); let spread = 0, when = 0, tap: { x: number; y: number; t: number } | null = null; // tap: one finger, down and up on the same spot
 const still = () => !trip && t0 < 0 && sheet < 0 && here !== 'nacht' && !flat;
 function bound() { const m = route.limits(here), l = route.look; l.yaw = clamp(l.yaw, -m.yaw, m.yaw); l.pitch = clamp(l.pitch, -m.pitch, m.pitch); l.zoom = clamp(l.zoom, 0, 1); }
-canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); held.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; when = e.timeStamp; swing.y = swing.p = 0; swing.to = null; spread = 0; run(); });
+canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); tap = !held.size && e.button === 0 && still() && Math.abs(swing.y) + Math.abs(swing.p) < .05 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; held.set(e.pointerId, [e.clientX, e.clientY]); when = e.timeStamp; swing.y = swing.p = 0; swing.to = null; spread = 0; run(); });
 canvas.addEventListener('pointermove', e => {
-  const p = held.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (!still()) return; const l = route.look;
+  const p = held.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; held.set(e.pointerId, [e.clientX, e.clientY]); if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null; if (!still()) return; const l = route.look;
   if (held.size === 2) { const [a, b] = [...held.values()], s = Math.hypot(a[0] - b[0], a[1] - b[1]); if (spread) l.zoom += (s - spread) / 300; spread = s; }
   else { const k = world!.cam.fov * Math.PI / 180 / innerHeight * 1.15, q = Math.min(1, 16 / Math.max(8, e.timeStamp - when)); l.yaw += -dx * k; l.pitch += dy * k; swing.y = swing.y * .6 - dx * k * 24 * q; swing.p = swing.p * .6 + dy * k * 16 * q; }
   when = e.timeStamp; bound(); run();
 });
+const pick = (x: number, y: number) => { draw(0); return route.pick(here, x / innerWidth, y / innerHeight); };
 const lift = (e: PointerEvent) => {
   if (!held.delete(e.pointerId)) return; spread = 0; if (e.timeStamp - when > 90) swing.y = swing.p = 0;
-  // the thing itself is the button too: a tap close to what a butterfly points at
-  if (e.type === 'pointerup' && moved < 10 && still()) { let best = 90, id = ''; for (const c of route.targets(here)) { const d = Math.hypot(c.x * innerWidth - e.clientX, c.y * innerHeight - e.clientY) / c.r; if (d < best) { best = d; id = c.id; } } if (id) go(id); }
+  // the thing itself is the button too, exactly as far as it is seen; the butterflies are the generous targets
+  const t = tap; tap = null; if (t && e.type === 'pointerup' && !held.size && e.timeStamp - t.t < 700 && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= 10 && still()) { const id = pick(t.x, t.y); if (id) go(id); }
 };
 canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (still()) { route.look.zoom -= e.deltaY * .0012; bound(); run(); } }, { passive: false });

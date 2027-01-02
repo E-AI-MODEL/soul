@@ -35,6 +35,13 @@ export class Post {
       c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + grain) * 43758.5453) - .5) * .012 * on;
       gl_FragColor = vec4(c * fade, 1.);
     }`, { t: null, b: null, r: null, m: null, beam: 0, lens: new THREE.Vector2(), shape: new THREE.Vector2(1, 1), glare: new THREE.Vector3(), on: 0, rayOn: 0, grain: 0, fade: 1, res: new THREE.Vector2() });
+  /** how deep the picture is at one point (0..1 from the bottom left): 0 is right at the eye, 1 is the sky */
+  private probe = mat(`uniform sampler2D t; uniform vec2 at; void main(){ float d = min(texture2D(t, at).r, .99999994); vec4 e = fract(d * vec4(1., 255., 65025., 16581375.)); gl_FragColor = e - e.yzww * vec4(1. / 255., 1. / 255., 1. / 255., 0.); }`, { t: null, at: new THREE.Vector2() });
+  private dot = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+  depthAt(x: number, y: number) {
+    this.probe.uniforms.t.value = this.main.depthTexture; this.probe.uniforms.at.value.set(x, y); this.pass(this.probe, this.dot); const b = new Uint8Array(4); this.r.readRenderTargetPixels(this.dot, 0, 0, 1, 1, b); this.r.setRenderTarget(null);
+    return b[0] / 255 + b[1] / 255 / 255 + b[2] / 255 / 65025 + b[3] / 255 / 16581375;
+  }
   constructor(private r: THREE.WebGLRenderer, public samples: number) {}
   size(w: number, h: number) {
     this.free(); const o = { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false } as const;

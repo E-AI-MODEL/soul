@@ -93,6 +93,22 @@ for(const [n,engine,settings,launch] of [
   await f.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
   await f.ctx.close();
  }
+ // 5. A finger on the things themselves, at 390 x 844: the book opens where it lies, the water beside it does nothing.
+ if(three){
+  const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  await h.p.goto(root+'/?proef=6');await at(h.p,'kamp');assert(await real(h.p),'the live scene');await h.p.waitForTimeout(1500);
+  const finger=async(x,y)=>{assert.equal(await h.p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,y]),'wereld','the scene itself is touched at '+x+', '+y);await h.p.touchscreen.tap(x,y);};
+  await finger(90,630);await h.p.waitForTimeout(2500);
+  assert.deepEqual(await h.p.evaluate(()=>[document.body.dataset.plek,document.body.dataset.reis??'',location.hash]),['kamp','',''],'open water opens nothing');
+  await finger(89,765);await at(h.p,'boek');
+  await h.p.frameLocator('#boek iframe').locator('#readingNext').tap();
+  await h.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await h.p.goBack();await at(h.p,'kamp');await h.p.waitForTimeout(1500);
+  const spot=await h.p.locator('#vlinders [data-naar="wereld"]').evaluate(e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,free:e.contains(document.elementFromPoint(x,y))};});
+  assert(spot.free,'the closed book lets go of the scene');await h.p.touchscreen.tap(spot.x,spot.y);await at(h.p,'wereld');
+  assert.deepEqual(h.errors,[]);await h.ctx.close();
+  console.log('ENTRANCE_TOUCH '+n+': water 90,630 nothing; book 89,765 opens; butterfly after the book');
+ }
  // For comparison: the entrance this one replaces.
  if(!process.env.SOUL_NO_BEFORE){const g=await fresh(browser,settings);await g.p.goto(old+'/');await g.p.waitForTimeout(600);await g.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-before.jpg'});await g.ctx.close();}
  await browser.close();

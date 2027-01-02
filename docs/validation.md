@@ -42,12 +42,30 @@ Registration and colour from the matching camera (`docs/voorproef/meting.json`):
 | `places` | Chromium | No invalid values in the picture at 17 places and pictures. The unfolded map differs 1.8 of 255 on average from the illustration at 1536 × 1024. |
 | `desktop` | Chromium 720 × 450 | Entrance to camp, butterflies as named links, book by keyboard and its pages, Back, addresses, arrow keys, stop, Escape, clean console, no other hosts. |
 | `phone` | Chromium 390 × 844, touch | Skip, swipe, pinch, tap on a butterfly, tap targets of 44 px, no page scroll, turning to landscape. |
+| `touch`, `turned`, `things` | Chromium 390 × 844, real touch events | See *Tapping the things themselves*. |
 | `calm` | Chromium, reduced motion | No entrance, no flights, a scene that stands still; a link opens its place. |
 | `nogl` | Chromium | No WebGL, no graphics chip, graphics lost on the way, world files missing: pictures, and the book still opens. |
 | `webkit` | WebKitGTK 2.52.6 | Entrance, camp, world and Tualu in 3D, no errors, no invalid values at seven moments. |
 | `speed` | Chromium | Budgets below. |
 
 **Light on the camera.** From 4.8 to 6.6 s the beam points at the camera (cosine 1.0000), nothing solid stands in between, and the light on the camera grows from 0.15 to 0.63. Mean brightness changes at most 0.047 (of 1) in a tenth of a second. No moment has any fully white area. At most two opposite changes of 10 % or more within any second, in any of 24 parts of the picture; the WCAG 2.3.1 limit is six (three flashes). The camera's speed changes at most 0.025 units/s from one frame to the next. The first version failed this test: the glow vanished in 0.2 s when the lamp passed overhead. That was repaired in the scene; the limit stayed.
+
+**Tapping the things themselves.** An independent review of `bebebb4` found that a tap on open water at (90, 630) opened the book: every thing had one round tap area, about 200 px for the book. A tap now reads the depth of the drawn picture at that point and asks which thing's own mesh is that surface. Whatever stands in front of a thing hides it. The butterflies stay the large, named targets.
+
+The reference for the test is the picture, not the page's own sums: points that change when a thing is taken out of the scene are the points where it is seen.
+
+| View, 390 × 844 | on the thing, answered | beside it, wrongly answered |
+| --- | --- | --- |
+| book, camp at rest | 748 of 754 | 0 of 1016 |
+| book, turned | 984 of 988 | 0 of 1672 |
+| book, turned and pinched closer | 1392 of 1395 | 0 of 860 |
+| friends | 545 of 545 | 0 of 1462 |
+| Otis, pinched closer | 358 of 365 | 0 of 1378 |
+| map | 107 of 108 | 0 of 2583 |
+
+Among the points beside were 1422 where the thing is there but something stands in front of it. Real touches: water at (90, 630) does nothing, the book at (89, 765) opens, four points around its edge do nothing, and a finger that goes round and ends on the book, a pinch with one still finger on it, and two fingers down and up do not open it. Seen from above, the sea leads nowhere and the land of a place flies there.
+
+This work also brought up a second fault: after the book closed, its invisible frame stayed on top of the scene and took every touch. Earlier tests clicked through code and missed it. The frame now goes away, and both CI tests touch a butterfly after the book. The two exact points above are in the CI test for Chromium and WebKit.
 
 **Budgets.** Limits were set before the last round of work. Previous change: 1400 to 1600 thousand triangles per frame.
 
