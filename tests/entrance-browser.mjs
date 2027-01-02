@@ -1,3 +1,4 @@
+import {quietSkip,keyboardSkip} from './intro-skip.mjs';
 // The entrance: one 3D scene from the first dark frame to the camp. Real browsers, the built site, real files.
 import assert from 'node:assert/strict';
 import {chromium,webkit} from 'playwright';
@@ -99,10 +100,10 @@ for(const [n,engine,settings,launch] of [
  assert.equal(await b.p.evaluate(()=>document.body.dataset.plek),'kamp','no entrance on return');
  assert.deepEqual(b.errors,[]);await b.ctx.close();
 
- // 3. It can be skipped, by touch and by keyboard.
+ // 3. The opening is clean; keyboard and assistive technology still have a skip route.
  if(three){
-  const c=await fresh(browser,settings);await c.p.goto(root+'/?proef=1');await c.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');await c.p.locator('#verder').waitFor({state:'visible'});
-  if(phone)await c.p.locator('#verder').tap();else await c.p.keyboard.press('Escape');
+  const c=await fresh(browser,settings);await c.p.goto(root+'/?proef=1');await c.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');await quietSkip(c.p);
+  if(phone)await keyboardSkip(c.p);else await c.p.keyboard.press('Escape');
   await at(c.p,'kamp');await c.ctx.close();
   // A missing source illustration must never produce a blank/fake map rise.
   const missingMap=await fresh(browser,settings,p=>p.route('**/assets/wereld/kaart.jpg',r=>r.abort()));
@@ -111,7 +112,7 @@ for(const [n,engine,settings,launch] of [
 
  // 4. Less motion, no JavaScript, no 3D, missing files: the same places, and the book, stay within reach.
  const d=await fresh(browser,{...settings,reducedMotion:'reduce'});
- await d.p.goto(root+'/?proef=1');await at(d.p,'kamp');assert(await d.p.locator('#verder').isHidden());await d.ctx.close();
+ await d.p.goto(root+'/?proef=1');await at(d.p,'kamp');assert(await d.p.locator('#intro-skip').isHidden());await d.ctx.close();
  const e=await fresh(browser,{...settings,javaScriptEnabled:false});
  await e.p.goto(root+'/');await press(e.p,'#vlinders a[href="/verhalen/"]');await e.p.waitForURL(root+'/verhalen/');await e.ctx.close();
  for(const [what,prepare] of [['no 3D here',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};})],['world files missing',p=>p.route(/\.glb$/,r=>r.abort())]]){
@@ -144,13 +145,13 @@ for(const [n,engine,settings,launch] of [
  }
  // 6. Cold start. What the reader can do first must not wait for the 3D scene, whatever happens to its files.
  const camp=p=>at(p,'kamp').then(()=>p.evaluate(()=>Math.round(performance.now())));
- // the moment a finger on the middle of the button would really reach it
- const usable=p=>p.waitForFunction(()=>{const b=document.getElementById('verder');if(!b||b.hidden)return false;const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&!!document.querySelector('#beeld img')?.complete&&performance.now();},null,{polling:'raf'}).then(h=>h.jsonValue()).then(Math.round);
+ // The accessible skip is present from the cold start, but never overlays the film.
+ const usable=p=>p.waitForFunction(()=>{const b=document.getElementById('intro-skip');if(!b||b.hidden)return false;const r=b.getBoundingClientRect();return r.width<=1&&r.height<=1&&getComputedStyle(b).pointerEvents==='none'&&!!document.querySelector('#beeld img')?.complete&&performance.now();},null,{polling:'raf'}).then(h=>h.jsonValue()).then(Math.round);
  const late=ms=>p=>p.route(/\.glb$/,async r=>{await new Promise(k=>setTimeout(k,ms));await r.continue().catch(()=>{});});
  const cold={};
  if(three){ // slow, but everything arrives: the choice, the camp, the book; then the live scene takes over in the same place
   const s=await fresh(browser,settings,late(9000));await s.p.goto(root+'/?proef=6',{waitUntil:'commit'});
-  cold.slow={choice:await usable(s.p)};const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold.slow.camp=Math.round(await camp(s.p)-t);
+  cold.slow={choice:await usable(s.p)};const t=await s.p.evaluate(()=>performance.now());await keyboardSkip(s.p);cold.slow.camp=Math.round(await camp(s.p)-t);
   assert.equal(await real(s.p),false,'the camp is there before the 3D scene is');assert.equal(await s.p.locator('#vlinders a').count(),5);await picture(s.p);
   await press(s.p,'[data-naar="boek"]');await at(s.p,'boek');await s.p.frameLocator('#boek iframe').locator('#readingNext').click();await s.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 7'}).waitFor();
   await s.p.waitForFunction(()=>window.soulProef);assert.equal(await s.p.evaluate(()=>document.body.dataset.plek),'boek','an open book is left alone');
@@ -173,7 +174,7 @@ for(const [n,engine,settings,launch] of [
   ['missing',p=>p.route(/terrain\.glb$/,async r=>{await new Promise(k=>setTimeout(k,2500));await r.fulfill({status:404,body:''});}),'/?proef=6'],
   ['no3d',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};}),'/']]){
   const s=await fresh(browser,settings,prepare);await s.p.goto(root+path,{waitUntil:'commit'});cold[what]={};
-  if(what!=='no3d'){cold[what].choice=await usable(s.p);const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold[what].camp=Math.round(await camp(s.p)-t);if(what==='missing')await s.p.waitForTimeout(3500);}
+  if(what!=='no3d'){cold[what].choice=await usable(s.p);const t=await s.p.evaluate(()=>performance.now());await keyboardSkip(s.p);cold[what].camp=Math.round(await camp(s.p)-t);if(what==='missing')await s.p.waitForTimeout(3500);}
   else {cold[what].camp=await at(s.p,'wereld').then(()=>s.p.evaluate(()=>Math.round(performance.now())));await press(s.p,'#terug');await at(s.p,'kamp');}
   assert.equal(await real(s.p),false,what+': pictures');await picture(s.p);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert.equal(await s.p.locator('#vlinders a').count(),12);
   assert.deepEqual(s.errors,[]);await s.ctx.close();

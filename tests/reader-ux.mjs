@@ -1,3 +1,4 @@
+import {quietSkip,keyboardSkip} from './intro-skip.mjs';
 // Regression for the actual reader-facing routes: no persistent labels, film fallback, replay,
 // accessible targets, and a single monotonic world-flight altitude.
 import assert from 'node:assert/strict';
@@ -17,7 +18,7 @@ try {
   await p.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){return /webgl/.test(kind)?null:orig.call(this,kind,...args)};});
   await p.goto(s.url+'/');
   await p.locator('#introfilm').waitFor({state:'visible'});
-  await p.waitForFunction(()=>document.querySelector('#introfilm').currentTime>.25);
+  await p.waitForFunction(()=>document.querySelector('#introfilm').currentTime>.25);await quietSkip(p);
   await p.screenshot({path:out+'/ux-'+name+'-intro.jpg',type:'jpeg'});
   await p.waitForFunction(()=>document.querySelector('#introfilm').currentTime>10.2&&document.querySelector('#introfilm').classList.contains('kaartfilm'));
   await at('wereld'); assert(await p.locator('#introfilm').isHidden());
@@ -28,7 +29,7 @@ try {
   const controls=await p.evaluate(()=>{const a=document.querySelector('#terug').getBoundingClientRect(),b=document.querySelector('#opnieuw').getBoundingClientRect();return {backEnd:a.right,replayStart:b.left}});assert(controls.backEnd<=controls.replayStart,'Back and replay must never overlap '+JSON.stringify(controls));
   await p.waitForTimeout(700); await p.screenshot({path:out+'/ux-'+name+'-wereld.jpg',type:'jpeg'});
   await p.locator('#terug').click();await at('kamp');await p.locator('#opnieuw').click();
-  await p.locator('#introfilm').waitFor({state:'visible'});await p.locator('#verder').click();await at('kamp');assert(await p.locator('#introfilm').isHidden());
+  await p.locator('#introfilm').waitFor({state:'visible'});await keyboardSkip(p);await at('kamp');assert(await p.locator('#introfilm').isHidden());
   await p.locator('#vlinders [data-naar="boek"]').click();await at('boek');const f=p.frameLocator('#boek iframe');await f.locator('#readingText').filter({hasText:'Het vuur knisperde'}).waitFor();await f.locator('#readingNext').click();await f.locator('#readingCount',{hasText:'2 / 7'}).waitFor();
   assert.deepEqual(errors,[]);await ctx.close();
   if(name==='chromium'){

@@ -9,7 +9,7 @@ import { initialRenderScale, measuredSlowScale, tuneRenderScale } from './render
 declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), meer = $<HTMLButtonElement>('meer'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
+const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), meer = $<HTMLButtonElement>('meer'), introSkip = $<HTMLAnchorElement>('intro-skip'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
 const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5], OPENING_MAP = [.65, 1.1, 7.2]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const proef = Number(new URLSearchParams(location.search).get('proef')) || 0;
@@ -71,7 +71,7 @@ function state() {
   if(perfHud && flat) perfHud.textContent='Beeldmodus · geen 3D-framerate'; else if(perfHud&&filmRunning)perfHud.textContent='Film · 3D-vooraf gerenderd'; else if(perfHud&&!world)perfHud.textContent='Echte 3D laden…';
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
   meer.hidden = moving || !!goal || (s?.to.length ?? 0) <= CUE_LIMIT;
-  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; verder.hidden = !(filmRunning || openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
+  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; introSkip.hidden = !(filmRunning || openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
@@ -370,7 +370,7 @@ addEventListener('keydown', e => {
 
 // ---- buttons, history, the device
 function back() { if (filmRunning) { finishFilm(); return; } if (here === 'nacht' && !world) { enter(); return; } if (openingTour || t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
-terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (filmRunning) finishFilm(); else if (openingTour || t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
+terug.addEventListener('click', back); introSkip.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (filmRunning) finishFilm(); else if (openingTour || t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
 stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true;updateCueOpacity(1); stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
 addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
 let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
