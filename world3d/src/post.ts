@@ -44,6 +44,7 @@ export class Post {
   }
   constructor(private r: THREE.WebGLRenderer, public samples: number) {}
   size(w: number, h: number) {
+    if(this.main?.width===w&&this.main.height===h&&this.main.samples===this.samples)return;
     this.free(); const o = { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false } as const;
     this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: this.samples, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) });
     this.air = new THREE.WebGLRenderTarget(Math.max(4, w >> 1), Math.max(4, h >> 1), o);
@@ -54,11 +55,11 @@ export class Post {
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null, add = false) { m.blending = add ? THREE.AdditiveBlending : THREE.NoBlending; quad.material = m; this.r.setRenderTarget(to); this.r.render(quad, cam); }
   draw(scene: THREE.Scene, c: THREE.PerspectiveCamera, on: number, sun: THREE.Vector3, rays: number, clock: number) {
     const r = this.r; r.autoClear = true; r.setRenderTarget(this.main); r.render(scene, c); r.autoClear = false;
-    const s = sun.clone().multiplyScalar(500).add(c.position).project(c), facing = sun.dot(c.getWorldDirection(new THREE.Vector3()));
+    const s = sun.clone().multiplyScalar(500).add(c.position).project(c), facing = sun.dot(c.getWorldDirection(new THREE.Vector3())), rayOn = on * rays * THREE.MathUtils.smoothstep(facing, .05, .6);
     if (on > .01) {
       let src = this.main;
       for (const [i, d] of this.chain.entries()) { this.down.uniforms.t.value = src.texture; this.down.uniforms.px.value.set(1 / src.width, 1 / src.height); this.down.uniforms.first.value = i ? 0 : 1; this.pass(this.down, d); src = d; }
-      this.ray.uniforms.t.value = this.chain[1].texture; this.ray.uniforms.sun.value.set(THREE.MathUtils.clamp(s.x * .5 + .5, -.4, 1.4), THREE.MathUtils.clamp(s.y * .5 + .5, -.3, 1.5)); this.pass(this.ray, this.rays);
+      if (rayOn > 0) { this.ray.uniforms.t.value = this.chain[1].texture; this.ray.uniforms.sun.value.set(THREE.MathUtils.clamp(s.x * .5 + .5, -.4, 1.4), THREE.MathUtils.clamp(s.y * .5 + .5, -.3, 1.5)); this.pass(this.ray, this.rays); }
       for (let i = this.chain.length - 1; i > 0; i--) { const a = this.chain[i]; this.up.uniforms.t.value = a.texture; this.up.uniforms.px.value.set(1 / a.width, 1 / a.height); this.pass(this.up, this.chain[i - 1], true); }
     }
     const u = this.end.uniforms, l = this.lamp; u.beam.value = l?.on ? .30 + .70 * THREE.MathUtils.smoothstep(l.at.distanceTo(c.position), .8, 3.6) : 0; // close to the lamp the glow in the eye takes over from the lit mist
@@ -66,7 +67,7 @@ export class Post {
       const q = l.mist.uniforms; q.uDepth.value = this.main.depthTexture; (q.uInv.value as THREE.Matrix4).multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); (q.uEye.value as THREE.Vector3).copy(c.position);
       this.pass(l.mist, this.air); u.m.value = this.air.texture; const a = l.at.clone().applyMatrix4(c.matrixWorldInverse), z = Math.max(-a.z, a.length() * .25), f = Math.tan(c.fov * Math.PI / 360); u.lens.value.set(a.x / z / f / c.aspect * .5 + .5, a.y / z / f * .5 + .5); u.shape.value.set(Math.min(1, c.aspect) * 2, Math.min(1, c.aspect) * 2 / c.aspect); (u.glare.value as THREE.Vector3).copy(l.glare);
     }
-    u.res.value.set(this.main.width, this.main.height); u.t.value = this.main.texture; u.b.value = this.chain[0].texture; u.r.value = this.rays.texture; u.on.value = on; u.rayOn.value = on * rays * THREE.MathUtils.smoothstep(facing, .05, .6); u.grain.value = (clock * 7.3) % 10;
+    u.res.value.set(this.main.width, this.main.height); u.t.value = this.main.texture; u.b.value = this.chain[0].texture; u.r.value = this.rays.texture; u.on.value = on; u.rayOn.value = rayOn; u.grain.value = (clock * 7.3) % 10;
     this.pass(this.end, null); r.setRenderTarget(null);
   }
 }

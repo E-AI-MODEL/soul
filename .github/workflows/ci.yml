@@ -14,6 +14,8 @@ jobs:
           persist-credentials: false
       - run: python3 scripts/build.py && python3 scripts/validate.py
       - run: python3 -m unittest discover -s tests -v
+      - name: Render budget policy
+        run: node --experimental-strip-types --test tests/render-budget.test.mjs
       - run: python3 scripts/package.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

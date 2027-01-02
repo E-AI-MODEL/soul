@@ -18,7 +18,7 @@ export class Entrance {
     let best = 1e9; for (let i = 0; i <= 200; i++) { const d = this.way.at(this.way.L * i / 200).distanceTo(l); if (d < best) { best = d; this.passed = i / 200; } }
   }
   at(t: number) {
-    const w = this.w, l = this.lamp, k = .10 * ease(t, 0, 4.4) + .90 * ease(t, PULL[0], PULL[1]), pos = this.way.at(k * this.way.L), day = ease(t, DAWN[0], DAWN[1]);
+    const w = this.w, l = this.lamp, k = .22 * ease(t, .15, 3.9) + .78 * ease(t, PULL[0], PULL[1]), pos = this.way.at(k * this.way.L), day = ease(t, DAWN[0], DAWN[1]);
     // the rope untwists: a slow turn with a little swing in it, then the lamp faces the reader and stays on them
     const a = pos.clone().sub(l), toMe = Math.atan2(a.x, a.z), full = toMe - 2 * Math.PI, lift = Math.asin(clamp(a.y / a.length(), -1, 1));
     // from the sign on the left, past the fall, to the slides on the right, and on around to the landing side

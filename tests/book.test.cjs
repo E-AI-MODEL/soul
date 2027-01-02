@@ -3,8 +3,8 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {PageQueue,curveSheet,projectSheet,rasterLeaf,advanceElapsed,contain,swipeDirection,dragPhase,projectedFreeEdge,PAGES}=require("../source/public/assets/book.js");
 
-test("exactly the six existing unique illustrations",()=>{
-  assert.equal(PAGES.length,6); assert.equal(new Set(PAGES.map(x=>x[0])).size,6);
+test("all six existing source illustrations plus the original four-friends landscape, uniquely",()=>{
+  assert.deepEqual(PAGES.map(x=>x[0]),["campfire","water","lionstars","allfour","camp","owlscene","reader/four-friends-landscape-1536"]); assert.equal(new Set(PAGES.map(x=>x[0])).size,7);assert.ok(PAGES.every(x=>x[2].split(/\s+/).length>=44));
 });
 test("rapid input is accumulated, clamped and executed as consecutive turns",()=>{
   const q=new PageQueue(6);

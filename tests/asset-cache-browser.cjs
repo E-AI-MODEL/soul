@@ -37,7 +37,7 @@ async function test(engine,name){phase='old';requests=[];const b=await engine.la
  phase='new';await p.reload({waitUntil:'load'});assert.deepEqual(await layouts(p),{spread:'grid',book:'block'});
  assert.equal(await p.locator(`link[href="${cssName}"]`).count(),1);assert.equal(await p.locator(`script[src="${jsName}"]`).count(),1);
  assert.equal(count(cssName),1);assert.equal(count(jsName),1);
- await p.getByRole('button',{name:'Volgende bladzijde'}).click();await p.waitForFunction(()=>document.getElementById('readingCount')?.textContent==='2 / 6'&&!document.querySelector('.paper-leaf.is-turning'));
+ await p.getByRole('button',{name:'Volgende bladzijde'}).click();await p.waitForFunction(()=>document.getElementById('readingCount')?.textContent==='2 / 7'&&!document.querySelector('.paper-leaf.is-turning'));
  await p.screenshot({path:path.join(out,'cache-'+name+'-new.png'),fullPage:true});
  // Negative control: old unversioned URL is still in the actual browser cache.
  await p.goto(origin+'/cache-control-probe/',{waitUntil:'load'});assert.deepEqual(await layouts(p),{spread:'block',book:'grid'});

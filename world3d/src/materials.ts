@@ -22,8 +22,8 @@ float dapple(vec3 p){
   float open = smoothstep(11., 2., length((p.xz - uCamp.xz) * vec2(.8, 1.)));
   return mix(.10, 1.12, smoothstep(.50 - .13 * open, .60 - .05 * open, n));
 }
-vec3 lamp(vec3 p, vec3 n, vec3 alb){ vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec3 d = uLamp[i] - p; float r = dot(d, d); s += sat(dot(n, d) / sqrt(r) * .6 + .4) / (r + .25); } return alb * vec3(2.6, 1.25, .38) * s * .55 * uIn; }
-vec3 glade(vec3 c, vec3 p){ float d = distance(p, cameraPosition); float f = (1. - exp(-pow(max(d - 5., 0.) * .042, 1.5))) * uIn; vec3 v = (p - cameraPosition) / d; float s = pow(sat(dot(v, uSun) * .5 + .5), 3.);
+vec3 lamp(vec3 p, vec3 n, vec3 alb){ if(uIn <= 0.) return vec3(0.); vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec3 d = uLamp[i] - p; float r = dot(d, d); s += sat(dot(n, d) / sqrt(r) * .6 + .4) / (r + .25); } return alb * vec3(2.6, 1.25, .38) * s * .55 * uIn; }
+vec3 glade(vec3 c, vec3 p){ if(uIn <= 0.) return c; float d = distance(p, cameraPosition); if(d <= 5.) return c; float f = (1. - exp(-pow(max(d - 5., 0.) * .042, 1.5))) * uIn; vec3 v = (p - cameraPosition) / d; float s = pow(sat(dot(v, uSun) * .5 + .5), 3.);
   return mix(c, mix(mix(vec3(.010, .066, .078), vec3(.13, .21, .11), s), vec3(.004, .030, .050), uNight), f * .74); }
 `;
 
@@ -63,7 +63,7 @@ export function landMaterial(sh: Shared, own: Shared) {
       // close by, every rock face takes its own light: crisp edges between the sunny and the shaded side
       float face = clamp(dot(gn.y < 0. ? -gn : gn, uSun) * 1.75 - .12, .06, 1.55), crag = smoothstep(.93, .78, abs(gn.y)) * smoothstep(1.6, 3.2, vP.y) * smoothstep(90., 30., d);
       sun = mix(.55, sun * mix(1., emb, st), settle); sun = mix(sun, sqrt(max(sun, .03)) * face, crag * .75); alb = mix(alb, alb * mix(vec3(.72, .80, 1.04), vec3(1.08, 1.03, .97), sat(face)), crag * .8);
-      sun = mix(sun, max(sun, .42) * dapple(vP), uIn * smoothstep(16., 8., distance(vP.xz, uCamp.xz)));
+      if(uIn > 0.) sun = mix(sun, max(sun, .42) * dapple(vP), uIn * smoothstep(16., 8., distance(vP.xz, uCamp.xz)));
       float ao = mix(.9, sk, settle); ao = max(ao, .20);
       vec3 c = alb * (SUNC * sun + amb(.8) * ao * 1.15 + vec3(.10, .07, .03) * ao);
       // wet edge of the sea
@@ -101,7 +101,7 @@ export function farMaterial(sh: Shared) {
       float belt = smoothstep(.48, .72, texture2D(uNoise, vP.xz * vec2(.0040, .0095) + .2).b * .7 + n2 * .3) * smoothstep(7., 2., vP.y); alb = mix(alb, vec3(.040, .075, .024), belt * .55);
       alb = mix(alb, vec3(.17, .135, .12), smoothstep(4., 13., vP.y + n2 * 6.));
       vec3 c = alb * (SUNC * sat(dot(N, uSun)) + amb(N.y) * .9);
-      gl_FragColor = vec4(mix(paint(vP), haze(c, vP, 1.15), uSky), 1.);
+      vec3 lit = haze(c, vP, 1.15); gl_FragColor = vec4(uSky >= 1. ? lit : mix(paint(vP), lit, uSky), 1.);
     }`);
 }
 
@@ -143,7 +143,7 @@ export function leafMaterial(sh: Shared, tex: THREE.Texture, a: number[], b: num
       // sunlit tops lean to yellow, the depths of a crown to blue-green
       tint = mix(tint * vec3(.55, .84, 1.16), tint * vec3(1.05, 1.03, .92), smoothstep(.18, .85, vC.r));
       vec3 alb = mix(lin(t.rgb) * lin(tint) * vec3(1.78, 1.50, 1.60), lin(t.rgb) * vec3(1.15, .50, .72) * mix(.75, 1.15, vC.b), petal);
-      float ao = vC.r, lit = vI.z * vC.a; lit *= mix(1., .25 + .95 * dapple(vP), uIn * smoothstep(6.5, 2., vP.y));
+      float ao = vC.r, lit = vI.z * vC.a; if(uIn > 0.) lit *= mix(1., .25 + .95 * dapple(vP), uIn * smoothstep(6.5, 2., vP.y));
       float nd = dot(N, uSun);
       float sun = smoothstep(-.08, .95, nd) * mix(.0, 1., smoothstep(.15, .95, ao)) * lit;
       float thru = pow(sat(dot(-Vw, uSun) * .5 + .5), 3.) * sat(.55 - nd * .5) * ao * lit;
@@ -171,7 +171,7 @@ export function barkMaterial(sh: Shared, tex: THREE.Texture, c0: number[], c1: n
       ${hour === 2 ? `{ vec2 g = (texture2D(uTex, vU).gb - .5) * 2.; vec3 dx = cross(dFdy(vP), N), dy = cross(N, dFdx(vP)); vec2 ux = dFdx(vU), uy = dFdy(vU); vec3 T = dx * ux.x + dy * uy.x, B = dx * ux.y + dy * uy.y; N = normalize(N - (T * g.x + B * g.y) * inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)) * 1.5); }` : ''}
       ${hour === 2 ? '' : `{ float h = texture2D(uTex, vU, 1.).r * .022; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); N = normalize(abs(det) * N - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * close); }`} // grooves that catch the light
       float ms = smoothstep(.42, .75, texture2D(uNoise, vP.xz * .3 + vP.y * .1).r + .3 * vC.b - .12 * step(vC.b, .01)) * uIn; alb = mix(alb, lin(vec3(.30, .38, .11)) * (.5 + t), ms * .55);${hour === 2 ? ' alb = mix(alb, mix(vec3(.018, .028, .007), vec3(.10, .125, .022), texture2D(uNoise, vP.xz * 1.9 + vP.y).r * .7 + .5 * t), smoothstep(.34, .72, vC.b * .9 + (texture2D(uNoise, vP.xz * .9 + vP.yy * .6).g - .5) * .9));' : ''}
-      vec3 c = alb * (SUNC * sat(dot(N, uSun)) * vI.z * vC.a * .8 * mix(1., dapple(vP), uIn) + amb(N.y) * vC.r * mix(1., .7, uIn));
+      vec3 c = alb * (SUNC * sat(dot(N, uSun)) * vI.z * vC.a * .8 * (uIn > 0. ? mix(1., dapple(vP), uIn) : 1.) + amb(N.y) * vC.r * mix(1., .7, uIn));
       vec3 Vw = normalize(cameraPosition - vP);
       c += alb * SUNC * pow(1. - sat(dot(N, Vw)), 3.) * sat(dot(N, uSun) + .4) * .4 * vC.r; c += last(vP, N, alb, vC.r * vC.r * (.35 + .8 * t)${hour === 2 ? ' * (.05 + 1.15 * smoothstep(.02, .80, dot(normalize(vN), uLast)))' : ''}) + alb * vec3(.055, .070, .165) * uPlain + torch(vP, N, alb);
       gl_FragColor = reveal(glade(haze(c, vP, 1.), vP), vP, born(vI.y - .15, uDur, vP).y);
@@ -361,7 +361,7 @@ export function skyMaterial(sh: Shared) {
       c = mix(c, mix(vec3(.010, .058, .066), vec3(.07, .15, .085), pow(sat(dot(d, uSun) * .5 + .5), 2.4)) * mix(.55, 1.3, smoothstep(.35, .65, lf)) + vec3(.10, .15, .05) * smoothstep(.30, .90, texture2D(uNoise, vec2(atan(d.x, -d.z) * .5, d.y * .8), 3.5).r) * smoothstep(.02, .6, d.y), uIn * (1. - uNight) * smoothstep(1.1, .70, d.y + (lf - .5) * .4));
       if (uNight > .001) { c *= 1. - .5 * k * uNight; float tr = smoothstep(.40, .30, d.y + (lf - .5) * .5); c = mix(c, vec3(.003, .018, .030), tr * uNight * uIn); }
       vec3 far = cameraPosition + d * 900.;
-      gl_FragColor = vec4(mix(paint(far), c, uSky), 1.);
+      gl_FragColor = vec4(uSky >= 1. ? c : mix(paint(far), c, uSky), 1.);
     }`, { side: THREE.BackSide, depthWrite: false });
 }
 
@@ -521,7 +521,7 @@ export function artMaterial(sh: Shared, tex: THREE.Texture | null) {
     uniform sampler2D uTex; uniform float uShow, uHas; varying vec3 vP, vN; varying vec2 vU; varying vec4 vC;
     void main(){
       vec3 t = mix(vec3(.86, .76, .58), texture2D(uTex, vU).rgb, uHas), a = lin(t); vec3 N = normalize(vN);
-      vec3 c = a * (SUNC * sat(dot(N, uSun) * .7 + .3) * mix(1., .35 + .65 * dapple(vP), uIn) * .62 + amb(.6) * 1.1 + vec3(.34, .24, .13) * mix(1., .5, uNight)) * mix(1., vC.r, .7) + torch(vP, N, a) + lamp(vP, N, a) * .5;
+      vec3 c = a * (SUNC * sat(dot(N, uSun) * .7 + .3) * (uIn > 0. ? mix(1., .35 + .65 * dapple(vP), uIn) : 1.) * .62 + amb(.6) * 1.1 + vec3(.34, .24, .13) * mix(1., .5, uNight)) * mix(1., vC.r, .7) + torch(vP, N, a) + lamp(vP, N, a) * .5;
       c = glade(haze(c, vP, 1.), vP); gl_FragColor = vec4(mix(c, ungrade(a), uShow), 1.);
     }`, { side: THREE.DoubleSide });
 }
