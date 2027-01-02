@@ -14,7 +14,7 @@ export class World {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(35, 1.5, .12, 3000);
   journey!: Journey; post: Post; info!: Info; tex = new Map<string, THREE.Texture>(); sh!: M.Shared; clock = 0; campReady = false;
   /** where the reader's eye is, and how the world looks at this moment; src/app.ts and src/entrance.ts set these */
-  private noon = new THREE.Vector3(); private evening = new THREE.Vector3(-.90, .125, .30).normalize();
+  private noon = new THREE.Vector3(); private evening = new THREE.Vector3(-.3062, .0857, .9481).normalize();
   pose: Shot = { pos: new THREE.Vector3(0, 100, 128), tgt: new THREE.Vector3(), fov: 35, roll: 0 }; emerge = 1; night = 0; dusk = 0; plain = 0; private pool = new THREE.Vector3(); paper = 0; // plain: the painted night over the Vlaktes van Borealis
   torch = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), power: 0 }; flock = new Flock();
   private eye = new THREE.PerspectiveCamera(70, 1, .17, 24); private shade!: THREE.WebGLRenderTarget; private blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); private campOnly: THREE.Object3D[] = [];
@@ -67,7 +67,7 @@ export class World {
       const id = k.split('.')[1], t = this.tiles.get(id) ?? { b: new THREE.Box3() }; this.tiles.set(id, t); t.b.union(new THREE.Box3().setFromBufferAttribute(p.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(p.node.matrixWorld)); t[k.endsWith('.ver') ? 'coarse' : 'fine'] = o;
     }
   }
-  private later = () => {}; private wide?: Lot; private plants!: Lot; private near!: Lot;
+  private beach: THREE.Object3D[] = []; private evening_!: THREE.Object3D; private peaks?: THREE.Object3D; private later = () => {}; private wide?: Lot; private plants!: Lot; private near!: Lot;
   private put = (g: THREE.BufferGeometry, m: THREE.Material, node?: THREE.Object3D, order = 0) => { const o = new THREE.Mesh(g, m); if (node) { o.matrixAutoUpdate = false; o.matrix.copy(node.matrixWorld); } o.renderOrder = order; o.frustumCulled = false; this.scene.add(o); return o; };
 
   /** plants of one kind, from the finest form to the simplest; distances are in heights of the plant itself */
@@ -91,7 +91,7 @@ export class World {
 
   /** what lies beyond the camp: fetched while the reader is still at the water */
   async loadRest() {
-    const [wide, cloud, marks, land, meadow, leaf, seeds, sown] = await Promise.all([this.lot('plants_far.glb'), this.texture('wolken.webp'), this.lot('landmarks.glb'), this.lot('land.glb'), this.lot('meadow.glb'), this.texture('weide.webp', { top: true }), fetch(this.base + 'weide.bin').then(r => r.arrayBuffer()), fetch(this.base + 'weide.json').then(r => r.json() as Promise<Sown>)]), info = this.info, sh = this.sh, rock = this.tex.get('steen.webp')!, bark = this.tex.get('schors.webp')!, wood = this.tex.get('hout.webp')!, put = this.put;
+    const [wide, cloud, marks, land, meadow, leaf, , shore, peaks, crowns, palm, seeds, sown] = await Promise.all([this.lot('plants_far.glb'), this.texture('wolken.webp'), this.lot('landmarks.glb'), this.lot('land.glb'), this.lot('meadow.glb'), this.texture('weide.webp', { top: true }), this.texture('schors-oud.webp', { repeat: true }), this.lot('strand.glb'), this.lot('gletsjer.glb'), fetch(this.base + 'strand.bin').then(r => r.arrayBuffer()), this.texture('strand.webp', { top: true }), fetch(this.base + 'weide.bin').then(r => r.arrayBuffer()), fetch(this.base + 'weide.json').then(r => r.json() as Promise<Sown>)]), info = this.info, sh = this.sh, rock = this.tex.get('steen.webp')!, bark = this.tex.get('schors.webp')!, wood = this.tex.get('hout.webp')!, put = this.put;
     this.squares(land); this.wide = wide; this.later(); const at = (k: string) => info.places[k]; // place: birth second and foot
     const when: Record<string, [number, number]> = { boog: [3.6, 1.2], spar: [5.0, at('spruce')[2]], walvis: [1.5, -1] };
     for (const [key, p] of marks) {
@@ -103,17 +103,23 @@ export class World {
     }
     { const o = put(new THREE.PlaneGeometry(36, 17).rotateX(-Math.PI / 2), M.swampMaterial(sh), undefined, 2); o.position.set(-10.8, .74, -36.4); }
     this.clouds(cloud); this.meadow(meadow, leaf, new Uint16Array(seeds), sown);
+    this.flock.add(new Uint16Array(crowns), [[0, 'shrub'], [14, 'shrubL']].map(([from, n]) => { const p = this.plants.get(`${n}.leaf`) ?? wide.get(`${n}.leaf`)!, m = M.leafMaterial(sh, this.tex.get('blad.webp')!, [.07, .17, .07], [.50, .54, .14]); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return { from: from as number, name: 'woud', forms: [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }] }; }));
+    for (const [, p] of peaks) { const m = M.peakMaterial(sh, rock); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; this.peaks = put(p.geometry, m, p.node); this.peaks.visible = false; }
+    for (const [k, p] of shore) { // the beach across from Tualu, only when the reader is near it
+      const m = k === 'groen' ? M.shoreMaterial(sh, 'leaf', palm) : k === 'verf' ? M.shoreMaterial(sh, 'paint') : M.solidMaterial(sh, 'stone', { tex: rock, a: [.64, .35, .18], b: [1.28, .82, .50], birth: 0, ground: 0 });
+      if (m.uniforms.uvScale) m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; const o = put(p.geometry, m, p.node); o.visible = false; this.beach.push(o);
+    }
     // light that falls through the clouds over the far country
     this.quads([[-60, 430], [30, 520], [110, 470], [215, 560], [330, 500]].map(([x, l], i) => [x, -6, -430 - i * 22, l, 26 + i * 9, 0, .13 + i * .19, 0]), M.airMaterial(sh, 'ray'), 5);
   }
 
   /** the grass and flowers of Borealis, and the Koningsboom as the night illustration paints it from close by */
   private meadow(lot: Lot, leaf: THREE.Texture, all: Uint16Array, o: Sown) {
-    const sh = this.sh, bark = this.tex.get('schors.webp')!, land = { value: this.tex.get('land-kleur.webp')! }; for (const [k, v] of [['uGlow', o.glow], ['uWay', o.way], ['uAlong', o.along], ['uLast', o.last], ['uPool', o.pool]] as const) (sh[k].value as THREE.Vector3).set(...(v as [number, number, number])); this.pool.set(...(o.pool as [number, number, number]));
-    const form = (n: string, material: THREE.ShaderMaterial): Form => { const p = lot.get(n)!; material.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return { geometry: p.geometry, matrix: p.node.matrixWorld, material }; }, rec = (k: string) => all.subarray(o.plants[k][0] * 8, (o.plants[k][0] + o.plants[k][1]) * 8), M_ = (k: 'grass' | 'flower' | 'strap') => M.meadowMaterial(sh, leaf, land, this.uB, k);
-    this.flock.add(rec('gras'), [{ from: 0, name: 'gras', forms: [form('gras.leaf', M_('grass'))] }, { from: 13, name: 'grasL', forms: [form('grasL.leaf', M_('grass'))] }], 95); this.flock.add(rec('halm'), [{ from: 0, name: 'halm', forms: [form('halm.leaf', M_('grass'))] }, { from: 60, name: 'halmL', forms: [form('halmL.leaf', M_('grass'))] }], 190);
-    this.flock.add(rec('viool'), [{ from: 0, name: 'viool', forms: [form('viool.leaf', M_('flower'))] }], 160); this.flock.add(rec('lelie'), [{ from: 0, name: 'lelie', forms: [form('lelie.leaf', M_('strap'))] }], 60);
-    this.flock.add(rec('nacht'), [{ from: 0, name: 'nacht', forms: [form('nacht.leaf', M.leafMaterial(sh, leaf, [.30, .26, .07], [.84, .68, .18], { hour: 2 })), form('nacht.wood', M.barkMaterial(sh, bark, [.25, .20, .18], [.68, .55, .46], 1.1, 2))] }]);
+    const sh = this.sh, bark = this.tex.get('schors-oud.webp')!, land = { value: this.tex.get('land-kleur.webp')! }; for (const [k, v] of [['uGlow', o.glow], ['uWay', o.way], ['uAlong', o.along], ['uLast', o.last], ['uPool', o.pool]] as const) (sh[k].value as THREE.Vector3).set(...(v as [number, number, number])); this.pool.set(...(o.pool as [number, number, number]));
+    const form = (n: string, material: THREE.ShaderMaterial): Form => { const p = lot.get(n)!; material.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return { geometry: p.geometry, matrix: p.node.matrixWorld, material }; }, rec = (k: string) => all.subarray(o.plants[k][0] * 8, (o.plants[k][0] + o.plants[k][1]) * 8), M_ = (k: 'grass' | 'flower' | 'strap' | 'moss') => M.meadowMaterial(sh, leaf, land, this.uB, k);
+    this.flock.add(rec('gras'), [{ from: 0, name: 'gras', forms: [form('gras.leaf', M_('grass'))] }, { from: 13, name: 'grasL', forms: [form('grasL.leaf', M_('grass'))] }], 52); this.flock.add(rec('halm'), [{ from: 0, name: 'halm', forms: [form('halm.leaf', M_('grass'))] }, { from: 60, name: 'halmL', forms: [form('halmL.leaf', M_('grass'))] }], 190);
+    this.flock.add(rec('viool'), [{ from: 0, name: 'viool', forms: [form('viool.leaf', M_('flower'))] }], 160); this.flock.add(rec('geel'), [{ from: 0, name: 'viool.geel', forms: [form('geel.leaf', M_('flower'))] }], 110); this.flock.add(rec('mos'), [{ from: 0, name: 'halm.mos', forms: [form('mos.leaf', M_('moss'))] }], 110); this.flock.add(rec('lelie'), [{ from: 0, name: 'lelie', forms: [form('lelie.leaf', M_('strap'))] }], 60);
+    this.flock.add(rec('nacht'), [{ from: 0, name: 'nacht', forms: [form('nacht.leaf', M.leafMaterial(sh, leaf, [.24, .26, .08], [.74, .72, .20], { hour: 2 })), form('nacht.wood', M.barkMaterial(sh, bark, [.25, .20, .18], [.68, .55, .46], 1.1, 2))] }]);
   }
 
   /** the camp arrives later, while the reader is still looking at the land */
@@ -155,7 +161,7 @@ export class World {
     for (const [r0, h, seed, depth] of [[330, 24, 1, 130], [600, 62, 9, 210], [960, 120, 4, 300]]) {
       const base = pos.length / 3, W = this.low ? 420 : 560, R = 8;
       for (let i = 0; i <= W; i++) { const a = lerp(-1.25, 1.75, i / W); // radians from north, towards the east
-        for (let j = 0; j < R; j++) { const q = j / (R - 1), r = r0 + depth * q + 10 * Math.sin(i * .28 + j * 2); const crest = Math.sin(Math.PI * Math.min(1, q * 1.15)); const edge = clamp((a + 1.25) * 3) * clamp((1.75 - a) * 4);
+        for (let j = 0; j < R; j++) { const q = j / (R - 1), r = r0 + depth * q + 10 * Math.sin(i * .28 + j * 2); const crest = Math.sin(Math.PI * Math.min(1, q * 1.15)); const edge = clamp((a + 1.25) * 3) * clamp((1.75 - a) * 4) * (1 - .62 * Math.exp(-(((a + .06) / .11) ** 2))); // lower where the last light of Borealis lies
           pos.push(Math.sin(a) * r, -1 + edge * h * crest * (Math.max(0, n(a * 6 + seed * 3 + j * .065, 1.3)) ** 1.6 * 1.25), -Math.cos(a) * r + 40); } }
       for (let i = 0; i < W; i++) for (let j = 0; j < R - 1; j++) { const k = base + i * R + j; idx.push(k, k + R, k + 1, k + 1, k + R, k + R + 1); }
     }
@@ -175,6 +181,9 @@ export class World {
     const c = [[-620, 190, -1050, 620, .9], [-60, 210, -1200, 660, .1], [520, 200, -1100, 640, .4], [1050, 200, -800, 620, .7], [-330, 120, -760, 330, .1], [210, 128, -820, 350, .9], [640, 120, -640, 330, .3], [-470, 84, -520, 210, .6], [-40, 92, -640, 200, .4], [380, 92, -560, 220, .1], [-250, 58, -300, 120, .9], [330, 70, -300, 130, .4], [-225, 46, -120, 86, .1], [205, 44, -110, 70, .9],
       [-96, 24, 34, 34, .9], [104, 30, 30, 46, .1], [62, 9, 92, 40, .9], [88, 12, 78, 46, .1], [-150, 20, 60, 60, .4]];
     this.quads(c.map((q, i) => [...q.slice(0, 5), 0, i % 2, .4 + (i % 3) * .3]), M.puffMaterial(this.sh, tex, false), 6);
+    // the evening clouds over Tualu, where the painting has them: pixel, pixel, size of a 1536 by 1024 picture, seen from the beach
+    const E = [[1085, 100, 95], [1040, 165, 110], [985, 225, 115], [925, 268, 95], [862, 300, 62], [1120, 195, 115], [1180, 190, 85], [1190, 240, 95], [815, 318, 42], [1290, 235, 70], [1230, 288, 70], [1350, 275, 80], [1165, 312, 55], [1100, 332, 38], [1420, 262, 55], [455, 245, 60], [430, 300, 85], [505, 310, 80], [375, 325, 80], [545, 355, 65], [605, 378, 52], [675, 388, 42], [310, 345, 70], [600, 430, 52], [685, 448, 42], [520, 440, 42], [940, 382, 36], [1005, 370, 38], [880, 396, 26], [700, 262, 34], [760, 274, 24], [670, 225, 40], [955, 42, 30], [1010, 22, 26], [1400, 402, 62], [1490, 390, 56], [1330, 412, 42], [1600, 330, 90], [1760, 260, 110], [-80, 300, 120], [90, 380, 90]], [f, g] = [-.2756, .9613], w = .9326;
+    this.evening_ = this.quads(E.map(([x, y, r], i) => { const a = (x / 1536 - .5) * w * 1.5, D = 380; return [-39.23 + (f - g * a) * D, .85 + (.482 - y / 1024) * w * D, 23.01 + (g + f * a) * D, r * (r > 70 ? 3.6 : 2.7) * w / 1024 * D, [.1, .4, .7, .9][(i * 7) % 4], 0, (i * 3) % 2, .05]; }), M.puffMaterial(this.sh, tex, false, true), 5); this.evening_.visible = false;
     // the mist that gives the Nevelwouden their name, where the map draws it
     this.quads([[-118, 7, -92, 30, .1], [-96, 8, -84, 34, .9], [-74, 9, -96, 30, .4], [-52, 9, -88, 32, .7], [-88, 9, -112, 36, .1], [-60, 10, -116, 34, .9], [-112, 5, -70, 26, .4], [-36, 10, -104, 26, .1]].map((q, i) => [...q.slice(0, 3), q[3] * 1.5, 0, 0, (i * .61) % 1, 1.1]), M.airMaterial(this.sh, 'mist'), 6);
     this.quads([[-66, 12, -82, 26], [-56, 12.5, -88, 30], [-74, 13, -94, 34], [-48, 11.5, -84, 24], [-63, 14, -104, 42], [-82, 12.5, -84, 32], [-44, 12.5, -96, 32], [-57, 9.5, -74, 20], [-70, 9.5, -73, 22], [-86, 15, -106, 48], [-38, 14, -110, 46], [-60, 17, -118, 60]].map((q, i) => [...q, 0, 0, (i * .37) % 1, 1]), M.airMaterial(this.sh, 'mist'), 6);
@@ -188,14 +197,14 @@ export class World {
     this.clock += dt; const e = this.emerge * EMERGE, u = this.sh, { pos, tgt, fov, roll } = this.pose, c = this.cam, n = this.night, k = this.info.camp;
     // under the trees of the camp the light is green and close; above them it is the open air
     const inside = (1 - smoother((Math.hypot(pos.x - k[0], (pos.z - k[2]) * 1.15) - 15) / 24)) * (1 - smoother((pos.y - 5.5) / 9)) * (this.emerge < 1 ? 0 : 1) * (1 - this.dusk);
-    u.uTime.value = this.clock; u.uE.value = e; u.uSky.value = smoother((e - 2.6) / 4.2) * (1 - this.paper); u.uIn.value = inside; u.uNight.value = n; u.uDusk.value = this.dusk * (1 - n); u.uPlain.value = this.plain; if (this.pool.z) { const t = this.cam.aspect < .9; (u.uPool.value as THREE.Vector3).set(...(t ? [this.pool.x - 3.2, this.pool.y - 1.2, this.pool.z * 1.35] : this.pool.toArray()) as [number, number, number]); } // a tall screen looks from farther back
+    u.uTime.value = this.clock; u.uE.value = e; u.uSky.value = smoother((e - 2.6) / 4.2) * (1 - this.paper); u.uIn.value = inside; u.uNight.value = n; u.uDusk.value = this.dusk * (1 - n); u.uPlain.value = this.plain; if (this.pool.z) { const t = this.cam.aspect < .9; (u.uPool.value as THREE.Vector3).set(...(t ? [this.pool.x + .2, this.pool.y + .4, this.pool.z * 1.35] : this.pool.toArray()) as [number, number, number]); } // a tall screen looks from farther back
     (u.uSun.value as THREE.Vector3).copy(this.noon).lerp(this.evening, this.dusk).normalize(); // at Tualu the sun stands low over the sea
     (u.uSunC.value as THREE.Vector3).set(3.55, 2.50, 1.28).lerp(new THREE.Vector3(2.9, 1.25, .62), this.dusk).lerp(new THREE.Vector3(.50, .30, .34).lerp(new THREE.Vector3(.040, .105, .170), inside), n).lerp(new THREE.Vector3(.055, .065, .14), this.plain);
     c.position.copy(pos); c.up.set(0, 1, 0); c.lookAt(tgt); if (roll) c.rotateZ(roll);
     c.fov = fov; c.near = pos.y > 22 ? 1 : .07; c.updateProjectionMatrix(); c.updateMatrixWorld();
     const far = Math.hypot(pos.x - k[0], pos.y - k[1], pos.z - k[2]) > 62; for (const o of this.campOnly) o.visible = !far;
-    for (const t of this.tiles.values()) { const far = t.b.distanceToPoint(pos) > (this.low ? 34 : 52); if (t.fine) t.fine.visible = !far || !t.coarse; if (t.coarse) t.coarse.visible = far || !t.fine; }
-    this.flock.hide = new Set([...(this.plain > .995 ? ['king', 'kingL'] : []), ...(this.plain < .005 ? ['nacht'] : [])]); this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
+    if (this.peaks) this.peaks.visible = this.emerge === 1 && this.plain < .01 && Math.hypot(pos.x + 60, pos.y - 8, pos.z + 48) < 56; if (this.evening_) this.evening_.visible = this.dusk > .01; for (const o of this.beach) o.visible = this.emerge === 1 && Math.hypot(pos.x + 39.2, pos.y, pos.z - 23) < 40 && this.dusk > .01; for (const t of this.tiles.values()) { const far = t.b.distanceToPoint(pos) > (this.low ? 34 : 52); if (t.fine) t.fine.visible = !far || !t.coarse; if (t.coarse) t.coarse.visible = far || !t.fine; }
+    this.flock.hide = new Set([...(this.plain > .995 ? ['king', 'kingL'] : []), ...(this.plain < .005 ? ['nacht'] : []), ...(this.dusk < .01 ? ['woud'] : [])]); this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
     this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n) * (1 - .9 * this.dusk), this.clock);
   }
   /** the surface that the last drawn picture shows at a point (0..1 from the top left); null for the sky */

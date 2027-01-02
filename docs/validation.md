@@ -175,3 +175,101 @@ The remaining differences are in [world3d.md](world3d.md). The gate is not passe
 **The part `pace` was miscounting.** Playwright looked at the page on every frame, and the test counted those looks as frames of the scene. It now looks by timer. Devices at 1.2 and 0.4 s per frame get the pictures after 11 and 15 frames. With the protection taken out, both cases fail as they should.
 
 **Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; a real slow network; a screen reader; a reader test with a child.
+
+# Closer to the sources: Borealis, Tualu, glacier, 2 Jan 2027
+
+Before is `b39a185`. All pictures come from a real browser (Chromium, software rendering) at the reader's own viewpoints. Colour and likeness are measured apart: a low colour difference says nothing about form.
+
+## Borealis
+
+**Form**, in per cent of the width or height of the picture unless stated, from `borealis_shape.py`. Picture: [bron-voor-na.jpg](borealis/bron-voor-na.jpg).
+
+| | painted | before | now |
+| --- | --- | --- | --- |
+| great tree, overlap with the painted outline | 100 | 73 | 83 |
+| great tree, mean distance from that outline | 0 | 1.9 | 0.8 |
+| trunk, right edge half-way | 10.7 | 27.1 | 12.1 |
+| upper limb, reach | 55.5 | 54.3 | 55.1 |
+| lower limb, reach | 41.9 | 47.8 | 41.5 |
+| left umbrella tree, middle / top / width | 21.5 / 43.0 / 17.1 | 22.2 / 40.0 / 18.5 | 21.2 / 44.3 / 15.9 |
+| right umbrella tree, middle / top / width | 88.6 / 38.5 / 22.7 | 91.0 / 39.1 / 18.0 | 88.7 / 37.9 / 22.5 |
+| far hills, mean distance from the painted edge | 0 | 2.9 | 0.7 |
+| Milky Way, middle across / down | 69.6 / 22.2 | 70.9 / 26.7 | 68.1 / 23.7 |
+| Milky Way, slope in degrees | -36.7 | -37.6 | -40.5 |
+| Milky Way, width | 5.2 | 4.8 | 3.3 |
+| Milky Way, contrast with the sky (ratio) | 2.6 | 1.8 | 2.6 |
+| violet flowers, same blocks (correlation, 1 is equal) | 1 | 0.35 | 0.59 |
+| violet flowers, share of the meadow | 3.3 | 10.1 | 8.4 |
+
+Farther from the painting than before: the slope and the width of the Milky Way.
+
+**Colour**, difference in Lab, the same fourteen regions as before. Mean 14.2 before, 9.1 now.
+
+| region | before | now | | region | before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| sky top | 5 | 4 | | front grass | 10 | 10 |
+| sky | 13 | 12 | | dusk grass | 12 | 12 |
+| milky way | 12 | 7 | | bark shade | 19 | 13 |
+| violet band | 22 | 8 | | bark lit | 8 | 4 |
+| last light | 31 | 20 | | leaves | 32 | 8 |
+| far grass | 8 | 8 | | flowers left | 10 | 8 |
+| lit grass | 6 | 6 | | flowers right | 11 | 8 |
+
+## Tualu
+
+**Places**, per cent, from `tualu_shape.py`. Picture: [tualu.jpg](borealis/tualu.jpg). Before, the view hung over open water and had no beach.
+
+| | painted | before | now |
+| --- | --- | --- | --- |
+| sun, across / down / width | 52.4 / 39.0 / 3.2 | 38.8 / 39.7 / 6.9 | 51.8 / 38.1 / 3.2 |
+| horizon | 48.0 | 54.7 | 48.4 |
+| edge of the sand | 68.4 | none | 68.2 |
+| island, left to right | 55.1 to 93.4 | 57.4 to 60.9 | 44.3 to 84.5 |
+| island, highest part, across | 73.6 | 60.5 | 60.8 |
+| leaves in the upper third, share | 8.5 | 0 | 23.2 |
+| leaves in the upper third, same place (overlap) | 100 | 0 | 20 |
+
+The island stands too far left and the leaves cover too much. The measure for leaves counts only clearly green ones, and the painted leaves are partly gold, so part of that gap is colour.
+
+**Colour.** Mean 41.2 before, 15.5 now. Twelve regions were fixed on the painting before tuning; `palm` and `hill` were added when the first render of the new beach existed. The wooded hill stays far off (37) because the painting has it farther away, in haze.
+
+| region | before | now | | region | before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| sky top | 48 | 10 | | sea | 44 | 21 |
+| sky | 16 | 4 | | sea near | 29 | 12 |
+| sky low | 38 | 14 | | foam | 24 | 17 |
+| sky gold | 45 | 18 | | sand far | 49 | 11 |
+| by the sun | 45 | 14 | | sand near | 60 | 7 |
+| cloud | 12 | 10 | | palm | 48 | 25 |
+| sea far | 63 | 18 | | hill | 55 | 37 |
+
+## Glacier
+
+No scene illustration exists, only the map and the panorama, and they are seen from high above. [gletsjer.jpg](borealis/gletsjer.jpg) shows the map cut beside renders along the same direction. Compared by eye only: summits are sharp again, and snow and bare rock alternate along the crests. No figure for likeness is claimed.
+
+## The map itself
+
+Unchanged by this round: outlines lie 0.8 px (median) and at most 7.2 px from the supplied map at 1536 × 1024, as before. The unfolding map still starts on the illustration (mean difference 1.72 of 255).
+
+## Budgets, same limits
+
+| | limit | phone-sized, light version | 1280 × 800 |
+| --- | --- | --- | --- |
+| thousand triangles, Borealis | 350 / 450 | 294 (was 328) | 430 (was 418) |
+| thousand triangles, Tualu | 350 / 450 | 258 | 315 |
+| thousand triangles, glacier | 350 / 450 | 258 | 364 |
+| thousand triangles, highest of 13 places | 350 / 450 | 308 (Spar) | 445 (whole world) |
+| thousand triangles in the entrance | 500 / 900 | 368 | 542 |
+| draw calls, highest | 200 | 164 | 197 |
+| entrance and camp, compressed | 3072 KiB | 2983 KiB (unchanged) | the same |
+| rest of the world, after arrival | none | 3266 KiB (was 2530) | the same |
+
+On the way two places went over the limit on the wide screen (camp 482, Borealis 489). The beach is now drawn only at its own hour, and the far grass ends sooner.
+
+## Tests
+
+- On this machine: all parts of `world3d/test/run.mjs` (touch, turning, things, places, calm, no graphics chip, files, light, pace, speed, phone, desktop, WebKitGTK), the entrance and reader checks in Chromium, `validate.py` and 14 unit tests. No limit, test or workflow was changed.
+- Touch is real touch input in Chromium: water at 90, 630 does nothing, the book at 89, 765 opens, and a swipe and pinch work again after closing it.
+- The results on GitHub for the exact commit are in the pull request.
+
+**Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; a real slow network; a screen reader; a reader test with a child. The visual identity gate is not passed; see [world3d.md](world3d.md).

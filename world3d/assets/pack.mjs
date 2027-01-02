@@ -64,7 +64,7 @@ function load(name) {
 const has = n => fs.existsSync(path.join(work, n + '.json'));
 const pick = process.argv.slice(2), want = n => !pick.length || pick.includes(n);
 
-for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp', 'things', 'meadow']) if (want(n) && has(n)) {
+for (const n of ['plants', 'plants_near', 'water', 'landmarks', 'camp', 'things', 'meadow', 'strand', 'gletsjer']) if (want(n) && has(n)) {
   const g = new Glb(), away = new Glb(); let tris = 0;
   for (const [k, m] of Object.entries(load(n))) {
     const part = { steen: .32, 'steen|boog': .42 }[k];   // round stones keep their shape with far fewer faces

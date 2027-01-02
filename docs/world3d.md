@@ -32,13 +32,28 @@ Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> asset
 
 ## Borealis, built from the night illustration
 
-`assets/meadow.py` reads positions off the lower right picture of `four-landscapes.jpg` and sets them in the world through one fixed eye, so trunk, limbs, flower drifts and leaves stand where they are painted from that place.
+`assets/meadow.py` reads positions off the lower right picture of `four-landscapes.jpg` and sets them in the world through one fixed eye, so trunk, limbs, leaves, mound and flowers stand where they are painted from that place.
 
-- **Ground:** real blades of grass close by, a lighter form farther off, violet flower drifts at the painted patches, long leaves in the lower corners, a pool of gold light. The red earth stays by day and on the map; at night this plain turns olive. Shrubs that earlier work had placed on this open plain are removed.
-- **The great tree** has two forms on one foot. By day it keeps the dome of the map. At night it has the leaning, grooved trunk, the limbs and the palmate leaves of the illustration. On the journey one form dissolves into the other.
-- **Sky:** orange, rose, violet and deep blue above each other, and the Milky Way with its three bright places along the painted line.
-- **Upright screens** have their own viewpoint, three steps farther back, so that the tree and the last light both fit.
-- `assets/borealis_evidence.py` compares fourteen regions, fixed on the painting before tuning. Evidence: [bron-voor-na.jpg](borealis/bron-voor-na.jpg).
+- **Viewpoint:** just beside the Koningsboom, looking a little west of north over the plain that carries the name Borealis on the map. Telios is out of sight there, so the last light lies free above the low far hills.
+- **The great tree** has two forms on one foot. By day it keeps the dome of the map. At night it leans in from the left with a flared foot, grooved bark of its own (`schors-oud.webp`, baked relief), the painted limbs and separate bent palmate leaves. On the journey one form dissolves into the other.
+- **Near the reader:** the moss-covered mound at the foot, yellow flowers, violet flowers near the painted patches, long leaves in both lower corners, blades of grass and a pool of gold light.
+- **Far off:** twelve umbrella trees stand where the painting has them, in place of earlier ones in that direction. Everything more than about 27 units away is drawn at 0.36 of its height at this hour, because a map draws mountains larger than an eye on the plain sees them. Place and order stay as on the map.
+- **Sky:** orange, rose, violet and deep blue above each other, and a brighter Milky Way along the painted line.
+- **Upright screens** have their own viewpoint.
+- `assets/borealis_evidence.py` compares colour in fourteen regions fixed before tuning. `assets/borealis_shape.py` compares outlines and places, without colour. Evidence: [bron-voor-na.jpg](borealis/bron-voor-na.jpg).
+
+## Tualu, seen from the painted beach
+
+`assets/strand.py` does the same for the sunset, upper left of the same sheet. The reader now stands on the mainland beach across from the island, under the palm that the map draws there. Until now the view hung above open water.
+
+- Real geometry: the ringed palm with its fronds, a second palm at the right, bushes with hibiscus and white flowers, eight shells on the sand and rocks in the surf. All of it loads after arrival and is drawn only at this place and hour.
+- The island keeps its place and its palms from the map. From the beach its back is wooded, as painted; those crowns are instances of the world's own shrubs.
+- The sea has rows of waves, a path of sun and a line of foam. The sand has soft waves and grain. Cloud sprites stand where the painting has clouds.
+- Evidence: [tualu.jpg](borealis/tualu.jpg), `assets/borealis_evidence.py … tualu` for colour and `assets/tualu_shape.py` for places.
+
+## Gletsjer van Sculptor, close by
+
+Only the map and the panorama show this place. `assets/glacier.py` lays sharp summits, forked crests and gullies over the land as geometry of their own (39 thousand triangles). Snow holds on the crests, bare rock lies between them. It rises out of the land as the reader comes near, so the map picture does not change. Evidence: [gletsjer.jpg](borealis/gletsjer.jpg).
 
 
 - The Spar van Uliya, the firs and the palms are unchanged. They already have their own forms, made from the illustrations.
@@ -73,9 +88,9 @@ Glacier and Berg en Dal have sharper faces. The Rotsbogen are separate cut block
 
 ## Visual identity gate: not passed yet
 
-1. **Borealis** has the meadow, horizon and tree, but is not the painting yet. The orange band is narrower and partly hidden: on the map Telios and two umbrella trees stand in that direction, where the painting has low hills. The grooves of the trunk are too regular and its shaded side is too brown (ΔE 19). The leaves are darker (ΔE 33), and the limbs divide less finely. The Milky Way has less glow. The grass shows clumps, and a river crosses the far right. The yellow flowers in the corner and the mossy mound at the foot of the tree are missing.
-2. **Tualu** misses the beach with shells and hibiscus that the source looks out from. On the map it is still too large (1.25 × 1.43).
-3. **Glacier and Berg en Dal** are still softer than the painted rock.
+1. **Borealis** is now recognisably the painted place, but not yet the painting. The shaded side of the trunk is too brown (ΔE 14), the last light too yellow (ΔE 21). The Milky Way is narrower than painted (3.3 % of the width, painted 5.2 %) and about four degrees steeper. Violet flowers cover 8 % of the meadow where 3 % is painted, and only partly in the same blocks (correlation 0.59). The left umbrella tree sits a little low. The grass is more even, and the limbs divide less finely.
+2. **Tualu** has the painted composition, with differences. The island carries the palms of the map, where the painting has a bare wooded ridge; it is nearer, and its highest point lies more to the left. It shows a rim of sand. The palm trunk is redder and smoother, its rings are coarser. Hibiscus petals are smooth, without the painted veins. The shells are simpler. The sea has less clear wave crests. The large cloud is paler and the others are fewer. Leaves cover more of the picture than painted. On the map the island is still too large (1.25 × 1.43).
+3. **Glacier:** crests and snow now follow the map, but the snow is heavier and its edges rounder than the fine painted lines. **Berg en Dal** is still softer than the painted rock.
 4. **Camp.** The supplied scenes have the slide left of the fall, the map has it right of it; the world follows the map. From the map's own camera the fall is 27 px (1.8 %) from its painted place and 1.6 times too wide, and the slides about a third of the painted width.
 5. **Koningsboom:** the limbs show less than in the map, and the crown is 1.68 heights wide where 1.83 is painted. **Swamp trees** stand straighter and closer together than painted. **Eloria** is too yellow (ΔE 9).
 6. Near bushes now have finer, shaded leaves and no smooth gaps, but very close by the leaf sprays still show as flat pieces. Trees in the middle distance are unchanged.

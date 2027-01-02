@@ -486,7 +486,7 @@ def planting():
     put("twig", -2.0, 2.2, 1.9, 0, 2.75, 4.9); put("twig", -7.2, 2.9, 1.9, 0, .30, 3.16); put("twig", -7.4, 1.2, 2.2, 0, .15, 3.9); put("twig", -4.9, .4, 1.7, 0, 1.2, 4.5); put("twig", -2.6, 3.4, 1.5, 0, 2.4, 3.95)
     out = ROOT / "source/public/assets/wereld"; blob, idx, n = [], {}, 0
     for k, r in I.items():
-        b = np.array(r); e = np.stack([(b[:, 0] + 200) / 400, (b[:, 1] + 10) / 60, (b[:, 2] + 200) / 400, b[:, 3] / 16, b[:, 4] / (2 * np.pi) % 1, b[:, 5], b[:, 6] / 10, b[:, 7]], 1)
+        b = np.array(r); b = b[~L.on_shore(b[:, 0], b[:, 2])]; e = np.stack([(b[:, 0] + 200) / 400, (b[:, 1] + 10) / 60, (b[:, 2] + 200) / 400, b[:, 3] / 16, b[:, 4] / (2 * np.pi) % 1, b[:, 5], b[:, 6] / 10, b[:, 7]], 1)
         blob.append((np.clip(e, 0, 1) * 65535).round().astype("<u2").tobytes()); idx[k] = [n, len(b)]; n += len(b)
     (out / "kamp.bin").write_bytes(b"".join(blob))
     (out / "kamp.json").write_text(json.dumps({"plants": idx, "fire": [CU + FIRE[0], g(*FIRE), CV + FIRE[1]], "lamps": LAMPS}))

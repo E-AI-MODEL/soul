@@ -36,6 +36,10 @@ vec2 born(float b, float dur, vec3 wp){
   return vec2(u, m);
 }
 float back(float u){ float s = .9, v = u - 1.; return u <= 0. ? 0. : 1. + (s + 1.) * v * v * v + s * v * v; }
+// The map draws mountains and woods far larger than the country between them. Whoever stands on the plain at night sees them as the
+// painting does: every place at its own bearing, in its own order, but low along the horizon.
+float sinkK(vec2 p){ return mix(1., .36, uPlain * smoothstep(27., 44., distance(p, cameraPosition.xz))); }
+vec4 sink(vec4 w){ w.y = mix(min(w.y, 1.3), w.y, sinkK(w.xz)); return w; }
 vec3 sky(vec3 d){
   float h = max(d.y, 0.), s = max(dot(d, uSun), 0.);
   vec2 f = d.xz / max(length(d.xz), 1e-4); float side = dot(f, normalize(uSun.xz)) * .5 + .5;
@@ -43,8 +47,13 @@ vec3 sky(vec3 d){
   vec3 mid = mix(vec3(.115, .25, .58), vec3(.34, .40, .66), pow(side, 2.6));
   vec3 top = vec3(.05, .13, .37);
   vec3 c = mix(hor, mid, smoothstep(0., .15, h)); c = mix(c, top, smoothstep(.10, .7, h));
-  if (uDusk > .001) c = mix(c, mix(mix(vec3(1.25, .36, .07), vec3(.74, .17, .30), smoothstep(0., .20, h)), vec3(.20, .10, .46), smoothstep(.14, .62, h)) * mix(.55, 1.15, side), uDusk);
-  c += mix(vec3(1.5, .95, .45), vec3(1.5, .48, .16), uDusk) * (pow(s, 7.) * .28 + pow(s, 60.) * .7) + vec3(5., 3.4, 1.1) * smoothstep(.9988, .9993, s) * uDusk;
+  if (uDusk > .001) { // the evening of the painting: gold around the sun, rose, then lilac and clear blue above
+    float e = d.y, nr = exp(-pow(acos(clamp(dot(f, normalize(uSun.xz)), -1., 1.)) * 1.55, 2.));
+    vec3 p = mix(vec3(.86, .50, .60), vec3(1.0, .68, .22), nr); p = mix(p, mix(vec3(.90, .50, .55), vec3(.98, .62, .24), nr), smoothstep(.02, .09, e)); p = mix(p, mix(vec3(.82, .50, .64), vec3(.95, .56, .36), nr), smoothstep(.09, .20, e));
+    p = mix(p, vec3(.69, .54, .77), smoothstep(.16, .29, e)); p = mix(p, vec3(.47, .56, .93), smoothstep(.26, .42, e)); p = ungrade(lin(mix(p, vec3(.30, .44, .88), smoothstep(.42, .8, e))));
+    c = mix(c, p, uDusk);
+  }
+  float evs = pow(s, 90.) * .55 + pow(s, 700.) * .8; c += mix(vec3(1.5, .95, .45) * (pow(s, 7.) * .28 + pow(s, 60.) * .7), vec3(1.5, 1.0, .10) * evs * .6 + vec3(9., 7.5, 4.) * smoothstep(.99958, .99970, s), uDusk);
   if (uNight > .001) { // the deep teal night of the four friends, with a few large stars
     vec3 n = mix(vec3(.012, .070, .115), vec3(.004, .020, .052), smoothstep(0., .55, h));
     vec2 g = vec2(atan(d.x, -d.z) * 22., d.y * 26.), id = floor(g), q = fract(g) - .5; float r = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
@@ -56,18 +65,21 @@ vec3 sky(vec3 d){
     vec2 g2 = vec2(al * 70., mw * 70.), i2 = floor(g2), q2 = fract(g2) - .5; float r2 = fract(sin(dot(i2, vec2(127.1, 311.7))) * 43758.5); q2 += (vec2(fract(r2 * 57.), fract(r2 * 91.)) - .5) * .6;
     n += (1. - uIn) * smoothstep(.06, .35, h) * (band * mix(vec3(.10, .10, .34), vec3(.42, .22, .50), smoothstep(.45, .7, dust.g)) + vec3(.8, .85, 1.) * smoothstep(.17, .03, length(q2)) * step(.80 - .35 * band, r2) * (.25 + 1.1 * fract(r2 * 13.)));
     if (uPlain > .001) { // the sky of the painting: orange on the horizon, rose, violet, then deep blue, and the Milky Way rising to the right
-      float gl = exp(-pow(acos(clamp(dot(f, normalize(uGlow.xz)), -1., 1.)) * 2.1, 2.)), e = d.y;
-      vec3 p = mix(vec3(.50, .31, .56), vec3(1.0, .68, .32), gl); p = mix(p, mix(vec3(.50, .31, .62), vec3(.95, .47, .36), gl), smoothstep(.012, .052, e)); p = mix(p, vec3(.53, .33, .80), smoothstep(.040, .082, e));
-      p = mix(p, vec3(.33, .27, .64), smoothstep(.062, .125, e)); p = mix(p, vec3(.075, .175, .47), smoothstep(.10, .19, e)); p = mix(p, vec3(.030, .135, .36), smoothstep(.17, .29, e)); p = ungrade(lin(mix(p, vec3(.022, .090, .265), smoothstep(.28, .48, e))));
-      p += vec3(1.9, .72, .12) * exp(-pow(max(e - .006, 0.) * 30., 2.)) * pow(gl, 3.);
+      float gl = exp(-pow(acos(clamp(dot(f, normalize(uGlow.xz)), -1., 1.)) * 3.0, 2.)), e = d.y * 1.28;
+      vec3 p = mix(vec3(.50, .31, .56), vec3(1.0, .57, .30), gl); p = mix(p, mix(vec3(.50, .31, .62), vec3(.95, .47, .36), gl), smoothstep(.012, .052, e)); p = mix(p, vec3(.53, .33, .80), smoothstep(.040, .082, e));
+      p = mix(p, vec3(.33, .27, .64), smoothstep(.062, .125, e)); p = mix(p, vec3(.075, .175, .47), smoothstep(.10, .19, e)); p = mix(p, vec3(.026, .130, .36), smoothstep(.17, .29, e)); p = ungrade(lin(mix(p, vec3(.018, .078, .255), smoothstep(.28, .48, e))));
+      p += vec3(1.5, .40, .05) * exp(-pow(max(e - .006, 0.) * 30., 2.)) * pow(gl, 3.);
       // long thin clouds, lit from below
-      float az = atan(d.x, -d.z); float st = texture2D(uNoise, vec2(az * .55, e * 7.5 + .2)).r * .65 + texture2D(uNoise, vec2(az * 1.3, e * 17.)).g * .35; p = mix(p, mix(vec3(.30, .085, .24), vec3(1.15, .36, .20), gl * smoothstep(.13, .01, e)), smoothstep(.54, .70, st) * smoothstep(.012, .035, e) * smoothstep(.13, .06, e) * .5);
+      float az = atan(d.x, -d.z); float st = texture2D(uNoise, vec2(az * .55, e * 7.5 + .2)).r * .65 + texture2D(uNoise, vec2(az * 1.3, e * 17.)).g * .35; p = mix(p, mix(vec3(.42, .11, .26), vec3(1.25, .34, .22), gl * smoothstep(.13, .01, e)), smoothstep(.54, .70, st) * smoothstep(.012, .035, e) * smoothstep(.13, .06, e) * .7);
       float w = dot(d, uWay), t = atan(dot(d, normalize(cross(uWay, uAlong))), dot(d, uAlong)); vec4 q1 = texture2D(uNoise, vec2(t * .55, w * 1.1 + .3)), q3 = texture2D(uNoise, vec2(t * 1.9, w * 3.1));
       float band2 = exp(-pow(w * (7.5 + 3. * q1.r) + (q1.g - .5) * .9, 2.)), core = exp(-pow(w * 17. + (q1.b - .5) * 1.6, 2.)) * smoothstep(.34, .62, q3.r * .6 + q1.r * .5), dark = smoothstep(.50, .66, q3.g * .6 + q1.b * .45) * exp(-pow(w * 13. + .25, 2.));
-      vec3 KNOTS = vec3(0.); for (int i = 0; i < 3; i++) { vec2 k = vec2(t, w) - (i == 0 ? vec2(.238, .006) : i == 1 ? vec2(.397, -.012) : vec2(.496, -.014)); float r2 = dot(k, k); KNOTS += vec3(.45, .50, 1.) * exp(-r2 * 1500.) * .20 + vec3(1.5, 1.2, 1.7) * exp(-r2 * 60000.) * 2.2; } // the three brightest places, where they are painted
-      float rise = smoothstep(.10, .30, e); p += rise * (band2 * vec3(.014, .045, .22) * (.3 + q1.r) + core * mix(vec3(.10, .20, .80), vec3(.42, .20, .70), smoothstep(.44, .60, q3.b * .5 + q1.g * .5)) * .26 * (.35 + 1.5 * smoothstep(.42, .66, texture2D(uNoise, vec2(t * 6.1, w * 7.3)).g)) + KNOTS) * (1. - .7 * dark);
-      for (int i = 0; i < 3; i++) { float k = 46. + 44. * float(i); vec2 s = vec2(az * k, asin(clamp(e, -1., 1.)) * k) + float(i) * 7.3, j = floor(s), o = fract(s) - .5; float h1 = fract(sin(dot(j, vec2(127.1, 311.7))) * 43758.5), h2 = fract(h1 * 57.3), h3 = fract(h1 * 91.7);
-        o += (vec2(h2, h3) - .5) * .7; float on = step(.86 - (.30 * band2 + .22 * core) * float(i), h1), r = .07 + .09 * h3 * h3; p += mix(vec3(.55, .72, 1.), vec3(1., .90, .80), step(.8, h2)) * on * smoothstep(r, .0, length(o)) * (.35 + 2.4 * pow(h3, 5.) + band2 * .5) * smoothstep(.06, .22, e); }
+      // along its spine the painting has a chain of bright clouds, white at heart, rose and violet around it, and a few great stars
+      vec3 KNOTS = vec3(0.); const vec4 KN[7] = vec4[7](vec4(.119, -.031, .5, 1.), vec4(.190, -.015, .55, 0.), vec4(.246, 0., 1., 0.), vec4(.307, -.007, .8, 1.), vec4(.404, -.005, 1., 0.), vec4(.458, -.003, .55, 1.), vec4(.504, 0., .9, 1.));
+      for (int i = 0; i < 7; i++) { vec2 k = vec2(t, w) - KN[i].xy; float r2 = dot(k, k) * (1. + 1.2 * (q3.g - .5)); KNOTS += KN[i].z * (mix(vec3(.30, .48, 1.5), vec3(.85, .34, 1.15), KN[i].w) * exp(-r2 * 1700.) * .24 + vec3(1.3, 1.15, 1.7) * (exp(-r2 * 30000.) * .7 + exp(-r2 * 160000.) * 3.)); }
+      float cl1 = texture2D(uNoise, vec2(t * 3.3, w * 4.7 + .4)).r, cl2 = texture2D(uNoise, vec2(t * 8.3, w * 9.1)).g, clump = smoothstep(.40, .74, cl1 * .58 + cl2 * .48), sp = exp(-pow(w * 24. + (q1.b - .5) * 2.0, 2.)) * smoothstep(.08, .34, t) * (.55 + 1.1 * smoothstep(.2, .5, t));
+      float rise = smoothstep(.10, .30, e); p += rise * (band2 * vec3(.006, .030, .15) * (.1 + q1.r) + smoothstep(.02, .30, t) * core * mix(vec3(.10, .22, .85), vec3(.46, .20, .74), smoothstep(.44, .60, q3.b * .5 + q1.g * .5)) * .30 * (.35 + 1.5 * clump) + sp * clump * clump * mix(vec3(.26, .42, 1.35), vec3(.90, .50, 1.15), smoothstep(.46, .66, cl2)) * .40 + KNOTS) * (1. - .6 * dark);
+      for (int i = 0; i < 3; i++) { float k = 74. + 62. * float(i); vec2 s = vec2(az * k, asin(clamp(e, -1., 1.)) * k) + float(i) * 7.3, j = floor(s), o = fract(s) - .5; float h1 = fract(sin(dot(j, vec2(127.1, 311.7))) * 43758.5), h2 = fract(h1 * 57.3), h3 = fract(h1 * 91.7);
+        o += (vec2(h2, h3) - .5) * .7; float on = step(.90 - (.24 * band2 + .30 * core) * (.5 + float(i) * .5), h1), r = .075 + .10 * h3 * h3; p += mix(vec3(.55, .72, 1.), vec3(1., .90, .80), step(.8, h2)) * on * smoothstep(r, .0, length(o)) * (.35 + 2.4 * pow(h3, 5.) + band2 * .5) * smoothstep(.06, .22, e); }
       n = mix(n, p, uPlain);
     }
     c = mix(c, n, uNight);
@@ -83,15 +95,15 @@ vec3 haze(vec3 c, vec3 wp, float amt){
   float sd = pow(sat(dot(v / d, uSun) * .5 + .5), 3.5);
   float gold = smoothstep(170., 420., d);
   vec3 air = mix(mix(vec3(.15, .20, .25), mix(vec3(.34, .29, .24), vec3(.98, .62, .28), sd), gold), mix(vec3(.055, .095, .185), vec3(.20, .20, .28), sd), smoothstep(1., 42., wp.y));
-  vec3 at = mix(vec3(.060, .045, .135), vec3(.26, .10, .17), exp(-pow(acos(clamp(dot(normalize(v.xz), normalize(uGlow.xz)), -1., 1.)) * 1.5, 2.)) * smoothstep(9., 0., wp.y)); // violet air between the trees of the plain
-  c = mix(c, at, uPlain * (1. - exp(-max(d - 15., 0.) * .030)) * .93);
+  vec3 at = mix(vec3(.050, .045, .125), vec3(.17, .085, .15), exp(-pow(acos(clamp(dot(normalize(v.xz), normalize(uGlow.xz)), -1., 1.)) * 1.5, 2.)) * smoothstep(9., 0., wp.y)); // violet air between the trees of the plain
+  c = mix(c, at, uPlain * (1. - exp(-max(d - 15., 0.) * .024)) * .90);
   return mix(c, mix(mix(air, vec3(.62, .26, .20), uDusk * .7), mix(vec3(.050, .026, .070), vec3(.006, .034, .055), uIn), uNight), f * .90 * (1. - uPlain));
 }
 vec3 amb(float up){ return mix(mix(mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5), mix(vec3(.004, .012, .020), vec3(.012, .040, .075), up * .5 + .5) + (1. - uIn) * mix(vec3(.050, .030, .030), vec3(.055, .050, .125), up * .5 + .5), uNight), mix(vec3(.030, .026, .040), vec3(.050, .060, .145), up * .5 + .5), uPlain); }
 // ---- the last light over the plain: warm, low, from the right; n toward it, k how freely it passes
 vec3 last(vec3 p, vec3 n, vec3 alb, float k){ // k: how freely it passes
   k *= smoothstep(20., 9., distance(p, cameraPosition)); return uPlain < .001 ? vec3(0.) : alb * vec3(3.2, 1.72, .62) * uPlain * pow(sat(dot(n, uLast) * .80 + .20), 2.2) * k; }
-float pool(vec3 p){ vec2 q = (p.xz - uPool.xy) / uPool.z; return exp(-dot(q, q)); }
+float pool(vec3 p){ vec2 q = (p.xz - uPool.xy) * vec2(.62, 1.25) / uPool.z; return exp(-dot(q, q)); }
 // ---- the torch: one real spot light with a shadow map. What it shines on and what hangs in the air use the same function.
 float torchSeen(vec3 p){
   vec3 d = uTP - p; vec4 q = uTM * vec4(p + d / max(length(d), .01) * .055, 1.); if (q.w <= 0.) return 0.;

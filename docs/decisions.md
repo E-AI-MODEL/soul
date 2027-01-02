@@ -37,3 +37,12 @@
 - The night illustration and the map draw the great tree differently. Each form is shown where its own source shows it, instead of one tree that matches neither.
 - The view looks along the line where the map has the fewest things in the way, but Telios stays. Removing a named place to match one painting would break the map.
 - The meadow first went over the triangle limit. The grass got a lighter far form; the limit stayed.
+
+## Closer to the sources, 2 Jan 2027
+
+- Borealis looks over the plain that carries its name, not towards Telios. That frees the horizon without removing a place from the map. This replaces the earlier viewpoint.
+- At that hour far land is drawn lower (0.36 of its height). This is an interpretation: the map enlarges mountains, the night illustration shows them as low hills. Bearing and order do not change, and by day nothing changes.
+- Tualu is seen from the beach, as painted. The whale is no longer in that picture, so the sentence there is about the sunset and the shells.
+- The map shows palms on the island, the sunset shows a wooded ridge. Both are kept: palms from the map, wood below them, seen only from the beach.
+- Fine forms of the beach and the glacier are separate files that load after arrival and are drawn only near their place. The entrance did not grow.
+- The meadow first went over the triangle limit on a wide screen (489 of 450 thousand). The far grass now ends sooner; the limit stayed.

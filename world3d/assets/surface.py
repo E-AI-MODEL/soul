@@ -9,6 +9,14 @@ import layout as L
 from common import *
 from terrain import log, poly_mask, up
 
+PF, PR = (np.array(v) for v in ((np.sin(L.PLAIN["head"]), -np.cos(L.PLAIN["head"])), (np.cos(L.PLAIN["head"]), np.sin(L.PLAIN["head"]))))
+
+
+def on_plain(x, z):
+    """across the picture (0..1) and how far off, seen from the reader's place on the Vlaktes van Borealis"""
+    a, b = x - L.PLAIN["eye"][0], z - L.PLAIN["eye"][1]; d = a * PF[0] + b * PF[1]; return .5 + (a * PR[0] + b * PR[1]) / (1.399 * np.maximum(d, 1.0)), d
+
+
 KINDS = ["king", "spar", "broad", "wide", "round", "conifer", "acacia", "palm", "blossom", "shrub", "rock", "dead", "tuft"]
 CROWN = {"king": (0.80, .62), "spar": (.26, 1.0), "broad": (0.36, 1.0), "wide": (0.48, 0.9), "round": (.40, 1.0), "conifer": (0.24, 1.0), "acacia": (0.62, 0.8), "palm": (0.4, 0.9), "blossom": (0.42, 0.95), "shrub": (0.7, 1.0), "rock": (0.7, 0.7)}
 
@@ -109,8 +117,12 @@ def scatter(H, l):
     for px, py, s in ((775, 400, 3.4), (850, 432, 2.3), (922, 322, 4.0), (1030, 348, 4.0), (1135, 350, 2.9), (1105, 392, 2.7), (1040, 445, 3.3), (1088, 414, 2.3), (880, 474, 0), (1085, 525, 1.9),
                       (1182, 512, 2.8), (700, 400, 2.6), (1000, 585, 2.8), (560, 268, 3), (1240, 560, 2.5)):
         if s:
-            a, b = px2w(np.array([px]), np.array([py]), 1.4)
+            a, b = px2w(np.array([px]), np.array([py]), 1.4); u, far = on_plain(a[0], b[0])
+            if 2 < far < 60 and abs(u - .5) < .60:   # the painted night view decides what stands in it
+                continue
             add("acacia", a, b, np.array([s * 1.45]), 0.1)
+    for u, far, s in ((.212, 24, 3.7), (.323, 31, 3.0), (.384, 42, 3.3), (.461, 40, 3.2), (.415, 46, 3.4), (.631, 38, 3.2), (.700, 43, 3.1), (.777, 31, 3.2), (.910, 26, 5.7), (.975, 34, 3.2), (.846, 44, 3.3), (.255, 45, 3.2)):
+        a = L.PLAIN["eye"] + PF * far + PR * (u - .5) * 2 * .4663 * 1.5 * far; add("acacia", a[:1], a[1:], np.array([s]), .05)   # as the night illustration has them
     add("king", L.KING[:1] + 0, L.KING[1:] + 0, np.array([7.2]), 0)
     add("spar", L.SPRUCE[:1] + 0, L.SPRUCE[1:] + 0, np.array([15.9]), 0); q = out["spar"][0]; out["spar"][0] = (q[0], q[1] + 8.0, *q[2:])
     # palms on Tualu and along the painted west coast
@@ -134,7 +146,7 @@ def scatter(H, l):
     k = (rng.random(len(x)) < 0.55 * hem + 0.62 * rags * smooth(-150, -110, z) + .16 * woods) & (G(slope, x, z) < 1) & (G(l["d"], x, z) > 1.8) & common_ok(x, z, 1, 1.8, 1.35) & (G(l["swamp"], x, z) < .3) | (rng.random(len(x)) < isl * .9)
     k &= G(l["vol"], x, z) < .8
     # the open plain of Borealis: the map leaves it bare around its name, and the night illustration paints only grass there
-    bx, bz = x - 2.9, z + 2.9; ahead = bx * .988 + bz * .156; k &= ~((ahead > -7) & (ahead < 44) & (np.abs(bz * .988 - bx * .156) < 9 + .80 * np.maximum(ahead, 0)))
+    u, far = on_plain(x, z); k &= ~((far > -4) & (far < 46) & (np.abs(u - .5) < .62)) & ~((far > 0) & (far < 80) & (np.abs(u - .5) < .55) & (G(H, x, z) > 3))
     add("shrub", x[k], z[k], np.where(rags[k] > .1, 1.35, 1.0), 0.45, 0.1)
     # rocks along the tide line and at the feet of the mountains
     x, z = jitter(2.1, rng)
@@ -147,6 +159,10 @@ def scatter(H, l):
     k &= rd[0] > 1.1
     k &= (G(l["vol"], x, z) < .3) & (G(H, x, z) < 5)
     add("rock", x[k], z[k], np.full(k.sum(), 1.15), 0.6, 0.18)
+    for k in ("shrub", "rock", "tuft"):
+        out[k] = [p for p in out[k] if not L.on_shore(p[0], p[2])]
+    for k in ("broad", "wide", "round", "conifer", "shrub", "blossom"):   # nothing grows high on the snow
+        out[k] = [p for p in out[k] if float(G(l["genv"], p[0], p[2])) < 2.6]
     return {k: np.array(v, np.float32).reshape(-1, 6) for k, v in out.items()}, dict(camp_forest=camp_forest, south=south, eloria=eloria, bergw=bergw)
 
 

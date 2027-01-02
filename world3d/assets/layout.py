@@ -56,8 +56,21 @@ ISLAND = {"c": np.array(px2w(146, 840, 0)), "r": 6.0}
 SWAMP = np.array(px2w(676, 312, 1.3))
 ARCH = np.array(px2w(385, 318, 1.6))
 KING = np.array(px2w(880, 466, 1.5))
+# where the night illustration of the Vlaktes van Borealis is seen from: south-east of the Koningsboom, looking just west of north over the plain
+# that carries the name on the map, so the tree stands at the left edge as painted; and the low mound at its foot
+_h = np.radians(-7.0); _b = _h - np.radians(33.0)
+PLAIN = {"head": float(_h), "eye": KING - 9.6 * np.array([np.sin(_b), -np.cos(_b)]), "tall": (-.5, -.2)}
+_F, _R = np.array([np.sin(_h), -np.cos(_h)]), np.array([np.cos(_h), np.sin(_h)])
+MOUND = {"c": PLAIN["eye"] + _F * 6.75 + _R * -4.85, "r": (1.12, .70), "h": .56}
+# where the sunset over Tualu is seen from: the beach of the mainland across from the island, under the palm that the map draws there
+SHORE = {"head": float(np.radians(196.0)), "eye": np.array([-39.23, 23.01])}
 SPRUCE = np.array(px2w(604, 502, 1.6))
 WHALE = np.array(px2w(390, 872, 0))
 
 # the last stretch of the camera journey, from the pool's middle (see src/camera.ts): nothing may grow here
 APPROACH = [(-43, 14), (-28, 6.2), (-20.5, -.5), (-14, -.9), (-9.6, 1.0), (-6.9, 3.4), (-5.1, 4.8)]
+
+
+def on_shore(x, z):
+    """the sand in front of the reader on the beach: nothing of the wood's undergrowth may stand there"""
+    h = SHORE["head"]; a, b = x - SHORE["eye"][0], z - SHORE["eye"][1]; d = a * np.sin(h) - b * np.cos(h); return (d > -2.8) & (d < 9) & (np.abs(a * np.cos(h) + b * np.sin(h)) < 1.5 + .87 * np.maximum(d, 0))
