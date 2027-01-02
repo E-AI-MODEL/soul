@@ -1,0 +1,132 @@
+[
+  {
+    "id": "otis",
+    "source_commit": "fad3a8727e4c789dea8787600f28658430798f2f",
+    "source_path": "research/otis/light.glb",
+    "source_sha256": "93b1e2f4c162e52de9d1202149cc719b2fe2f6d907baedd42cfd577f403c8093",
+    "triangles": 14502,
+    "delivery": [
+      {
+        "name": "otis-0.jpg",
+        "sha256": "c04405db31449e38aaab5cc324acff582c8e8bac8ddd313321214e92ab512649",
+        "bytes": 24606
+      },
+      {
+        "name": "otis-1.jpg",
+        "sha256": "bc7d8aa0b2f4b4065ee96d4c67c771d36f6faed959bf8e39f53c6bd5a29d6893",
+        "bytes": 2922
+      },
+      {
+        "name": "otis.glb",
+        "sha256": "6200210999c01b7b10050b63d99ed35f1fc2eaff03b1a1bbb2a9455124e48500",
+        "bytes": 407092
+      }
+    ],
+    "approval": "prototype-only"
+  },
+  {
+    "id": "uliya",
+    "source_commit": "ae0414a176b954c8f081d18ef6193698b57bed0a",
+    "source_path": "research/uliya/uliya-small.glb",
+    "source_sha256": "130df87217576598c97531f3f2154cfd2199fbcb9548a0ffd3f63d72642ff3af",
+    "triangles": 22596,
+    "delivery": [
+      {
+        "name": "uliya-0.jpg",
+        "sha256": "77792f60d551bd4ca05a070a4ff14fcadb24402156505e8a5d0f7e641a870c76",
+        "bytes": 513074
+      },
+      {
+        "name": "uliya-1.jpg",
+        "sha256": "1b1a707d88debdab593fd7f2c3e6dc0e964572b11ea9eead8d430e934baa2092",
+        "bytes": 359937
+      },
+      {
+        "name": "uliya-2.jpg",
+        "sha256": "ad34d4d56c64458c2ed2246c1904be50016412360cc8b193662262882995fba6",
+        "bytes": 50173
+      },
+      {
+        "name": "uliya.glb",
+        "sha256": "fe168ace1cca837192f8c78a4b924632b20364d985a3f0ba436d301a152be1dd",
+        "bytes": 850024
+      }
+    ],
+    "approval": "prototype-only"
+  },
+  {
+    "id": "stoffel",
+    "source_commit": "6febdcaf14ea212ee1cdf9d10b6ae49ca81f5efe",
+    "source_path": "research/stoffel-sculpt/glb/stoffel-licht.glb",
+    "source_sha256": "367bbfdeb3a2959eca88a7a20cec439177f77f3f73fb7c5c3ff4f547fbd1863a",
+    "triangles": 21355,
+    "delivery": [
+      {
+        "name": "stoffel-0.webp",
+        "sha256": "56e0ffc6f2f6c73e593cb013ebcca7ac2e626971a71a17011bd899d45a450efb",
+        "bytes": 155392
+      },
+      {
+        "name": "stoffel-1.webp",
+        "sha256": "4cc2956589b3e987f397c611ef215f4aba70e4e3801120e0d3cc3175b4cd8c3c",
+        "bytes": 34356
+      },
+      {
+        "name": "stoffel-2.webp",
+        "sha256": "09644e7c3e8cf780478978a24a7731d623c9ee6fffd2ec109f5fcb1b436c1a41",
+        "bytes": 71870
+      },
+      {
+        "name": "stoffel-3.webp",
+        "sha256": "b0f0dc988e2dca99f407d7a43befb3cc4b9973d74e318fdfcf846491b25e7251",
+        "bytes": 1596
+      },
+      {
+        "name": "stoffel-4.webp",
+        "sha256": "65a8714a7f0e98c37d3d01ac6fafdc9cd96e34fa056c69f1b857cb02652b2290",
+        "bytes": 4952
+      },
+      {
+        "name": "stoffel-5.webp",
+        "sha256": "25a529ff3cbf95c692aea2a5b9d691482de26771551baa9b21b515f334d49468",
+        "bytes": 4852
+      },
+      {
+        "name": "stoffel-6.webp",
+        "sha256": "277cefffe2578ca8a74cd18e162e216652424bf0feb0a0eb9476fb46b7449a53",
+        "bytes": 144604
+      },
+      {
+        "name": "stoffel-7.webp",
+        "sha256": "c8cceec9bb12e847b0a3aa930915a5fdcd7ef6c5c7a89f6cdba894aae178a5f0",
+        "bytes": 28832
+      },
+      {
+        "name": "stoffel-8.webp",
+        "sha256": "67ce8062dc0c06f2ed1d271f953ebd944e9b56ffde0e147bdc54187a5b45630b",
+        "bytes": 98032
+      },
+      {
+        "name": "stoffel.glb",
+        "sha256": "7c7ca363ae19b3fa23d8a1c9d67e65313c16137b258b5ad4daf863a4b66d41d5",
+        "bytes": 622360
+      }
+    ],
+    "approval": "prototype-only"
+  },
+  {
+    "id": "lio",
+    "source_commit": "9deb5e4cf8096a8dc4df379ce87993bfd63345be",
+    "source_path": "research/vormstudies/Lio.blend",
+    "source_sha256": "bb9abdc382dae67e134088a99bce065834f2a6180fd651a078cd17481b91e7f8",
+    "triangles": 85916,
+    "delivery": [
+      {
+        "name": "lio.glb",
+        "sha256": "ffcfc98b2fbac471bd8c3829b4fbbb971a41e04a436512a13cab89a1ff1d643b",
+        "bytes": 1946564
+      }
+    ],
+    "approval": "prototype-only"
+  }
+]

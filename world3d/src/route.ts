@@ -14,6 +14,7 @@ export class Route {
   constructor(public w: World, public t: Things) {}
   shape(aspect: number) { this.aspect = aspect; }
   shot(id: string): Shot {
+    const model=this.t.friends.shot(id,this.aspect);if(model)return model;
     const s = spot(id)!, j = this.w.journey, tall = clamp((1.35 - this.aspect) / .85);
     if (id === 'kamp') return j.arrive; if (id === 'wereld') return j.over;
     if (s.kind === 'plek') { if (s.tall && tall > .5) return { pos: V(...(s.tall.eye as [number, number, number])), tgt: V(...(s.tall.aim as [number, number, number])), fov: s.tall.fov, roll: 0 }; const e = V(...(s.eye as [number, number, number])), a = V(...(s.aim as [number, number, number])); return { pos: e.addScaledVector(e.clone().sub(a).setY(2).normalize(), tall * (s.close ? 0 : 5)), tgt: a, fov: lerp(s.fov ?? 50, s.close ? 74 : 64, tall), roll: 0 }; }
@@ -29,11 +30,11 @@ export class Route {
   }
   /** the same shot, looked around in */
   turned(s: Shot, k = 1): Shot {
-    const l = this.look, d = s.tgt.clone().sub(s.pos), r = d.length(), yaw = Math.atan2(d.x, d.z) - l.yaw * k, p = clamp(Math.asin(d.y / r) + l.pitch * k, -1.25, 1.50);
+    const l = this.look, orbit=this.t.friends.orbit(s,l.yaw*k,l.pitch*k,l.zoom*k);if(orbit)return orbit; const d = s.tgt.clone().sub(s.pos), r = d.length(), yaw = Math.atan2(d.x, d.z) - l.yaw * k, p = clamp(Math.asin(d.y / r) + l.pitch * k, -1.25, 1.50);
     if (Math.abs(d.y / r) > .97) return s;
     return { pos: s.pos.clone(), tgt: s.pos.clone().add(V(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)).multiplyScalar(r)), fov: s.fov * (1 - .38 * l.zoom * k), roll: s.roll };
   }
-  limits(id: string) { return ['borealis','heelal'].includes(id) ? { yaw: 3.2, pitch: 1.45 } : id === 'wereld' ? { yaw: .8, pitch: .28 } : spot(id)!.kind === 'plek' ? { yaw: id === 'kamp' ? 3.4 : 1.2, pitch: .5 } : { yaw: .12, pitch: .08 }; }
+  limits(id: string) { if(this.t.friends.active===id)return {yaw:Math.PI,pitch:.6}; return ['borealis','heelal'].includes(id) ? { yaw: 3.2, pitch: 1.45 } : id === 'wereld' ? { yaw: .8, pitch: .28 } : spot(id)!.kind === 'plek' ? { yaw: id === 'kamp' ? 3.4 : 1.2, pitch: .5 } : { yaw: .12, pitch: .08 }; }
   flight(from: Shot, to: Shot, a: string, b: string): Flight {
     const d = from.pos.distanceTo(to.pos), c = this.w.journey.camp, out = [V(c.x - 3.0, c.y + 2.7, c.z + 6.7), V(c.x - 4.2, c.y + 8.5, c.z + 13)], inCamp = (id: string) => id === 'kamp' || spot(id)!.up === 'kamp', via: THREE.Vector3[] = [];
     const atlas = a === 'wereld' || b === 'wereld';

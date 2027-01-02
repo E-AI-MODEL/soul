@@ -1,0 +1,29 @@
+name: SOUL provisional friends browser
+on:
+  pull_request:
+    paths:
+      - 'world3d/src/**'
+      - 'source/public/assets/friends/**'
+      - 'tests/friends*.mjs'
+      - '.github/workflows/friends-preview.yml'
+permissions:
+  contents: read
+jobs:
+  real-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build.py && python3 scripts/validate.py
+      - run: npm install --no-save --ignore-scripts playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/friends-navigation.mjs && node tests/friends-preview.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: friends-actual-browser-renders
+          path: friend-screenshots/
+          if-no-files-found: warn
+          retention-days: 30
