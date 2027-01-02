@@ -48,7 +48,6 @@ for n in Lio Uliya; do
   blender -b --python-exit-code 1 -P "$d/studies.py" -- "$n"
   blender -b "$d/$n.blend" --python-exit-code 1 -P "$d/clay.py"
   blender -b "$d/$n.blend" --python-exit-code 1 -P "$d/fur.py"
-  blender -b "$d/$n.blend" --python-exit-code 1 -P "$d/fur.py"
 done
 git fetch origin research/otis-source-sculpt
 export OTIS_SCRIPT=$(mktemp)
