@@ -50,7 +50,7 @@ let cuePage = 0, cueSince = performance.now(), cueFade = 0, cueTimer = 0, cueAlp
 let cueKey = '',worldCueKey='',worldCueHot=''; const links = new Map<string,HTMLAnchorElement>();
 const brandNames = Array.from(document.querySelectorAll<HTMLElement>('.soul-name'));
 let mapSeen = false, filmMapOnly = false;
-let filmRunning = false, filmTimer = 0, lastProgress = 0, introWatch = 0;
+let filmRunning = false, filmTimer = 0, filmGeneration=0, lastProgress = 0, introWatch = 0;
 let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0, slowWindows = 0, fastWindows = 0;
 const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
 
@@ -231,19 +231,32 @@ function keepsUp() {
   return best <= 250;
 }
 function stopFilm() {
-  if (!filmRunning) return; filmRunning = false; clearTimeout(filmTimer);
-  film.pause(); film.hidden = true; filmStart.hidden=true;film.onplaying=null;film.ontimeupdate=null;film.onloadedmetadata=null;film.classList.remove('kaartfilm');film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
+  if (!filmRunning) return; filmRunning = false; filmGeneration++; clearTimeout(filmTimer);
+  // A canceled film can still deliver a promise rejection or media event.
+  // Detach old handlers before aborting the decoder; never affect the next trip.
+  film.onended=null;film.onerror=null;film.onplaying=null;film.ontimeupdate=null;film.onloadedmetadata=null;filmStart.onclick=null;
+  film.pause(); film.hidden = true; filmStart.hidden=true;film.classList.remove('kaartfilm');film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
 }
 function finishFilm(completed=false) { if (!filmRunning) return; const only=filmMapOnly;stopFilm();filmMapOnly=false;if(completed)mapSeen=true;const id=completed||only?'wereld':'kamp';if(id==='wereld')history.replaceState(null,'','#wereld');if(flat){goal=id;state();void picture(id);}else enter(id); }
 function playFilm(mapOnly=false) {
   if(filmRunning||calm.matches||(!mapOnly&&(here!=='nacht'||goal||flat))||(mapOnly&&!flat))return;
-  filmMapOnly=mapOnly;if(mapOnly)goal='wereld';filmRunning = true; document.body.dataset.film = ''; t0 = -1; cancelAnimationFrame(raf); raf = 0;
+  filmMapOnly=mapOnly;if(mapOnly)goal='wereld';filmRunning = true; const generation=++filmGeneration,active=()=>filmRunning&&generation===filmGeneration;
+  document.body.dataset.film = ''; t0 = -1; cancelAnimationFrame(raf); raf = 0;
   canvas.classList.remove('aan'); tekst.textContent = ''; film.hidden = false;
-  const path = BASE + 'beeld/intro-' + (upright.matches ? 'staand' : 'liggend');
+  // Sequential, smaller map clip: WebKit may need byte ranges to seek into
+  // the full film, and the asynchronous seek loses the reader's gesture.
+  const path = BASE + 'beeld/' + (mapOnly?'kaart-':'intro-') + (upright.matches ? 'staand' : 'liggend');
   for (const ext of ['mp4', 'webm']) { const source = document.createElement('source'); source.src = path + '.' + ext; source.type = 'video/' + ext; film.append(source); }
-  if(mapOnly)film.classList.add('kaartfilm');film.load(); film.playbackRate = proef ? Math.min(proef, 4) : 1;
-  film.onended = ()=>finishFilm(true); film.onerror = ()=>finishFilm(); film.ontimeupdate=()=>{brand(film.currentTime);film.classList.toggle('kaartfilm',film.currentTime>=9.3);}; film.onplaying=()=>{filmStart.hidden=true;clearTimeout(filmTimer);const duration=Number.isFinite(film.duration)?film.duration:21;filmTimer=window.setTimeout(()=>finishFilm(),Math.max(8000,(duration-film.currentTime)/film.playbackRate*1000+5500));};
-  const play=()=>film.play().catch(()=>{if(filmRunning){filmStart.hidden=false;filmStart.focus({preventScroll:true});}});filmStart.onclick=()=>{void play();};if(mapOnly){film.onloadedmetadata=()=>{film.currentTime=9.3;void play();};filmTimer=window.setTimeout(()=>finishFilm(),12000);}else void play();state();
+  if(mapOnly){film.classList.add('kaartfilm');brand(9.3);}
+  film.onended = ()=>{if(active())finishFilm(true);}; film.onerror = ()=>{if(active())finishFilm();};
+  film.ontimeupdate=()=>{if(!active())return;if(!mapOnly)brand(film.currentTime);film.classList.toggle('kaartfilm',mapOnly||film.currentTime>=9.3);};
+  film.onplaying=()=>{if(!active())return;filmStart.hidden=true;clearTimeout(filmTimer);const duration=Number.isFinite(film.duration)?film.duration:mapOnly?9:21;filmTimer=window.setTimeout(()=>{if(active())finishFilm();},Math.max(8000,(duration-film.currentTime)/film.playbackRate*1000+5500));};
+  film.load();film.playbackRate = proef ? Math.min(proef, 4) : 1;
+  const play=()=>film.play().catch(()=>{if(active()){clearTimeout(filmTimer);filmStart.hidden=false;filmStart.focus({preventScroll:true});}});
+  filmStart.onclick=()=>{if(active())void play();};
+  if(mapOnly)filmTimer=window.setTimeout(()=>{if(active())finishFilm();},15000);
+  // Start directly within the same tap where possible, not in a metadata callback.
+  void play();state();
 }
 function noWorld() {
   const interruptedOpening=openingTour;

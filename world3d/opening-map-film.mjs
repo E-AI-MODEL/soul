@@ -24,5 +24,10 @@ try {
   call('ffmpeg',['-hide_banner','-loglevel','error','-y','-i',base+'.mp4','-framerate',String(fps),'-i',frames+'/%03d.jpg','-filter_complex','[0:v]fps=20,setpts=PTS-STARTPTS,setsar=1,fade=t=out:st=9.0:d=0.3[a];[1:v]fps=20,setpts=PTS-STARTPTS,setsar=1,fade=t=in:st=0:d=0.3[b];[a][b]concat=n=2:v=1:a=0,format=yuv420p[v]','-map','[v]','-an','-c:v','libx264','-preset','medium','-crf','25','-movflags','+faststart',mp4]);
   call('ffmpeg',['-hide_banner','-loglevel','error','-y','-i',mp4,'-an','-c:v','libvpx-vp9','-b:v','0','-crf','34','-deadline','good','-cpu-used','4',webm]);
   fs.renameSync(mp4,base+'.mp4');fs.renameSync(webm,base+'.webm');console.log(kind,'extended',fs.statSync(base+'.mp4').size,fs.statSync(base+'.webm').size);
+  // A separate sequential map clip avoids seeking into the torch film on
+  // Safari/WebKit and fetches only the wanted segment. Same source frames.
+  const kaart=out+'/kaart-'+kind;
+  call('ffmpeg',['-hide_banner','-loglevel','error','-y','-framerate',String(fps),'-i',frames+'/%03d.jpg','-vf','fps=20,setpts=PTS-STARTPTS,setsar=1,fade=t=in:st=0:d=0.3,format=yuv420p','-an','-c:v','libx264','-preset','medium','-crf','25','-movflags','+faststart',kaart+'.mp4']);
+  call('ffmpeg',['-hide_banner','-loglevel','error','-y','-i',kaart+'.mp4','-an','-c:v','libvpx-vp9','-b:v','0','-crf','34','-deadline','good','-cpu-used','4',kaart+'.webm']);
  }
 }finally{s.close();}

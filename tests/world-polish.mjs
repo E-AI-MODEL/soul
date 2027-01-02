@@ -31,7 +31,10 @@ try {
    await h.goto(s.url+'/',{waitUntil:'commit'});await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);
    const campUrl=h.url();await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>!document.querySelector('#introfilm').hidden&&document.querySelector('#introfilm').classList.contains('kaartfilm'));assert(h.url().endsWith('#wereld'));
    await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis&&document.querySelector('#introfilm').hidden);assert.equal(h.url(),campUrl);
-   await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>document.querySelector('#introfilm').currentTime>10.2&&document.querySelector('#introfilm').classList.contains('kaartfilm'));await h.waitForFunction(()=>document.body.dataset.plek==='wereld'&&!document.body.dataset.reis);await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);assert.equal(h.url(),campUrl);await h.close();
+   await h.locator('[data-naar="wereld"]').click();
+   await h.waitForFunction(()=>{const v=document.querySelector('#introfilm');return !v.hidden&&(v.currentTime>.9||!document.querySelector('#filmstart').hidden);});
+   if(await h.locator('#filmstart').isVisible())await h.locator('#filmstart').click();
+   await h.waitForFunction(()=>{const v=document.querySelector('#introfilm');return v.currentTime>.9&&v.currentSrc.includes('/kaart-')&&v.classList.contains('kaartfilm');}).catch(async e=>{throw new Error('MAP_ONLY '+JSON.stringify(await h.evaluate(()=>{const v=document.querySelector('#introfilm');return {state:document.body.dataset.plek,journey:document.body.dataset.reis,src:v.currentSrc,time:v.currentTime,ready:v.readyState,network:v.networkState,paused:v.paused,error:v.error?.message,button:!document.querySelector('#filmstart').hidden};})),{cause:e});});await h.waitForFunction(()=>document.body.dataset.plek==='wereld'&&!document.body.dataset.reis);await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);assert.equal(h.url(),campUrl);await h.close();
   }finally{await b.close();}
   console.log('WORLD_POLISH',name,'SOUL names, complete film, three cues, sparkle fade, twelve destinations pass');
  }
