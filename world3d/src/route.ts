@@ -23,6 +23,8 @@ export class Route {
   }
   /** where the butterfly for a spot hovers, seen from another spot */
   private mark(id: string, from: string) {
+    // Departure into space: an independent document, never a fake terrain destination.
+    if(id==='zonnestelsel'){const s=this.shot(from),d=s.tgt.clone().sub(s.pos).normalize(),right=new THREE.Vector3().crossVectors(d,V(0,1,0)).normalize();return s.pos.clone().addScaledVector(d,5).addScaledVector(right,1.05);}
     if (from === 'wereld') return V(...(spot(id)!.fly as [number, number, number])); if(id==='borealis'){const p=spot(id)!.fly!;return V(p[0],p[1],p[2]);} if(id==='heelal'){const s=this.shot(from),d=s.tgt.clone().sub(s.pos).normalize();return s.pos.clone().addScaledVector(d,5).add(V(0,2.0,0));} const c = this.w.journey.camp;
     if (id === 'wereld') return V(c.x - 2.4, c.y + 4.35, c.z - 3.2); // high between the trees: the way up
     const a = this.t.art.get(id)!; return a.tilt ? a.pos.clone().add(V(id === 'boek' ? -.34 : 0, id === 'boek' ? .66 : .42, -.1)) : a.pos.clone().add(V(0, (a.lift + a.h / 2) + .34 * a.scale, 0)).add(V(Math.sin(a.yaw), 0, Math.cos(a.yaw)).multiplyScalar(.3));

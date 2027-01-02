@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#061029">
+<title>Het zonnestelsel · SOUL</title>
+<meta name="description" content="Vlieg tussen de acht planeten en ontdek de Melkweg in SOUL.">
+<link rel="stylesheet" href="sterren.css">
+<script defer src="sterren.js"></script>
+</head>
+<body>
+<main id="wereld" aria-label="Het zonnestelsel en de Melkweg">
+  <a id="terug" class="terug" href="/#heelal" aria-label="Terug naar het heelal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg><span>Terug naar het heelal</span></a>
+  <canvas id="ruimte" aria-label="Driedimensionaal zonnestelsel. Sleep om rond te kijken. Kies een planeet via de lijst of tik op de planeet." tabindex="0" hidden></canvas>
+  <header id="titel" hidden><h1 id="naam">Het zonnestelsel</h1><p id="hint">Tik op een planeet om dichterbij te komen.</p></header>
+  <section id="kaart" aria-label="Ontdekking" aria-live="polite" hidden><button id="kaartSluit" class="sluit" type="button" aria-label="Tekst sluiten">×</button><h2 id="kaartNaam"></h2><p id="kaartTekst"></p></section>
+  <button id="kies" class="ronde" type="button" hidden aria-expanded="false" aria-controls="keuze" aria-label="Kies een hemellichaam"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-36 12 12)"/></svg></button>
+  <section id="keuze" aria-label="Kies een hemellichaam" hidden><button id="keuzeSluit" class="sluit" type="button" aria-label="Keuze sluiten">×</button><h2>Waarheen?</h2><nav id="planeten" aria-label="Planeten in volgorde van de zon"></nav></section>
+  <button id="pauze" class="ronde" type="button" hidden aria-label="Beweging pauzeren" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M9 6v12M15 6v12"/><path class="play" d="M9 6l10 6-10 6z"/></svg></button>
+  <button id="vlinder" type="button" hidden><img src="/assets/wereld/vlinder-plat.svg" alt=""><span>Naar de Melkweg</span></button>
+  <button id="zonMarker" type="button" hidden aria-label="Hier staat onze zon in de Melkweg">Onze zon</button>
+  <p id="schaal" hidden><span>Groottes, afstanden en bewegingen niet op schaal.</span> <a href="bronnen.html">Over dit model</a></p>
+  <section id="terugval" aria-label="Lees en ontdek"><h1>De ruimte wacht op je.</h1><p class="lead">Tussen de sterren ligt ons zonnestelsel. De acht planeten draaien rond de zon.</p>
+    <img class="poster" src="zonnestelsel.webp" alt="Vooraf gerenderd schematisch 3D-zonnestelsel met acht planeetbanen.">
+    <p>Vanaf de zon naar buiten:</p>
+    <div class="leesplaneten">
+      <details><summary>1. Mercurius</summary><p>De kleinste planeet staat het dichtst bij de zon.</p></details>
+      <details><summary>2. Venus</summary><p>Onder haar dikke wolken is het heter dan in een oven.</p></details>
+      <details><summary>3. Aarde</summary><p>Onze thuisplaneet. Daar kennen we leven.</p></details>
+      <details><summary>4. Mars</summary><p>De rode kleur komt van ijzerhoudend stof.</p></details>
+      <details><summary>5. Jupiter</summary><p>De grootste planeet. De rode vlek is een enorme storm.</p></details>
+      <details><summary>6. Saturnus</summary><p>De brede ringen bestaan uit ijs- en steendeeltjes.</p></details>
+      <details><summary>7. Uranus</summary><p>Deze ijsreus draait bijna op zijn zij.</p></details>
+      <details><summary>8. Neptunus</summary><p>De verste planeet vanaf de zon.</p></details>
+    </div>
+    <h2>Onze Melkweg</h2><img class="poster" src="melkweg.webp" alt="Vooraf gerenderd schematisch spiraalmodel van de Melkweg."><p>Onze zon is één van de vele miljarden sterren. Dit is een model, geen foto. Afstanden, groottes en bewegingen zijn niet op schaal.</p>
+    <p><a href="bronnen.html">Over dit model</a> · <a href="/#heelal">Terug naar het heelal</a></p>
+  </section>
+  <p id="status" class="vh" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>
