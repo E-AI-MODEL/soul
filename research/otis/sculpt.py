@@ -18,7 +18,7 @@ neck = np.ptp(depth["95"]) / 2
 skull = np.ptp(depth["155"]) / 2
 stoneZ = depth["75"][1] + 9
 R = Rotation.from_euler("zy", [15, -9], degrees=True).as_matrix()
-O = np.array([-9, 151, 3])
+O = np.array([-7.7, 150, 3])
 
 
 def head(v):
@@ -54,9 +54,10 @@ def field(x, y, z):
     # Pear, neck, folded haunch, hock
     m = abs(x)
     d = ball(x, y, z, 0, 43, 0, 35, 45, hip)
-    d = join(d, ball(x, y, z, 0, 92, 0, 27, 48, neck + 5), 15)
-    d = join(d, ball(m, y, z, 30, 29, 1, 18, 25, 27), 6)
-    d = join(d, ball(m, y, z, 32, 6, 20, 15, 9, 18), 4)
+    d = join(d, ball(x, y, z, 0, 90, -1, 29.6, 48, neck + 6), 15)
+    d = join(d, ball(m, y, z, 30, 27, -2, 19.4, 27.8, 30), 6)
+    d = join(d, ball(m, y, z, 20, 45, -14, 20, 30, 19), 8)
+    d = join(d, ball(m, y, z, 32, 6, 20, 16.5, 9, 18), 4)
     for i in range(5):
         d = join(
             d,
@@ -75,19 +76,19 @@ def field(x, y, z):
         )
     # Curved, flattened swimming tail
     path = [
-        (0, 21, -23, 19),
-        (-10, 16, -42, 16),
-        (-30, 15, -53, 15),
-        (-56, 15, -57, 14),
-        (-78, 13, -55, 11),
-        (-92, 10, -52, 7),
+        (1, 19, -25, 21),
+        (-8, 15, -44, 18),
+        (-30, 14, -54, 15.5),
+        (-56, 14.8, -57, 14.25),
+        (-78, 13, -55, 11.5),
+        (-92, 12, -52, 7),
     ]
     tail = 999
     for (a, b, c, i), (e, f, g, j) in zip(path, path[1:]):
         tail = np.minimum(tail, segment(x, y * 1.13, z, (a, b, c), (e, f, g), i, j))
-    d = join(d, tail, 9)
+    d = join(d, tail, 13)
     # Elbow to wrist, sculpted around the pebble
-    d = join(d, segment(m, y, z, (22, 97, 4), (28, 68, 25), 10, 11), 8)
+    d = join(d, segment(m, y, z, (21, 95, 4), (28, 68, 25), 9.5, 11), 8)
     d = join(d, segment(m, y, z, (28, 68, 25), (17, 64, 40), 11, 9), 6)
     for i in range(3):
         d = join(
@@ -107,15 +108,15 @@ def field(x, y, z):
     # Vault, cheeks, chin. Recessed orbits and pinnae.
     u, v, w = local(x, y, z)
     u = abs(u)
-    h = ball(u, v, w, 0, 1, 0, 45, 42, skull)
-    h = join(h, ball(u, v, w, 20, -14, 13, 29, 20, 26), 9)
-    h = join(h, ball(u, v, w, 0, -24, 32, 22, 10, 17), 6)
-    h = join(h, ball(u, v, w, 10, -19, 45, 15, 10, 13), 1.2)
-    h = join(h, ball(u, v, w, 0, -12, 38, 14, 14, 14), 5)
+    h = ball(u, v, w, 0, 1.5, -1, 45, 43, skull + 2.5)
+    h = join(h, ball(u, v, w, 20, -12.25, 14, 28.8, 19.25, 26), 8)
+    h = join(h, ball(u, v, w, 0, -24, 31, 21, 10.6, 16), 4)
+    h = join(h, ball(u, v, w, 11.5, -18, 46, 13.8, 10.5, 15), 0.8)
+    h = join(h, ball(u, v, w, 0, -10, 37, 14, 13, 15), 3)
     h = -join(-h, ball(u, v, w, 21, 1, 34, 11.5, 10, 10), 2.2)
     h = join(h, ball(u, v, w, 21, 10, 25, 13, 7, 8), 5)
-    h = join(h, ball(u, v, w, 40, 23, 0, 12, 13, 8), 4)
-    h = -join(-h, ball(u, v, w, 41, 23, 7, 8, 9, 7), 2)
+    h = join(h, ball(u, v, w, 40, 22, 0, 11.8, 13, 8), 4)
+    h = -join(-h, ball(u, v, w, 41, 22, 7, 8, 9, 7), 2)
     return np.maximum(0.05 - y, join(d, h, 10))
 
 
@@ -145,15 +146,15 @@ def paint(v):
         r = np.clip(t, 0, 1)[:, None]
         c[:] = c * (1 - r) + np.array(color) * r
 
-    brush((y - 105) / 90, [157, 94, 62])
-    brush((52 - y) / 35, [131, 74, 44])
+    brush((y - 105) / 90, [178, 111, 74])
+    brush((52 - y) / 35, [110, 55, 26])
     brush(
         (23 - abs(x) - 0.003 * (y - 60) ** 2)
         / 6
         * np.clip((z - 10) / 10, 0, 1)
         * (y < 120)
         * (z < 41),
-        [243, 196, 153],
+        [238, 189, 145],
     )
     brush(
         np.minimum((z - 25) / 8, (84 - y) / 5) * np.clip((y - 50) / 5, 0, 1),
@@ -166,11 +167,11 @@ def paint(v):
     )
     brush(
         np.minimum.reduce([(w - 40) / 4, (-b - 8) / 4, (26 - a) / 4, (y - 102) / 5]),
-        [255, 241, 211],
+        [255, 224, 187],
     )
     brush(
         1.45 - ((a - 20) / 14) ** 2 - ((b - 1) / 13) ** 2 - ((w - 33) / 15) ** 2,
-        [91, 44, 26],
+        [113, 57, 33],
     )
     brush(
         (1 - ((a - 41) / 9) ** 2 - ((b - 23) / 10) ** 2 - ((w - 4) / 9) ** 2) * 2,
@@ -201,7 +202,7 @@ def paint(v):
     )
     brush(
         np.minimum.reduce([(y - 125) / 8, (w - 19) / 6, (b - 11) / 6, (27 - a) / 12])
-        * 0.32,
+        * 0.12,
         [98, 46, 25],
     )
     brush(
@@ -216,6 +217,36 @@ def paint(v):
         * 0.4,
         [154, 90, 62],
     )
+    # Warm guard hair along temples, ear rims and the crown.
+    brush(np.clip((b - 31) / 11, 0, 1) * np.clip((y - 130) / 15, 0, 1), [202, 136, 97])
+    brush(
+        np.clip((a - 42) / 9, 0, 1)
+        * np.clip((y - 116) / 12, 0, 1)
+        * np.clip((b + 6) / 10, 0, 1),
+        [201, 130, 88],
+    )
+    # Directional root-to-tip variation at the shoulder and cheek edges.
+    brush(
+        np.minimum.reduce([(abs(x) - 24) / 7, (y - 78) / 10, (125 - y) / 16]) * 0.35,
+        [195, 124, 78],
+    )
+    brush(
+        np.minimum.reduce([(a - 39) / 8, (-b - 4) / 9, (w - 1) / 8, (y - 110) / 10])
+        * 0.68,
+        [255, 229, 192],
+    )
+    # Shadow in the cleft below the paired whisker pads.
+    brush(
+        np.minimum.reduce([(w - 40) / 6, (-b - 25) / 4, (21 - a) / 6, (y - 100) / 9])
+        * 0.35,
+        [141, 78, 48],
+    )
+    # Keep the muzzle cleft and the dark orbital fold in soft shadow.
+    brush(
+        np.minimum.reduce([(w - 40) / 8, (-b - 22) / 3, (19 - a) / 6, (y - 100) / 9])
+        * 0.19,
+        [176, 100, 54],
+    )
     return c
 
 
@@ -225,7 +256,7 @@ def body(mesh, count):
     assert m.is_watertight and m.volume > 0
     # Wrap at the back, duplicating only seam vertices.
     x, y, z = v.T
-    u = np.arctan2(x + np.clip((y - 110) / 40, 0, 1) * 9, z) / (2 * np.pi)
+    u = np.arctan2(x + np.clip((y - 110) / 40, 0, 1) * 7.7, z) / (2 * np.pi)
     uv = np.c_[u * 6, y / 52 + 0.05 * np.sin(x / 10)]
     mask = np.ptp(u[f], axis=1) > 0.5
     shifted = f[mask].copy()
@@ -301,43 +332,78 @@ def details(fine):
             "gloss",
             detail=2,
         )
-        oval(p(20.3, 0.15, 36.4), (6.15, 6.15, 3), [18, 10, 10], "gloss", detail=2)
-        oval([20.3 * side + 3, 4, 38.8], [1.35] * 3, [255] * 3, "gloss")
-        oval([20.3 * side - 3, -3, 38.7], [0.48] * 3, [255, 214, 158], "gloss")
+        oval(
+            p(20.3, 0.15, 36.4 if fine else 36.8),
+            (6.15, 6.15, 3),
+            [18, 10, 10],
+            "gloss",
+            detail=2,
+        )
+        oval(
+            [20.3 * side + 3, 4, 38.8 if fine else 39.2], [1.35] * 3, [255] * 3, "gloss"
+        )
+        oval(
+            [20.3 * side - 3, -3, 38.7 if fine else 39.1],
+            [0.48] * 3,
+            [255, 214, 158],
+            "gloss",
+        )
         line(
             [
-                p(10, -2, 36),
-                p(13, 6, 35),
-                p(21, 9, 33),
-                p(28, 6, 32),
-                p(32, 2, 30),
-                p(37, 4, 26),
+                p(10, -3, 36),
+                p(13, 6.6, 35),
+                p(20.5, 9.8, 33.5),
+                p(27.6, 7.4, 33),
+                p(32, 2.4, 31),
+                p(37.4, 4, 26.8),
             ],
-            [0.35, 1.1, 1.6, 1.6, 1, 0.04],
+            [0.28, 1.12, 1.62, 1.32, 1.04, 0.035],
             black,
         )
         line(
-            [p(10, 0, 34), p(15, -8, 33), p(23, -9, 32), p(30, -3, 32), p(32, 2, 30)],
+            [p(10, 0, 34), p(15, -8, 33), p(23, -9, 32), p(30, -3, 32), p(32, 2.4, 31)],
             [0.3, 0.65, 0.85, 0.8, 0.1],
             [77, 31, 17],
         )
         line(
-            [p(12, 18, 31), p(16, 21, 30), p(24, 21, 26), p(32, 15, 23)],
-            [0.3, 2.5, 2.1, 0.12],
-            [78, 36, 20],
+            [p(12, 17.5, 34.7), p(16, 20.5, 33.3), p(24, 20, 30.3), p(33, 12, 25.5)],
+            [0.2, 2.18, 1.67, 0.1],
+            [91, 42, 22],
         )
         line(
-            [p(0, -24, 54), p(4, -26.7, 52), p(10, -28.2, 49.6), p(18, -26, 49.3)],
-            [0.7, 0.62, 0.44, 0.075],
-            [74, 29, 16],
+            [
+                p(0, -23.4, 51.2),
+                p(4, -26.5, 50),
+                p(10, -28.3, 49.6),
+                p(16, -27.65, 49.2),
+                p(21, -25, 48),
+            ],
+            [0.43, 0.42, 0.36, 0.27, 0.03],
+            [104, 46, 25],
         )
+        # Fine irregular margins on the brows, tucked into the existing arch.
+        if fine:
+            for j in range(7):
+                k = (j - 3) * 0.48
+                line(
+                    [
+                        p(13, 17.6 + k, 34.4),
+                        p(17, 20.4 + k, 34.7),
+                        p(23, 20.4 + k, 31.8),
+                        p(31 + j * 0.27, 14 + k, 26.9),
+                    ],
+                    [0.07, 0.18, 0.13, 0.015],
+                    [105 + j * 3, 51 + j * 2, 28 + j],
+                    "whiskers",
+                    True,
+                )
         for j in range(4):
             line(
                 [
-                    p(16, -19 + j * 1.4, 52),
-                    p(30, -16 + j * 2, 51 - j),
-                    p(47, -16 + j * 2.5, 46 - j),
-                    p(61, -27 + j * 5, 40 - j),
+                    p(16, -19 + j * 1.4, 57),
+                    p(30, -16 + j * 2, 54 - j),
+                    p(47, -16 + j * 2.5, 45 - j),
+                    p(61, -27 + j * 5, 35 - j),
                 ],
                 [0.26, 0.24, 0.15, 0.02],
                 [121, 76, 44] if j % 2 else [239, 206, 160],
@@ -351,7 +417,9 @@ def details(fine):
                 p(
                     a,
                     b,
-                    45 + 13 * np.sqrt(1 - ((a - 10) / 15) ** 2 - ((b + 19) / 10) ** 2),
+                    46
+                    + 15
+                    * np.sqrt(1 - ((a - 11.5) / 13.8) ** 2 - ((b + 18) / 10.5) ** 2),
                 ),
                 [0.36, 0.29, 0.28],
                 [131, 78, 49],
@@ -362,16 +430,20 @@ def details(fine):
         q[:, 0] *= 1 + 0.24 * q[:, 1]
 
     oval(
-        [0, -15, 56],
+        [0, -14.8, 58.1],
         [12, 8.2, 8],
-        lambda q: np.array([87, 43, 26]) + q[:, 1:2] * [21, 15, 13],
+        lambda q: np.array([90, 44, 24]) + q[:, 1:2] * [21, 15, 13],
         "leather",
         detail=2,
         shape=nose,
     )
     for side in [-1, 1]:
-        oval([side * 6, -17, 62.1], [2, 1.25, 0.64], black)
-    line([[0, -21, 60], [0, -23, 55], [0, -25, 52]], [0.8, 0.8, 0.65], black)
+        oval([side * 6, -17, 64.25], [2, 1.25, 0.64], black)
+    line(
+        [[0, -20, 60], [0, -22, 54], [0, -23.45, 51.2]],
+        [0.52, 0.49, 0.44],
+        [100, 45, 22],
+    )
     for j in range(22 if fine else 8):
         a = rng.normal() * 1.4
         line(
@@ -388,7 +460,7 @@ def details(fine):
     oval(
         [0, 71, stoneZ],
         [12.7, 11, 10.5],
-        lambda q: np.array([160, 150, 143]) + rng.normal(0, 9, (len(q), 1)),
+        lambda q: np.array([156, 146, 137]) + rng.normal(0, 9, (len(q), 1)),
         "stone",
         False,
         detail=2,
@@ -404,7 +476,7 @@ def details(fine):
             m.vertex_normals,
             faces,
             np.vstack(c),
-            {"gloss": 0.21, "leather": 0.46}.get(name, 0.79),
+            {"gloss": 0.21, "leather": 0.61}.get(name, 0.79),
             None,
         )
     v, n, f, c, r, _ = result["stone"]
@@ -412,9 +484,68 @@ def details(fine):
     return result
 
 
+def guard_hair(parts, count):
+    """Closed tapered strands, surface normals carried into each tip.
+    Only crown, ear rims and whisker-bearing cheeks receive a fringe.
+    """
+    rng = np.random.default_rng(311)
+    v, n, f, c, *_ = parts["coat"]
+    mesh = tm.Trimesh(v, f, process=False)
+    center = mesh.triangles_center
+    x, y, z = local(*center.T)
+    crown = (y > 34) & (abs(z) < 16)
+    ear = (abs(x) > 42) & (y > 12)
+    cheek = (abs(x) > 40) & (z > 3) & (y < -4) & (y > -28)
+    region = (crown | ear | cheek) & (center[:, 1] > 111)
+    prob = mesh.area_faces * region
+    idx = rng.choice(len(f), count, p=prob / prob.sum())
+    weights = rng.dirichlet([1.4] * 3, count)
+
+    def mix(data):
+        return np.einsum("ij,ijk->ik", weights, data[f[idx]])
+
+    def unit(a):
+        return a / np.linalg.norm(a, axis=1, keepdims=True)
+
+    root = mix(v)
+    normal = unit(mix(n))
+    x, y, z = local(*root.T)
+    flow = (
+        np.c_[np.sign(x) * 0.75, np.where(y > 0, -0.45, -0.22), -np.ones(count)] @ R.T
+    )
+    flow += rng.normal(0, 0.21, flow.shape)
+    along = unit(flow - normal * (normal * flow).sum(1)[:, None])
+    across = np.cross(normal, along)
+    root -= normal * 0.24
+    length = rng.uniform(1.35, 3.0, (count, 1))
+    tip = root + length * along + normal * rng.uniform(0.48, 1.42, (count, 1))
+    width = rng.uniform(0.07, 0.18, (count, 1))
+    roots = np.stack(
+        [root - width * across, root + width * across, root - normal * 0.23, tip],
+        axis=1,
+    )
+    colors = mix(c) * 0.93
+    ends = colors * 0.50 + np.array([255, 221, 178]) * 0.65
+    tint = np.stack([colors, colors, colors, ends], axis=1)
+    ids = np.array([[0, 1, 2], [1, 0, 3], [2, 1, 3], [0, 2, 3]])
+    if np.linalg.det(roots[0, 1:] - roots[0, 0]) > 0:
+        ids = ids[:, ::-1]
+    a, b, faces, d, r, uv = parts["whiskers"]
+    faces2 = ids[None, :, :] + (np.arange(count) * 4 + len(a))[:, None, None]
+    parts["whiskers"] = (
+        np.vstack([a, roots.reshape(-1, 3)]),
+        np.vstack([b, np.repeat(normal, 4, axis=0)]),
+        np.vstack([faces, faces2.reshape(-1, 3)]),
+        np.vstack([d, tint.reshape(-1, 3)]),
+        r,
+        uv,
+    )
+
+
 if __name__ == "__main__":
     m = surface()
-    for fine, n, title in [(False, 11000, "light"), (True, 34500, "portrait")]:
+    for fine, n, title in [(False, 9300, "light"), (True, 31200, "portrait")]:
         parts = {"coat": body(m, n), **details(fine)}
+        guard_hair(parts, 645 if fine else 92)
         save(parts, Path(title + ".glb"), 512 if fine else 256)
         print(title, {k: len(v[2]) for k, v in parts.items()})

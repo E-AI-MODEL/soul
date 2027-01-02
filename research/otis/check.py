@@ -131,7 +131,15 @@ def silhouette(name, view):
     return score
 
 
-for name in ("portrait", "light", "cycles", "previous", "trellis"):
+for name in (
+    "portrait",
+    "light",
+    "cycles",
+    "previous",
+    "trellis",
+    "before-portrait",
+    "before-light",
+):
     if not (root / f"{name}-0.png").exists():
         continue
     m = report[name] = {}
@@ -158,4 +166,11 @@ for name in ("portrait", "light", "cycles", "previous", "trellis"):
 if (root / "upright-180.png").exists():
     report["straightHeadRearIoU"] = silhouette("upright", "rear")
     print("straight", report["straightHeadRearIoU"])
+if (root / "before-upright-180.png").exists():
+    report["beforeStraightHeadRearIoU"] = silhouette("before-upright", "rear")
+for tier in ("portrait", "light"):
+    item = report[tier]
+    assert item["within4px"] and item["iou"]["front"] >= 0.93
+    if "before-" + tier in report:
+        assert item["iou"]["rear"] > report["before-" + tier]["iou"]["rear"]
 (root / "metrics.json").write_text(json.dumps(report, indent=2))

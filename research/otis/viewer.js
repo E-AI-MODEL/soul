@@ -91,8 +91,8 @@ function straighten(active) {
       new T.Euler(0, (-9 * Math.PI) / 180, (15 * Math.PI) / 180, "YZX"),
     )
     .invert();
-  const origin = new T.Vector3(-0.009, 0.151, 0.003),
-    neutral = new T.Vector3(0, 0.151, 0.003);
+  const origin = new T.Vector3(-0.0077, 0.150, 0.003),
+    neutral = new T.Vector3(0, 0.150, 0.003);
   model.traverse((o) => {
     if (!o.isMesh) return;
     const g = o.geometry,

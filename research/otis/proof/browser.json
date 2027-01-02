@@ -1,12 +1,12 @@
 {
   "portrait": {
     "calls": 6,
-    "triangles": 52868,
+    "triangles": 52680,
     "textures": 2
   },
   "light": {
     "calls": 6,
-    "triangles": 15834,
+    "triangles": 14502,
     "textures": 2
   },
   "trellis": {

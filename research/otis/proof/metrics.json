@@ -64,7 +64,7 @@
     ]
   },
   "portrait": {
-    "glbBytes": 1529200,
+    "glbBytes": 1558444,
     "textures": [
       {
         "size": [
@@ -82,36 +82,36 @@
       }
     ],
     "estimatedRGBA8WithMipBytes": 1485483,
-    "geometryBufferBytes": 1421720,
+    "geometryBufferBytes": 1450972,
     "medianAreaMM2": {
-      "back": 3.415,
-      "face": 1.407,
-      "toes": 0.676
+      "back": 4.081,
+      "face": 1.473,
+      "toes": 0.747
     },
     "landmarks": [
       [
-        86.9,
-        63.11
+        88.2,
+        64.11
       ],
       [
-        125.63,
-        52.6
+        126.93,
+        53.6
       ],
       [
-        106.63,
-        72.24
+        107.55,
+        73.04
       ],
       [
         121.0,
         138.0
       ],
       [
-        22.0,
-        200.48
+        22.02,
+        197.99
       ],
       [
         89.0,
-        202.03
+        202.04
       ],
       [
         153.0,
@@ -119,57 +119,57 @@
       ]
     ],
     "errorsPx": [
-      1.89,
-      1.42,
-      1.8,
+      1.49,
+      0.6,
+      1.1,
       0.0,
-      3.48,
-      0.03,
+      0.99,
+      0.04,
       1.0
     ],
     "within4px": true,
     "iou": {
-      "front": 0.9315,
-      "rear": 0.8276
+      "front": 0.9341,
+      "rear": 0.8437
     },
     "outlinePass": false,
     "rgb": {
       "forehead": [
-        118,
-        64,
-        41
+        146,
+        85,
+        55
       ],
       "muzzle": [
-        204,
-        179,
-        152
+        206,
+        168,
+        136
       ],
       "belly": [
-        207,
-        158,
-        120
+        203,
+        152,
+        114
       ],
       "nose": [
-        82,
-        37,
-        23
+        92,
+        46,
+        30
       ],
       "haunch": [
-        125,
-        68,
-        41
+        115,
+        60,
+        34
       ],
       "stone": [
-        149,
-        134,
-        125
+        145,
+        130,
+        120
       ]
     },
-    "meanAbsSRGB": 10.33,
+    "meanAbsSRGB": 4.22,
     "colourPass": true
   },
   "light": {
-    "glbBytes": 467276,
+    "glbBytes": 434720,
     "textures": [
       {
         "size": [
@@ -187,131 +187,131 @@
       }
     ],
     "estimatedRGBA8WithMipBytes": 371371,
-    "geometryBufferBytes": 432208,
+    "geometryBufferBytes": 399668,
     "medianAreaMM2": {
-      "back": 10.774,
-      "face": 4.12,
-      "toes": 2.047
+      "back": 12.98,
+      "face": 4.935,
+      "toes": 2.517
     },
     "landmarks": [
       [
-        86.9,
-        63.11
+        88.14,
+        64.11
       ],
       [
-        125.63,
-        52.6
+        126.87,
+        53.6
       ],
       [
-        106.63,
-        72.27
+        107.55,
+        73.08
       ],
       [
         121.0,
         138.0
       ],
       [
-        22.01,
-        200.64
+        22.02,
+        198.77
       ],
       [
         89.01,
         202.03
       ],
       [
-        152.99,
+        153.02,
         202.03
       ]
     ],
     "errorsPx": [
-      1.89,
-      1.42,
-      1.77,
+      1.45,
+      0.61,
+      1.07,
       0.0,
-      3.64,
+      1.77,
       0.03,
-      1.01
+      0.98
     ],
     "within4px": true,
     "iou": {
-      "front": 0.9314,
-      "rear": 0.8278
+      "front": 0.934,
+      "rear": 0.8437
     },
     "outlinePass": false,
     "rgb": {
       "forehead": [
-        117,
-        63,
-        41
+        144,
+        84,
+        55
       ],
       "muzzle": [
-        187,
+        200,
         164,
-        140
+        132
       ],
       "belly": [
-        199,
-        152,
-        116
+        195,
+        146,
+        109
       ],
       "nose": [
-        82,
-        37,
-        23
+        92,
+        45,
+        30
       ],
       "haunch": [
-        121,
-        66,
-        40
+        107,
+        56,
+        33
       ],
       "stone": [
-        145,
-        131,
-        123
+        142,
+        128,
+        118
       ]
     },
-    "meanAbsSRGB": 9.0,
+    "meanAbsSRGB": 4.61,
     "colourPass": true
   },
   "cycles": {
     "iou": {
-      "front": 0.9319,
-      "rear": 0.8279
+      "front": 0.9344,
+      "rear": 0.8439
     },
     "outlinePass": false,
     "rgb": {
       "forehead": [
-        143,
-        86,
-        62
+        174,
+        108,
+        76
       ],
       "muzzle": [
         204,
-        190,
-        167
+        177,
+        148
       ],
       "belly": [
-        215,
-        172,
-        133
+        212,
+        166,
+        127
       ],
       "nose": [
-        102,
-        60,
-        48
+        115,
+        71,
+        58
       ],
       "haunch": [
-        133,
-        79,
-        54
+        124,
+        72,
+        49
       ],
       "stone": [
-        171,
-        158,
-        146
+        167,
+        154,
+        141
       ]
     },
-    "meanAbsSRGB": 19.22,
+    "meanAbsSRGB": 19.78,
     "colourPass": true
   },
   "previous": {
@@ -415,5 +415,88 @@
     "meanAbsSRGB": 35.78,
     "colourPass": false
   },
-  "straightHeadRearIoU": 0.8426
+  "before-portrait": {
+    "iou": {
+      "front": 0.9315,
+      "rear": 0.8276
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        118,
+        64,
+        41
+      ],
+      "muzzle": [
+        204,
+        179,
+        152
+      ],
+      "belly": [
+        207,
+        158,
+        120
+      ],
+      "nose": [
+        82,
+        37,
+        23
+      ],
+      "haunch": [
+        125,
+        68,
+        41
+      ],
+      "stone": [
+        149,
+        134,
+        125
+      ]
+    },
+    "meanAbsSRGB": 10.33,
+    "colourPass": true
+  },
+  "before-light": {
+    "iou": {
+      "front": 0.9314,
+      "rear": 0.8278
+    },
+    "outlinePass": false,
+    "rgb": {
+      "forehead": [
+        117,
+        63,
+        41
+      ],
+      "muzzle": [
+        187,
+        164,
+        140
+      ],
+      "belly": [
+        199,
+        152,
+        116
+      ],
+      "nose": [
+        82,
+        37,
+        23
+      ],
+      "haunch": [
+        121,
+        66,
+        40
+      ],
+      "stone": [
+        145,
+        131,
+        123
+      ]
+    },
+    "meanAbsSRGB": 9.0,
+    "colourPass": true
+  },
+  "straightHeadRearIoU": 0.8529,
+  "beforeStraightHeadRearIoU": 0.8426
 }
