@@ -31,7 +31,11 @@ const real=p=>p.evaluate(()=>document.getElementById('wereld').classList.contain
 const picture=p=>p.waitForFunction(()=>{const i=document.querySelector('#beeld img');return i?.complete&&i.naturalWidth>0;});
 
 for(const [n,engine,settings,launch] of [
- ['chromium-desktop',chromium,{viewport:{width:960,height:600}},{args:software}],
+ // The CPU-only runner renders the same 8:5 camera in a compact surface.
+ // This keeps the actual geometry, textures, shader passes and interaction
+ // checks intact; full-resolution images remain in the reader/visual suite.
+ // Never infer phone/desktop framerate from this artificially forced GPU.
+ ['chromium-desktop',chromium,{viewport:{width:640,height:400},deviceScaleFactor:.75},{args:software,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})}],
  ['webkit-phone',webkit,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true},{}]
 ]){
  if(only&&!only.includes(n.split('-')[0]))continue;
@@ -74,9 +78,10 @@ for(const [n,engine,settings,launch] of [
   // Capture the real app's transitions on its own animation frames rather than
   // race separate polling calls against software-rendered browser animation.
   await b.p.waitForFunction(()=>['wereld','kamp'].includes(document.body.dataset.plek)&&!document.body.dataset.reis).catch(async e=>{throw new Error('Opening trace timeout '+JSON.stringify(await b.p.evaluate(()=>({state:document.body.dataset.plek,journey:document.body.dataset.reis,trace:window.openingTrace}))),{cause:e});});
-  const trace=await b.p.evaluate(()=>window.openingTrace);console.log('OPENING_TRACE '+n+' '+JSON.stringify(trace));
+  const trace=await b.p.evaluate(()=>window.openingTrace);console.log('OPENING_TRACE '+n+' '+JSON.stringify(trace));console.log('CINEMATIC_SURFACE '+n+' '+JSON.stringify(await b.p.evaluate(()=>({css:[innerWidth,innerHeight],pixels:[window.soulProef.world.post.main.width,window.soulProef.world.post.main.height],dpr:devicePixelRatio}))));
   assert(trace.some(x=>x.place==='kaart'&&x.mapFocus&&!x.foliage&&x.source===1),'original map with all foliage clear');
-  assert(trace.some(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1&&x.foliage),'actual terrain rises and all foliage returns');
+  const phases=trace.filter(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1&&x.foliage).map(x=>x.emerge);
+  assert(phases.length>=5&&phases.every((x,i)=>i===0||x>=phases[i-1])&&phases.some(x=>x<.25)&&phases.some(x=>x>.75),'actual terrain rises monotonically through multiple real rendered phases and all foliage returns '+JSON.stringify(phases));
   await at(b.p,'wereld');assert.equal(await b.p.locator('#vlinders a').count(),12);assert(b.p.url().endsWith('#wereld'));assert(await real(b.p));
   await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-opening-world.jpg'});
   await press(b.p,'#terug');
@@ -118,7 +123,7 @@ for(const [n,engine,settings,launch] of [
  }
  // 5. A finger on the things themselves, at 390 x 844: the book opens where it lies, the water beside it does nothing.
  if(three){
-  const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:.75,isMobile:true,hasTouch:true});
   await h.p.addInitScript(()=>sessionStorage.setItem('soul-binnen-v2','1'));await h.p.goto(root+'/?proef=6');await at(h.p,'kamp');assert(await real(h.p),'the live scene');await h.p.waitForTimeout(1500);
   const finger=async(x,y)=>{assert.equal(await h.p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,y]),'wereld','the scene itself is touched at '+x+', '+y);await h.p.touchscreen.tap(x,y);};
   await finger(90,630);await h.p.waitForTimeout(2500);

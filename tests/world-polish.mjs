@@ -25,11 +25,13 @@ try {
    const groups=new Set();for(let i=0;i<4;i++){for(const a of await links())groups.add(a.id);await p.locator('#meer').click();}assert.equal(groups.size,12,'all places reachable');
    await p.screenshot({path:`reader-screenshots/polish-${name}-three.png`});assert.deepEqual(errors,[]);await p.close();
    // First map-only excursion is a genuine history entry, even in the image/film route.
-   const h=await b.newPage(settings);await h.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:orig.call(this,k,...a)}});
-   await h.goto(s.url+'/?proef=10');await h.locator('#introfilm').waitFor({state:'visible'});await h.locator('#verder').click();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);
+   const h=await b.newPage(settings);h.setDefaultTimeout(45000);await h.addInitScript(()=>{sessionStorage.setItem('soul-binnen-v2','1');const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:orig.call(this,k,...a)}});
+   // Return directly to camp. This is the history case, independent of how
+   // quickly the first film is skipped; use actual map-only playback speed.
+   await h.goto(s.url+'/',{waitUntil:'commit'});await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);
    const campUrl=h.url();await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>!document.querySelector('#introfilm').hidden&&document.querySelector('#introfilm').classList.contains('kaartfilm'));assert(h.url().endsWith('#wereld'));
    await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis&&document.querySelector('#introfilm').hidden);assert.equal(h.url(),campUrl);
-   await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>document.body.dataset.plek==='wereld'&&!document.body.dataset.reis);await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);assert.equal(h.url(),campUrl);await h.close();
+   await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>document.querySelector('#introfilm').currentTime>10.2&&document.querySelector('#introfilm').classList.contains('kaartfilm'));await h.waitForFunction(()=>document.body.dataset.plek==='wereld'&&!document.body.dataset.reis);await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);assert.equal(h.url(),campUrl);await h.close();
   }finally{await b.close();}
   console.log('WORLD_POLISH',name,'SOUL names, complete film, three cues, sparkle fade, twelve destinations pass');
  }
