@@ -1,0 +1,12 @@
+{
+  "native_curve_strands": [
+    19501,
+    8722,
+    2387,
+    1517
+  ],
+  "total_curves": 32127,
+  "face_caps": 4,
+  "source_texture": "lio-input.png; owner source",
+  "status": "research; not approved"
+}

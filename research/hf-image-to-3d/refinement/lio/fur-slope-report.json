@@ -1,0 +1,9 @@
+{
+  "source": "threejs-procedural-animals/c95ae49346aa8e140a924376cec6cf0073d99512 src/core/build/furSlope.js (MIT)",
+  "vertices": 29674,
+  "triangles": 59344,
+  "maxCut": 0.017849363386631012,
+  "shortened": 334,
+  "edgeViolations": 0,
+  "notes": "Measured on the Lio quad subdivision GLB, before any renderer integration. Length field stays under the gradient limit; source identity not proven."
+}
