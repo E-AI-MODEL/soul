@@ -9,7 +9,7 @@ import { initialRenderScale, measuredSlowScale, tuneRenderScale } from './render
 declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
+const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), meer = $<HTMLButtonElement>('meer'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
 const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5], OPENING_MAP = [.65, 1.1, 7.2]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const proef = Number(new URLSearchParams(location.search).get('proef')) || 0;
@@ -35,8 +35,21 @@ let flat = false;                       // true: pictures of the same places, wi
 let lost = false;                       // true: no 3D on this device; otherwise the live scene takes over from the pictures once it is ready
 let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number]; plain: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
 let openingTour=false, openingLoad=false, openingGeneration=0;
+function brand(t:number){
+  const move=ease((t-2.0)/1.1), fade=1-ease((t-3.85)/.95);
+  for(let i=0;i<brandNames.length;i++){
+    const n=brandNames[i], a=ease((t-.18-i*.28)/.6);
+    n.style.opacity=String(a);n.style.setProperty('--brand-alpha',String(fade));n.style.setProperty('--brand-spark',String(4*fade*(1-fade)));
+    n.style.transform=`translate(${((-1.4)*(1-move)+(i-1.5)*1.02*move).toFixed(3)}em,${((i-1.5)*.88*(1-move)).toFixed(3)}em)`;
+    n.style.setProperty('--tail',String(1-ease((t-1.95)/.55)));
+  }
+}
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
-let cueKey = ''; const links = new Map<string,HTMLAnchorElement>();
+const CUE_LIMIT = 3, CUE_DWELL = 10500, CUE_FADE = 1500;
+let cuePage = 0, cueSince = performance.now(), cueFade = 0, cueTimer = 0, cueAlphaKey='';
+let cueKey = '',worldCueKey='',worldCueHot=''; const links = new Map<string,HTMLAnchorElement>();
+const brandNames = Array.from(document.querySelectorAll<HTMLElement>('.soul-name'));
+let mapSeen = false, filmMapOnly = false;
 let filmRunning = false, filmTimer = 0, lastProgress = 0, introWatch = 0;
 let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0, slowWindows = 0, fastWindows = 0;
 const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
@@ -57,16 +70,50 @@ function state() {
   const moving = openingTour || !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
   if(perfHud && flat) perfHud.textContent='Beeldmodus · geen 3D-framerate'; else if(perfHud&&filmRunning)perfHud.textContent='Film · 3D-vooraf gerenderd'; else if(perfHud&&!world)perfHud.textContent='Echte 3D laden…';
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
-  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; verder.hidden = !(openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
+  meer.hidden = moving || !!goal || (s?.to.length ?? 0) <= CUE_LIMIT;
+  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; verder.hidden = !(filmRunning || openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
-  const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat); links.clear(); cueKey = '';
+  const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat); links.clear(); cueKey = ''; cuePage = 0; hot=''; cueSince=performance.now(); cueFade=0; cueAlphaKey='';
   nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.setAttribute('aria-label', n.textContent); a.append(n); links.set(to,a);
     a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); }; a.onpointerenter = () => { hot = to; run(); }; a.onpointerleave = a.onblur = () => { if (hot === to) hot = ''; run(); };
     a.onfocus = () => { hot = to; if (!flat && a.matches(':focus-visible')) { swing.to = route.toward(to, here); run(); } }; return a; }));
+  chooseCues(); updateCueOpacity(0);
   if (had) verhaal.focus({ preventScroll: true });
 }
+/** Only one quiet group of signposts at once. Every place is still a native link,
+ * and the same accessible next-group control works in both render modes. */
+function chooseCues() {
+  const ids = spot(here)?.to ?? [], pages = Math.ceil(ids.length / CUE_LIMIT);
+  cuePage = pages ? cuePage % pages : 0;
+  const visible = new Set(ids.slice(cuePage * CUE_LIMIT, (cuePage + 1) * CUE_LIMIT));
+  for (const [id, a] of links) a.hidden = !visible.has(id);
+  meer.setAttribute('aria-label', `Andere plekken, groep ${cuePage + 1} van ${Math.max(1,pages)}`);
+  return visible;
+}
+function cueStrength(index:number) {
+  if(cueFade>=1 || calm.matches || hot || nav.contains(document.activeElement) || meer.matches(':focus-visible')) return 1;
+  const stagger=index*.20, p=clamp(cueFade*(1+stagger)-stagger,0,1);
+  return ease(p);
+}
+function updateCueOpacity(fade:number) {
+  if(cueFade!==fade)worldCueKey='';
+  cueFade=fade; const key=[cuePage,fade,hot,nav.contains(document.activeElement),calm.matches].join('|');if(key===cueAlphaKey)return;cueAlphaKey=key;let index=0;
+  for(const a of links.values()) if(!a.hidden){const alpha=cueStrength(index++);a.style.setProperty('--cue-alpha', String(alpha));a.style.setProperty('--cue-spark', String(4*alpha*(1-alpha)));a.style.pointerEvents=alpha<.15?'none':'';}
+}
+function advanceCues(redraw=true) {cuePage++;cueSince=performance.now();cueFade=0;chooseCues();cueKey='';hot='';updateCueOpacity(0);if(flat)lay();else if(redraw){draw(0);run();}}
+meer.onclick = () => { if(meer.hidden)return;advanceCues(); };
+function tickCues(){
+  if(document.hidden||openingTour||trip||goal||t0>=0||sheet>=0||here==='nacht'||here==='boek'||paused)return;
+  const now=performance.now(), ids=spot(here)?.to??[], pageable=ids.length>CUE_LIMIT;
+  if(calm.matches||hot||nav.contains(document.activeElement)||meer.matches(':focus-visible')||held.size){cueSince=now-CUE_FADE;cueFade=1;updateCueOpacity(1);return;}
+  const age=now-cueSince;
+  if(pageable&&age>=CUE_DWELL+CUE_FADE){advanceCues(false);return;}
+  const alpha=age<CUE_FADE?age/CUE_FADE:pageable&&age>=CUE_DWELL?1-(age-CUE_DWELL)/CUE_FADE:1;
+  updateCueOpacity(alpha);
+}
+
 function place(list: { id: string; x: number; y: number; edge?: number; off?: boolean }[]) {
   // The text labels are no longer permanently visible. Do not read layout and
   // rewrite a dozen label rectangles on every water/wing animation frame.
@@ -74,7 +121,7 @@ function place(list: { id: string; x: number; y: number; edge?: number; off?: bo
   for (const c of list) {
     const a=links.get(c.id); if (!a) continue;
     const hide=!!c.off && active!==a, x=c.x*W, y=c.y*H, transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
-    const opacity=hide?'0':'', events=hide?'none':'';
+    const opacity=hide?'0':'', events=hide?'none':(Number(a.style.getPropertyValue('--cue-alpha'))<.15?'none':'');
     if(a.style.opacity!==opacity)a.style.opacity=opacity;
     if(a.style.pointerEvents!==events)a.style.pointerEvents=events;
     if(a.style.transform!==transform)a.style.transform=transform;
@@ -87,11 +134,13 @@ function place(list: { id: string; x: number; y: number; edge?: number; off?: bo
 }
 
 /** butterflies waiting at one edge: above the whole world only two, elsewhere every way out stays in reach */
-const most = () => here === 'wereld' ? 2 : 5;
+const most = () => 3;
 
 // ---- getting somewhere
 async function go(id: string, push = true) {
-  if (id === (goal || here)) return; if (filmRunning) { stopFilm(); enter(id); return; } const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
+  if (id === (goal || here)) return; if (filmRunning) { stopFilm(); if(flat){goal=id;await picture(id);}else enter(id); return; }
+  if(id==='wereld'&&here==='kamp'&&!mapSeen&&!calm.matches){if(flat){playFilm(true);return;}id='kaart';}
+  const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
   if (push) history.pushState(null, '', id === 'kamp' ? location.pathname + location.search : '#' + id);
   if (openingTour || t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
   if (here === 'boek') shut(); tekst.textContent = ''; goal = id; state();
@@ -117,7 +166,7 @@ function arrive(id: string) {
 /** another view without a journey: for readers who prefer less motion, and for links straight to a place */
 async function jump(id: string) { const was = canvas.classList.contains('aan'); if (was) { canvas.style.opacity = '0'; await wait(260); } if (flat) return; route.look = { yaw: 0, pitch: 0, zoom: 0 }; arrive(id); canvas.classList.add('aan'); canvas.style.opacity = ''; }
 /** ends the entrance or the map right away */
-function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; openingTour=false; openingLoad=false; openingGeneration++; if (id === 'wereld') history.replaceState(null, '', '#wereld'); arrive(id); }
+function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; if(id==='wereld')mapSeen=true; openingTour=false; openingLoad=false; openingGeneration++; if (id === 'wereld') history.replaceState(null, '', '#wereld'); arrive(id); }
 /** One continuous first-visit/replay journey: the torch opens the camp,
  *  then the reader approaches the real map and its terrain rises into view.
  *  Never switch a still image into a fake 3D animation on the fallback path. */
@@ -125,9 +174,10 @@ async function openMapAfterTorch() {
   const w = world; if (!w || flat || calm.matches) { arrive('kamp'); return; }
   const generation=++openingGeneration;openingTour=true;openingLoad=true;intro.at(window.SoulWereld!.Entrance.LENGTH);things.hang(w.torch.dir,w.torch.pos);
   w.torch.on=false;w.night=0;w.emerge=1;w.paper=0;here='kamp';goal='kaart';t0=-1;sheet=-1;trip=null;nav.replaceChildren();links.clear();tekst.replaceChildren();cueKey='@hidden';things.butterflies([]);route.look={yaw:0,pitch:0,zoom:0};state();draw(0);run();
-  const ready=await Promise.race([Promise.all([things.show('kaart'),further()]).then(()=>true).catch(()=>false),wait(4500).then(()=>false)]);
+  const ready=await Promise.race([Promise.all([things.show('kaart'),further()]).then(()=>true).catch(()=>false),wait(15000).then(()=>false)]);
   if (generation!==openingGeneration || !openingTour || !world || flat) return;
-  if (!ready || !things.art.get('kaart')?.m.uniforms.uHas.value) { end(); return; }
+  if(!things.art.get('kaart')?.m.uniforms.uHas.value){end();return;}
+  if(!ready){openingTour=false;openingLoad=false;openingGeneration++;flat=true;goal='';playFilm(true);return;}
   const from=w.pose; openingLoad=false;trip={f:route.flight({pos:from.pos.clone(),tgt:from.tgt.clone(),fov:from.fov,roll:from.roll},route.shot('kaart'),'kamp','kaart'),t:0,from:'kamp',night:[0,0],dusk:[0,0],plain:[0,0]};state();run();
 }
 
@@ -153,7 +203,7 @@ async function picture(id: string) {
 const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp' };
 function lay() {
   if (!flat) return; const k = upright.matches ? 'staand' : 'liggend', [w, h] = upright.matches ? [750, 1400] : [1500, 1000], m = Math.max(innerWidth / w, innerHeight / h), all = spots?.[here]?.[k] ?? [];
-  const pins=(spot(here)?.to ?? []).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; });
+  const visible = chooseCues(); const pins=(spot(here)?.to ?? []).filter(id=>visible.has(id)).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; });
   place(here==='wereld'?separate(pins,innerWidth,innerHeight):pins);
 }
 /** the reader goes in while the 3D scene is still on its way: pictures at once, the live scene later */
@@ -173,23 +223,24 @@ function keepsUp() {
 }
 function stopFilm() {
   if (!filmRunning) return; filmRunning = false; clearTimeout(filmTimer);
-  film.pause(); film.hidden = true; filmStart.hidden=true;film.onplaying=null;film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
+  film.pause(); film.hidden = true; filmStart.hidden=true;film.onplaying=null;film.ontimeupdate=null;film.onloadedmetadata=null;film.classList.remove('kaartfilm');film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
 }
-function finishFilm() { if (!filmRunning) return; stopFilm(); enter('kamp'); }
-function playFilm() {
-  if (filmRunning || here !== 'nacht' || goal || flat || calm.matches) return;
-  filmRunning = true; document.body.dataset.film = ''; t0 = -1; cancelAnimationFrame(raf); raf = 0;
+function finishFilm(completed=false) { if (!filmRunning) return; const only=filmMapOnly;stopFilm();filmMapOnly=false;if(completed)mapSeen=true;const id=completed||only?'wereld':'kamp';if(id==='wereld')history.replaceState(null,'','#wereld');if(flat){goal=id;state();void picture(id);}else enter(id); }
+function playFilm(mapOnly=false) {
+  if(filmRunning||calm.matches||(!mapOnly&&(here!=='nacht'||goal||flat))||(mapOnly&&!flat))return;
+  filmMapOnly=mapOnly;if(mapOnly)goal='wereld';filmRunning = true; document.body.dataset.film = ''; t0 = -1; cancelAnimationFrame(raf); raf = 0;
   canvas.classList.remove('aan'); tekst.textContent = ''; film.hidden = false;
   const path = BASE + 'beeld/intro-' + (upright.matches ? 'staand' : 'liggend');
   for (const ext of ['mp4', 'webm']) { const source = document.createElement('source'); source.src = path + '.' + ext; source.type = 'video/' + ext; film.append(source); }
-  film.load(); film.playbackRate = proef ? Math.min(proef, 4) : 1;
-  film.onended = finishFilm; film.onerror = finishFilm; film.onplaying=()=>{filmStart.hidden=true;clearTimeout(filmTimer);filmTimer=window.setTimeout(finishFilm,14000);};
-  const play=()=>film.play().catch(()=>{if(filmRunning){filmStart.hidden=false;filmStart.focus({preventScroll:true});}});filmStart.onclick=()=>{void play();};void play();state();
+  if(mapOnly)film.classList.add('kaartfilm');film.load(); film.playbackRate = proef ? Math.min(proef, 4) : 1;
+  film.onended = ()=>finishFilm(true); film.onerror = ()=>finishFilm(); film.ontimeupdate=()=>{brand(film.currentTime);film.classList.toggle('kaartfilm',film.currentTime>=9.3);}; film.onplaying=()=>{filmStart.hidden=true;clearTimeout(filmTimer);const duration=Number.isFinite(film.duration)?film.duration:21;filmTimer=window.setTimeout(()=>finishFilm(),Math.max(8000,(duration-film.currentTime)/film.playbackRate*1000+5500));};
+  const play=()=>film.play().catch(()=>{if(filmRunning){filmStart.hidden=false;filmStart.focus({preventScroll:true});}});filmStart.onclick=()=>{void play();};if(mapOnly){film.onloadedmetadata=()=>{film.currentTime=9.3;void play();};filmTimer=window.setTimeout(()=>finishFilm(),12000);}else void play();state();
 }
 function noWorld() {
+  const interruptedOpening=openingTour;
   if(openingTour){openingTour=false;openingLoad=false;openingGeneration++;goal='wereld';}
   if (lost) return; lost = true; if (filmRunning) { world = null; return; } if (here === 'nacht' && !flat && !goal && !calm.matches) { world = null; playFilm(); return; } if (flat) { world = null; return; } flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
-  const id = goal || (here === 'nacht' ? fromUrl() : here); goal = ''; picture(id);
+  const id = goal || (here === 'nacht' ? fromUrl() : here); goal = ''; if(interruptedOpening&&!calm.matches){playFilm(true);return;}picture(id);
 }
 
 // ---- 3D
@@ -221,7 +272,7 @@ function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio
 function draw(dt: number) {
   const w = world; if (!w) return;
   w.mapFocus=false;
-  if (t0 >= 0) { intro.at(t0); things.hang(w.torch.dir, w.torch.pos); }
+  if (t0 >= 0) { brand(t0); intro.at(t0); things.hang(w.torch.dir, w.torch.pos); }
   else if (openingLoad) { /* hold the exact final torch shot while the map assets arrive */ }
   else if (sheet >= 0) leaf(); else if (trip) { const k = clamp(trip.t / trip.f.time, 0, 1); w.pose = trip.f.at(k); w.night = trip.night[0] + (trip.night[1] - trip.night[0]) * ease(k * 1.25 - .2); w.dusk = trip.dusk[0] + (trip.dusk[1] - trip.dusk[0]) * ease(k * 1.25 - .2); w.plain = trip.plain[0] + (trip.plain[1] - trip.plain[0]) * ease(k * 1.25 - .2);
     for (const id of [trip.from, goal]) if (spot(id)?.kind === 'prent') things.art.get(id)!.m.uniforms.uShow.value = id === goal ? ease(k * 1.5 - .5) : 1 - ease(k * 2); if (goal === 'kaart') things.art.get('kaart')!.m.uniforms.uShow.value = ease(k * 1.5 - .5); things.near(w.pose.pos); }
@@ -231,7 +282,8 @@ function draw(dt: number) {
     // At rest the animated wing shader uses world clock, not new coordinates.
     // Reproject only after a camera, viewport, place or pointer-focus change.
     const key=[here,hot,innerWidth,innerHeight,p.pos.x,p.pos.y,p.pos.z,p.tgt.x,p.tgt.y,p.tgt.z,p.fov].join('|');
-    if(key!==cueKey){cueKey=key;cues=route.cues(here);const side:Record<string,number>={};for(const q of cues)q.off=!!q.edge&&(side[q.edge]=(side[q.edge]??0)+1)>most();place(cues);things.butterflies(route.rows(cues.filter(q=>!q.off),hot));}
+    if(key!==cueKey){cueKey=key;const visible=chooseCues();cues=route.cues(here).filter(q=>visible.has(q.id));const side:Record<string,number>={};for(const q of cues)q.off=!!q.edge&&(side[q.edge]=(side[q.edge]??0)+1)>most();place(cues);}
+    if(cueFade!==1 || cueTimer!==cuePage || cueKey!==worldCueKey || hot!==worldCueHot){const rows=route.rows(cues.filter(q=>!q.off),hot);rows.forEach((row,i)=>row[6]=cueStrength(i));things.butterflies(rows);cueTimer=cuePage;worldCueKey=cueKey;worldCueHot=hot;}
   } else if (trip) { cueKey=''; things.butterflies(route.lead(w.clock, trip.t / trip.f.time)); } else if(cueKey!=='@hidden') {cueKey='@hidden';things.butterflies([]);}
   w.render(dt);
 }
@@ -243,6 +295,7 @@ function leaf() {
 }
 function run() { if (!raf && world && !flat && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 function frame(now: number) {
+  if(!flat)tickCues();
   raf = 0; if (!world || flat) return; const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .07) * (proef || 1), step = paused ? 0 : proef ? dt : Math.min(real, .16); last = now;
   if (t0 >= 0) { t0 += step; if (t0>=5.2 && !rest && !calm.matches) void further(); if (t0 >= window.SoulWereld!.Entrance.LENGTH) { route.look = { yaw: 0, pitch: 0, zoom: 0 }; void openMapAfterTorch(); return; } }
   else if (sheet >= 0) { sheet += step; const duration=openingTour?OPENING_MAP:KAART;if (sheet >= duration[0] + duration[1] + duration[2]) { end(); return; } }
@@ -296,9 +349,10 @@ addEventListener('keydown', e => {
 // ---- buttons, history, the device
 function back() { if (filmRunning) { finishFilm(); return; } if (here === 'nacht' && !world) { enter(); return; } if (openingTour || t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
 terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (filmRunning) finishFilm(); else if (openingTour || t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
-stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true; stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
+stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true;updateCueOpacity(1); stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
 addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
 let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (canvas.classList.contains('aan')) run(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', () => { if (calm.matches && filmRunning) finishFilm(); else if(calm.matches&&(openingTour||t0>=0))end();state(); });
+setInterval(()=>{if(flat)tickCues();},120);
 start();

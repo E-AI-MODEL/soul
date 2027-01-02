@@ -63,21 +63,30 @@ for(const [n,engine,settings,launch] of [
  }
  assert.deepEqual(a.errors,[]);await a.ctx.close();
 
- // 2. The real first entrance unfolds the original map into the world. The film fallback still ends at camp.
- const b=await fresh(browser,settings);
- await b.p.goto(root+'/?proef=6');
+ // 2. The real first entrance unfolds the original map into the world. The film fallback includes the original map and the same genuine terrain emergence.
+ const b=await fresh(browser,settings,p=>p.addInitScript(()=>{
+  window.openingTrace=[];const track=()=>{const q=window.soulProef,w=q?.world,d=document.body?.dataset;
+   if(w&&d){const x={place:d.plek,journey:d.reis||'',mapFocus:w.mapFocus,emerge:w.emerge,foliage:w.flock.group.visible,source:q.things.art.get('kaart').m.uniforms.uHas.value};if(JSON.stringify(x)!==JSON.stringify(window.openingTrace.at(-1)))window.openingTrace.push(x);}
+   requestAnimationFrame(track);};requestAnimationFrame(track);
+ }));
+ await b.p.goto(root+'/?proef=10');
  if(three){
-  await b.p.waitForFunction(()=>document.body.dataset.plek==='kaart'&&document.body.dataset.reis&&window.soulProef?.things.art.get('kaart').m.uniforms.uHas.value===1);
-  await b.p.waitForFunction(()=>window.soulProef?.world.emerge>0&&window.soulProef.world.emerge<1);
+  // Capture the real app's transitions on its own animation frames rather than
+  // race separate polling calls against software-rendered browser animation.
+  await b.p.waitForFunction(()=>['wereld','kamp'].includes(document.body.dataset.plek)&&!document.body.dataset.reis).catch(async e=>{throw new Error('Opening trace timeout '+JSON.stringify(await b.p.evaluate(()=>({state:document.body.dataset.plek,journey:document.body.dataset.reis,trace:window.openingTrace}))),{cause:e});});
+  const trace=await b.p.evaluate(()=>window.openingTrace);console.log('OPENING_TRACE '+n+' '+JSON.stringify(trace));
+  assert(trace.some(x=>x.place==='kaart'&&x.mapFocus&&!x.foliage&&x.source===1),'original map with all foliage clear');
+  assert(trace.some(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1&&x.foliage),'actual terrain rises and all foliage returns');
   await at(b.p,'wereld');assert.equal(await b.p.locator('#vlinders a').count(),12);assert(b.p.url().endsWith('#wereld'));assert(await real(b.p));
   await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-opening-world.jpg'});
   await press(b.p,'#terug');
  }
+ if(!three){await at(b.p,'wereld');await press(b.p,'#terug');}
  await at(b.p,'kamp');
  assert.equal(await b.p.locator('#vlinders a').count(),5);
  assert.equal(await b.p.locator('.soul-header,.soul-footer,.soul-nav').count(),0,'no web page around the world');
  assert(await b.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1),'the scene fills the screen');
- for(const box of await b.p.locator('#vlinders a').evaluateAll(e=>e.map(x=>x.getBoundingClientRect().toJSON())))assert(box.width>=44&&box.height>=44,'generous tap target');
+ for(const box of await b.p.locator('#vlinders a:visible').evaluateAll(e=>e.map(x=>x.getBoundingClientRect().toJSON())))assert(box.width>=44&&box.height>=44,'generous tap target');
  await b.p.waitForTimeout(500);await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-kamp.jpg'});
  // A second visit in the same tab goes straight to the camp.
  await b.p.goto(root+'/404.html');await b.p.goto(root+'/?proef=6');
@@ -101,7 +110,7 @@ for(const [n,engine,settings,launch] of [
  const e=await fresh(browser,{...settings,javaScriptEnabled:false});
  await e.p.goto(root+'/');await press(e.p,'#vlinders a[href="/verhalen/"]');await e.p.waitForURL(root+'/verhalen/');await e.ctx.close();
  for(const [what,prepare] of [['no 3D here',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};})],['world files missing',p=>p.route(/\.glb$/,r=>r.abort())]]){
-  const f=await fresh(browser,settings,prepare);await f.p.goto(root+'/?proef=6');await at(f.p,'kamp');assert.equal(await real(f.p),false,what+': pictures');await picture(f.p);
+  const f=await fresh(browser,settings,prepare);await f.p.goto(root+'/?proef=6');await at(f.p,'wereld');await press(f.p,'#terug');await at(f.p,'kamp');assert.equal(await real(f.p),false,what+': pictures');await picture(f.p);
   await press(f.p,'[data-naar="boek"]');await at(f.p,'boek');
   await f.p.frameLocator('#boek iframe').locator('#readingNext').click();
   await f.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 7'}).waitFor();
@@ -155,13 +164,13 @@ for(const [n,engine,settings,launch] of [
   ['no3d',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};}),'/']]){
   const s=await fresh(browser,settings,prepare);await s.p.goto(root+path,{waitUntil:'commit'});cold[what]={};
   if(what!=='no3d'){cold[what].choice=await usable(s.p);const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold[what].camp=Math.round(await camp(s.p)-t);if(what==='missing')await s.p.waitForTimeout(3500);}
-  else cold[what].camp=await camp(s.p);
+  else {cold[what].camp=await at(s.p,'wereld').then(()=>s.p.evaluate(()=>Math.round(performance.now())));await press(s.p,'#terug');await at(s.p,'kamp');}
   assert.equal(await real(s.p),false,what+': pictures');await picture(s.p);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert.equal(await s.p.locator('#vlinders a').count(),12);
   assert.deepEqual(s.errors,[]);await s.ctx.close();
  }
  // No graphics chip, and a browser that does not tell (WebKit never does): one timed frame shows it, and nobody has to choose.
  const k=await fresh(browser,settings,phone?undefined:p=>p.addInitScript(()=>{const g=WebGL2RenderingContext.prototype.getParameter;WebGL2RenderingContext.prototype.getParameter=function(n){return n===37446?'Apple GPU':g.call(this,n);};}));
- k.p.setDefaultTimeout(60000);await k.p.goto(root+'/',{waitUntil:'commit'});cold.hiddenchip={choice:await usable(k.p),camp:await camp(k.p)};
+ k.p.setDefaultTimeout(60000);await k.p.goto(root+'/',{waitUntil:'commit'});cold.hiddenchip={choice:await usable(k.p),camp:await at(k.p,'wereld').then(()=>k.p.evaluate(()=>Math.round(performance.now())))};await press(k.p,'#terug');await at(k.p,'kamp');
  assert(await k.p.evaluate(()=>document.getElementById('vlinders').classList.contains('plat')),'pictures');await picture(k.p);
  await press(k.p,'[data-naar="wereld"]');await at(k.p,'wereld');assert.deepEqual(k.errors,[]);await k.ctx.close();
  console.log('COLD_START '+n+' ms '+JSON.stringify(cold));
