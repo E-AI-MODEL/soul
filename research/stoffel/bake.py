@@ -6,12 +6,12 @@ from scipy.spatial import cKDTree
 
 rng = np.random.default_rng(42)
 for name, col, w, h in [
-    ("kop", "a4b82b", 1024, 512),
-    ("huid", "a6b632", 512, 512),
-    ("schild", "71351e", 1024, 512),
-    ("buik", "ffbf1e", 512, 256),
-    ("iris", "914113", 512, 128),
-    ("rand", "f48a18", 512, 128),
+    ("kop", "a0b92e", 1024, 512),
+    ("huid", "a1b22b", 512, 512),
+    ("schild", "6b361d", 1024, 512),
+    ("buik", "ffbc21", 2048, 1024),
+    ("iris", "9d4e1b", 512, 128),
+    ("rand", "ed760c", 512, 128),
 ]:
     v, u = np.mgrid[:h, :w]
     u = (u + 0.5) / w
@@ -29,30 +29,47 @@ for name, col, w, h in [
         )
         edge = d[:, :, 1] - d[:, :, 0]
         light += (
-            rng.normal(0, 0.039, len(p))[i[:, :, 0] % len(p)]
-            - np.exp(-edge * 16) * (0.38 if name == "schild" else 0.175)
+            rng.normal(0, 0.029, len(p))[i[:, :, 0] % len(p)]
+            - np.exp(-edge * 16) * (0.38 if name == "schild" else 0.115)
             + 0.066 * np.exp(-(((edge - 0.14) / 0.09) ** 2))
         )
         if name == "kop":
             x = (u - 0.5) * 6.283
-            mask = np.exp(-((x / 1.18) ** 4) - ((v - 0.36) / 0.394) ** 4)
-            c += mask[:, :, None] * [81, 29, -5]
+            mask = np.exp(-((x / 1.18) ** 4) - ((v - 0.35) / 0.345) ** 4)
+            c += mask[:, :, None] * [89, 26, -5]
             c += np.exp(-(((abs(x) - 0.85) / 0.32) ** 2) - ((v - 0.367) / 0.068) ** 2)[
                 :, :, None
             ] * [30, -39, -6]
-            light *= 1 - 0.66 * mask
+            light *= (1 - 0.62 * mask) * np.clip(11 * (1 - v), 0, 1)
+            light *= np.clip((1 - v) * 5, 0, 1)
+            c -= np.exp(-(((abs(x) - 0.59) / 0.34) ** 2) - ((v - 0.646) / 0.14) ** 2)[
+                :, :, None
+            ] * [28, 38, 10]
     if name == "iris":
+        x = np.sin(2 * np.pi * (u - 0.5)) * np.sin(np.pi * v)
+        z = -np.cos(np.pi * v)
+        r = np.hypot(x, z)
+        theta = np.arctan2(z, x)
         light += (
-            0.35 * np.cos(6.283 * u)
-            + rng.normal(0, 0.105, w)[None, :]
-            - 0.74 * np.exp(-v * 15)
+            -0.45 * z
+            - 0.86 * r**6
+            + 0.08 * np.cos(theta * 127 + 2 * r)
+            + 0.034 * np.sin(theta * 219)
         )
     if name == "buik":
-        for t in (u * 10, v * 6):
-            d = abs(t - np.round(t))
-            light += -0.43 * np.exp(-((d / 0.022) ** 2)) + 0.09 * np.exp(
-                -(((d - 0.074) / 0.032) ** 2)
-            )
+        # Longitudinal line and transverse scute boundaries follow the convex belly.
+        x = np.sin(2 * np.pi * (u - 0.5)) * np.sin(np.pi * v)
+        y = -np.cos(2 * np.pi * (u - 0.5)) * np.sin(np.pi * v)
+        z = -np.cos(np.pi * v)
+        phi = np.arctan2(y, -z)
+        edge = np.minimum(abs(x), abs(abs(x) - 0.767))
+        dist = phi * 4.55 / np.pi - 0.027 * x * x
+        d = np.minimum(edge, np.abs(dist - np.round(dist)) * 1.13)
+        d = np.minimum(d, np.minimum(abs(dist + 1.49), abs(dist + 2.49)) * 1.13)
+        light += -0.48 * np.exp(-((d / 0.018) ** 2)) + 0.108 * np.exp(
+            -(((d - 0.029) / 0.015) ** 2)
+        )
+        c += np.maximum(0, -z[:, :, None]) * [0, 13, 0]
     if name == "rand":
         d = abs(u * 26 - np.round(u * 26))
         light += -0.4 * np.exp(-((d / 0.023) ** 2)) + 0.08 * np.exp(

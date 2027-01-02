@@ -6,7 +6,7 @@ b.ops.wm.read_factory_settings(use_empty=True)
 s = b.context.scene
 mode = sys.argv[-1]
 q = {
-    "master": 1.88,
+    "master": 2.485,
     "ultra": 1.442,
     "detail": 0.82,
     "medium": 0.49,
@@ -23,7 +23,7 @@ def mat(c):
     m.use_nodes = True
     nt = m.node_tree
     p = nt.nodes.get("Principled BSDF")
-    p.inputs["Roughness"].default_value = 0.23 if c in ["iris", "130d15"] else 0.54
+    p.inputs["Roughness"].default_value = 0.305 if c in ["iris", "130d15"] else 0.61
     if os.path.exists(c + ".png"):
         tx = nt.nodes.new("ShaderNodeTexImage")
         tx.image = b.data.images.load(os.path.abspath(c + ".png"))
@@ -38,7 +38,7 @@ def mat(c):
             nt.links.new(tx.outputs[0], bump.inputs["Height"])
             nt.links.new(bump.outputs[0], p.inputs["Normal"])
         if c in ["kop", "huid"]:
-            p.inputs["Subsurface Weight"].default_value = 0.065
+            p.inputs["Subsurface Weight"].default_value = 0.095
             p.inputs["Subsurface Scale"].default_value = 0.055
     else:
         p.inputs[0].default_value = [(x / 255) ** 2.2 for x in bytes.fromhex(c)] + [1]
@@ -132,15 +132,26 @@ def tube(name, c, f, r, n=70):
     grid(name, c, pt, n, 14, False)
 
 
-ball("Plastron", "buik", (0, -0.074, 0.678), (0.719, 1.182, 0.45), n=88)
+def plastron(u, v):
+    x, y = polar(u, sin(pi * v))
+    z = -cos(pi * v)
+    edge = min(abs(x), abs(abs(x) - 0.767))
+    k = atan2(y, -z) * 4.55 / pi - 0.027 * x * x
+    d = min(edge, abs(k - round(k)) * 1.13)
+    d = min(d, abs(k + 1.49) * 1.13, abs(k + 2.49) * 1.13)
+    r = 1 - 0.018 * exp(-((d / 0.022) ** 2))
+    return (0.719 * x * r, -0.074 + 1.182 * y * r, 0.678 + 0.45 * z * r)
+
+
+grid("Plastron", "buik", plastron, 145, 86)
 profile(
     "Hals",
     "huid",
     [
         (0, -0.66, 0.58, 0, 0),
-        (0, -1.04, 0.73, 0.32, 0.32),
-        (0, -1.21, 1.005, 0.266, 0.29),
-        (0, -1.39, 1.265, 0.288, 0.31),
+        (0, -1.04, 0.73, 0.283, 0.295),
+        (0, -1.21, 1.005, 0.244, 0.255),
+        (0, -1.39, 1.265, 0.272, 0.29),
         (0, -1.46, 1.54, 0.34, 0.32),
         (0, -1.5, 1.64, 0, 0),
     ],
@@ -157,8 +168,8 @@ profile(
 )
 for a in (-1, 1):
     for front in (True, False):
-        y = -0.868 if front else 0.799
-        x = a * (0.635 if front else 0.66)
+        y = -0.912 if front else 0.838
+        x = a * (0.646 if front else 0.649)
         dy = 1 if front else -1
         profile(
             "Poot",
@@ -171,22 +182,22 @@ for a in (-1, 1):
                 (x, y, 0.26, 0.273, 0.295),
                 (x, y, 0.282, 0.263, 0.28),
                 (x, y, 0.309, 0.267, 0.287),
-                (x * 0.935, y + 0.045 * dy, 0.49, 0.247, 0.25),
+                (x * 0.90, y + 0.080 * dy, 0.49, 0.247, 0.25),
                 (
-                    x * (0.76 if front else 0.71),
-                    y + (0.11 if front else 0.225) * dy,
+                    x * (0.722 if front else 0.71),
+                    y + (0.168 if front else 0.225) * dy,
                     0.737,
                     0.232,
                     0.228,
                 ),
-                (x * 0.65, y + (0.108 if front else 0.27) * dy, 0.92, 0.212, 0.207),
+                (x * 0.65, y + (0.18 if front else 0.27) * dy, 0.92, 0.212, 0.207),
                 (x * 0.61, y + 0.30 * dy, 1, 0, 0),
             ],
             54,
             42,
         )
         for j in (-1, 0, 1):
-            t = 0.055 * a + j * 0.61
+            t = (0.13 if front else 0.29) * a + j * 0.61
             ball(
                 "Teen",
                 "ffcf76",
@@ -293,28 +304,28 @@ def face(t, v):
         - 0.565 * w * cos(t)
         - max(0, cos(t))
         * (
-            0.2 * bump(0, 1.59, 0.249, 0.133)
-            + 0.157 * bump(0.39, 1.505, 0.21, 0.157)
-            + 0.139 * bump(0.326, 2.01, 0.231, 0.16)
-            - 0.076 * bump(0.322, 1.795, 0.142, 0.147)
-            + 0.154 * bump(0, 1.326, 0.236, 0.123)
+            0.202 * bump(0, 1.56, 0.249, 0.133)
+            + 0.157 * bump(0.39, 1.473, 0.21, 0.157)
+            + 0.149 * bump(0.345, 1.997, 0.22, 0.149)
+            - 0.123 * bump(0.354, 1.721, 0.161, 0.171)
+            + 0.154 * bump(0, 1.294, 0.236, 0.123)
         )
     )
     # Upper and lower orbital folds, lip groove, dimples
     front = max(0, cos(t))
-    orbit = hypot((abs(x) - 0.342) / 0.183, (z - 1.785) / 0.207)
+    orbit = hypot((abs(x) - 0.359) / 0.194, (z - 1.74) / 0.217)
     y -= front * (
-        0.052 * exp(-(((orbit - 1.025) / 0.23) ** 2))
-        + 0.052 * bump(0.48, 1.69, 0.122, 0.18)
+        0.038 * exp(-(((orbit - 1.025) / 0.23) ** 2))
+        + 0.036 * bump(0.49, 1.68, 0.122, 0.18)
     )
     y += front * (
-        0.042 * bump(0.277, 1.505, 0.059, 0.054)
-        + 0.044
+        0.083 * bump(0.277, 1.466, 0.059, 0.054)
+        + 0.058
         * exp(
-            -(((z - 1.387 - 0.113 * (x / 0.281) ** 2) / 0.048) ** 2) - (x / 0.262) ** 8
+            -(((z - 1.349 - 0.113 * (x / 0.281) ** 2) / 0.048) ** 2) - (x / 0.262) ** 8
         )
     )
-    y -= front * 0.062 * bump(0, 1.483, 0.204, 0.062)
+    y -= front * 0.062 * bump(0, 1.445, 0.204, 0.062)
     return x, y, z
 
 
@@ -329,7 +340,7 @@ def surf(x, z, extra=0.007):
 
 for a in [-1, 1]:
     t = a * 0.47
-    p = V((a * 0.333, -1.926, 1.78))
+    p = V((a * 0.357, -1.93, 1.752))
     rot = (0, 0, t)
 
     def eye(name, c, x, y, z, rx, ry, rz):
@@ -342,23 +353,49 @@ for a in [-1, 1]:
             52,
         )
 
-    eye("Oogwit", "fff4df", 0, 0, 0, 0.19, 0.12, 0.199)
-    eye("Iris", "iris", -a * 0.046, -0.078, -0.01, 0.132, 0.07, 0.147)
-    eye("Pupil", "130d15", -a * 0.049, -0.119, -0.005, 0.092, 0.042, 0.098)
-    eye("Licht", "ffffff", 0.018 - a * 0.049, -0.158, 0.047, 0.025, 0.014, 0.026)
-    eye("Vonkje", "fffacf", -0.056 - a * 0.049, -0.148, -0.042, 0.011, 0.009, 0.011)
+    eye("Oogwit", "fff4df", 0, 0, 0, 0.193, 0.124, 0.224)
+    eye("Iris", "iris", -a * 0.091, -0.080, -0.016, 0.148, 0.072, 0.149)
+    eye("Pupil", "130d15", -a * 0.104, -0.125, -0.007, 0.092, 0.039, 0.093)
+    eye("Licht", "ffffff", 0.04 - a * 0.104, -0.154, 0.047, 0.017, 0.011, 0.017)
+    eye("Vonkje", "fffacf", -0.042 - a * 0.104, -0.150, -0.039, 0.006, 0.005, 0.006)
 
     def lid(u):
-        l = pi * (1.24 * u - 0.12)
-        x = 0.178 * cos(l)
-        y = -0.066
-        return p + V((x * cos(t) - y * sin(t), x * sin(t) + y * cos(t), 0.181 * sin(l)))
+        l = pi * (1.14 * u - 0.07)
+        x = 0.183 * cos(l)
+        z = 0.191 * sin(l)
+        y = -0.124 * sqrt(max(0, 1 - (x / 0.193) ** 2 - (z / 0.224) ** 2)) - 0.004
+        q = p + V((x * cos(t) - y * sin(t), x * sin(t) + y * cos(t), z))
+        q.y = min(q.y, surf(q.x, q.z, 0.006)[1])
+        return q
 
-    tube("Ooglid", "402017", lid, lambda u: 0.014 * sin(pi * u) ** 0.45, 46)
+    tube("Ooglid", "30180d", lid, lambda u: 0.012 * sin(pi * u) ** 0.52, 86)
+
+    # Lower lid follows the actual boundary between the sclera and cheek.
+    def fold(u):
+        alpha = pi * (1.135 + 0.73 * u)
+
+        def boundary(r):
+            x = 0.193 * r * cos(alpha)
+            z = 0.224 * r * sin(alpha)
+            y = -0.124 * sqrt(max(0, 1 - r * r))
+            q = p + V((x * cos(t) - y * sin(t), x * sin(t) + y * cos(t), z))
+            return q, surf(q.x, q.z, 0)[1]
+
+        lo, hi = 0.24, 1.0
+        for _ in range(13):
+            r = (lo + hi) * 0.5
+            q, skin = boundary(r)
+            if q.y < skin:
+                lo = r
+            else:
+                hi = r
+        return boundary(lo)[0]
+
+    tube("Onderooglid", "c88d31", fold, lambda u: 0.005 * sin(pi * u) ** 0.65, 66)
     ball(
         "Neusgat",
         "874015",
-        surf(a * 0.092, 1.635),
+        surf(a * 0.098, 1.599),
         (0.019, 0.013, 0.022),
         (0, 0, 0.4 * a),
         22,
@@ -369,9 +406,9 @@ def smile(u, v, tongue=False):
     x = (2 * u - 1) * (0.121 if tongue else 0.281)
     k = x / 0.281
     z = (
-        1.326
-        + 0.177 * k * k
-        + v * (0.105 * (1 - k * k) if not tongue else 0.047 * (1 - (x / 0.121) ** 2))
+        1.288
+        + 0.175 * k * k
+        + v * (0.101 * (1 - k * k) if not tongue else 0.065 * (1 - (x / 0.121) ** 2))
     )
     return surf(x, z, 0.017 if tongue else 0.011)
 
@@ -385,6 +422,26 @@ tube(
     lambda u: 0.009 * sin(pi * u) ** 0.4,
     64,
 )
+# Bring the head slightly back and lift the gaze around the neck joint.
+pivot = V((0, -1.39, 1.31))
+rot = mu.Matrix.Rotation(-0.064, 4, "X")
+for ob in s.objects:
+    if ob.name.split(".")[0] in (
+        "Kop",
+        "Oogwit",
+        "Iris",
+        "Pupil",
+        "Licht",
+        "Vonkje",
+        "Ooglid",
+        "Neusgat",
+        "Lach",
+        "Tong",
+        "Mondhoek",
+        "Onderooglid",
+    ):
+        ob.location = pivot + rot @ (ob.location - pivot) + V((0, 0.062, -0.017))
+        ob.rotation_euler = (rot.to_3x3() @ ob.rotation_euler.to_matrix()).to_euler()
 print(
     "Triangles",
     sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in s.objects),
@@ -402,10 +459,10 @@ else:
     s.cycles.max_bounces = 1
     s.cycles.samples = 5 if mode == "test" else 12
     s.cycles.use_denoising = False
-    s.render.resolution_x = s.render.resolution_y = 480 if mode == "test" else 800
+    s.render.resolution_x = s.render.resolution_y = 600 if mode == "test" else 800
     s.render.resolution_percentage = 100
     s.world = b.data.worlds.new("Studio")
-    s.world.color = (0.53, 0.43, 0.36)
+    s.world.color = (0.36, 0.29, 0.245)
     s.view_settings.view_transform = "Khronos PBR Neutral"
     s.view_settings.look = "None"
     b.ops.mesh.primitive_plane_add(size=2000, location=(0, 0, -0.013))
@@ -415,9 +472,9 @@ else:
         o.rotation_euler = (V(target) - o.location).to_track_quat("-Z", "Y").to_euler()
 
     for pos, power, size in [
-        ((-3, -4, 6), 310, 3.65),
-        ((4, -3, 3), 128, 3.4),
-        ((1, 3, 5), 460, 2.75),
+        ((-3, -4, 6), 325, 4.3),
+        ((4, -3, 3), 111, 4.15),
+        ((1, 3, 5), 425, 3.35),
     ]:
         b.ops.object.light_add(type="AREA", location=pos)
         o = b.context.object
@@ -437,7 +494,7 @@ else:
         ("boven", (0, -0.351, 10), 4.16),
         ("onder", (0, -0.351, -10), 4.16),
     ]:
-        if mode == "test" and name in ("achter", "onder"):
+        if name in ("achter", "boven", "onder") or (mode == "test" and name != "voor"):
             continue
         if name == "onder":
             b.data.objects["Plane"].hide_render = True

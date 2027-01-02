@@ -1,9 +1,9 @@
 {
   "Stoffel.blend": {
-    "triangles": 704360,
-    "bytes": 10558304,
-    "width_height": 0.8795,
-    "length_height": 1.6293,
+    "triangles": 1379415,
+    "bytes": 23629408,
+    "width_height": 0.8836,
+    "length_height": 1.5991,
     "head_width_fraction": 0.6591,
     "textures": 6,
     "toes_per_leg": [
@@ -17,10 +17,10 @@
     "orbits": 3
   },
   "ultra.glb": {
-    "triangles": 411916,
-    "bytes": 8726612,
-    "width_height": 0.8795,
-    "length_height": 1.6293,
+    "triangles": 459864,
+    "bytes": 9968072,
+    "width_height": 0.8836,
+    "length_height": 1.5991,
     "head_width_fraction": 0.6591,
     "textures": 6,
     "toes_per_leg": [
@@ -34,10 +34,10 @@
     "orbits": 3
   },
   "detail.glb": {
-    "triangles": 128659,
-    "bytes": 3037360,
-    "width_height": 0.8795,
-    "length_height": 1.6291,
+    "triangles": 143685,
+    "bytes": 3545900,
+    "width_height": 0.8836,
+    "length_height": 1.5989,
     "head_width_fraction": 0.6592,
     "textures": 6,
     "toes_per_leg": [
@@ -51,10 +51,10 @@
     "orbits": 3
   },
   "medium.glb": {
-    "triangles": 42900,
-    "bytes": 1269820,
-    "width_height": 0.879,
-    "length_height": 1.6288,
+    "triangles": 48226,
+    "bytes": 1560508,
+    "width_height": 0.8831,
+    "length_height": 1.5987,
     "head_width_fraction": 0.659,
     "textures": 6,
     "toes_per_leg": [
@@ -68,10 +68,10 @@
     "orbits": 3
   },
   "licht.glb": {
-    "triangles": 16351,
-    "bytes": 695440,
-    "width_height": 0.8791,
-    "length_height": 1.6269,
+    "triangles": 18243,
+    "bytes": 907964,
+    "width_height": 0.8832,
+    "length_height": 1.5971,
     "head_width_fraction": 0.659,
     "textures": 6,
     "toes_per_leg": [
