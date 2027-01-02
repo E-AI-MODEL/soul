@@ -1,5 +1,6 @@
 set -eu
 d=$(mktemp -d)
+trap 'rm -f "$d/t.mjs" "$d/sterren.js" "$d/check.mjs" && rmdir "$d"' EXIT
 rev=331706e36fd85998fa8840afa0a76fd9bd699680
 git show "$rev":source/public/sterrenwereld/vendor/three.bundle.js > "$d/t.mjs"
 git show "$rev":source/public/sterrenwereld/sterren.js > "$d/sterren.js"
