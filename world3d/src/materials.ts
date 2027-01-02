@@ -270,7 +270,7 @@ export function skyMaterial(sh: Shared) {
       float n = texture2D(uNoise, p * .05 + uTime * .0006).r * .6 + texture2D(uNoise, p * vec2(.13, .22) - uTime * .0009).b * .4;
       float k = smoothstep(.48, .78, n) * smoothstep(.01, .16, d.y);
       float s = pow(sat(dot(d, uSun)), 3.);
-      c = mix(c, mix(vec3(.72, .62, .76), vec3(1.55, 1.1, .74), s + .25) * mix(vec3(1.), vec3(.022, .050, .085), uNight) * mix(vec3(1.), vec3(1.0, .42, .30), uDusk), k * .62);
+      c = mix(c, mix(vec3(.72, .62, .76), vec3(1.55, 1.1, .74), s + .25) * mix(vec3(1.), vec3(.022, .050, .085), uNight) * mix(vec3(1.), vec3(1.05, .36, .36), uDusk), k * .62);
       // in the camp the wood goes on behind the last trunks: only high up does the sky come through
       float lf = texture2D(uNoise, vec2(atan(d.x, -d.z) * .55, d.y * .5), 4.).r;
       c = mix(c, mix(vec3(.010, .058, .066), vec3(.07, .15, .085), pow(sat(dot(d, uSun) * .5 + .5), 2.4)) * mix(.55, 1.3, smoothstep(.35, .65, lf)) + vec3(.10, .15, .05) * smoothstep(.30, .90, texture2D(uNoise, vec2(atan(d.x, -d.z) * .5, d.y * .8), 3.5).r) * smoothstep(.02, .6, d.y), uIn * (1. - uNight) * smoothstep(1.1, .70, d.y + (lf - .5) * .4));

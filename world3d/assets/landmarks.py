@@ -48,8 +48,8 @@ def arch():
 
 def spruce():
     x, z = L.SPRUCE; y = G(x, z); p = "spar"; bark = M_("schors", p)
-    t = np.linspace(0, 1, 12)
-    tube(bark, np.column_stack([x + .12 * np.sin(t * 5), y - .2 + 13.5 * t, z + 0 * t]), 2.3 - 1.25 * t + 1.5 * np.exp(-t * 8), 18, vscale=.35, urep=4, lump=.35)
+    t = np.linspace(0, 1, 16)
+    tube(bark, np.column_stack([x + .12 * np.sin(t * 5), y - .2 + 13.5 * t, z + 0 * t]), (2.3 - 1.25 * t + 1.5 * np.exp(-t * 8)) * (1 - .72 * np.clip((t - .62) / .22, 0, 1)), 18, vscale=.35, urep=4, lump=.35)
     for i in range(10):
         a = i * .628 + .2; r = 4.2 + 1.3 * (i % 3)
         tube(bark, curve((x + math.cos(a) * 1.0, y + 1.25, z + math.sin(a) * 1.0), (x + math.cos(a) * r, y - .12, z + math.sin(a) * r), (0, -.38, 0), 6), np.linspace(.52, .12, 6), 8, vscale=.5)
@@ -113,7 +113,7 @@ def whale():
         Pp, F = np.array(Pp), np.array(I); n_ = normals(Pp, F); sg = np.sign((n_[:o, 2]).mean()) or 1
         n_[:o] *= sg; n_[o:] *= -np.sign(n_[o:, 2].mean()) or 1
         m.add(Pp, n_, T, C, F)
-    R = rot_y(.28)
+    R = rot_y(-.22)   # both flukes show from the air and from the water beside Tualu
     m.p = [p @ R.T * np.array([1.15, 1.42, 1.15]) + np.array([x, 0, z]) for p in m.p]; m.n = [n @ R.T for n in m.n]
 
 

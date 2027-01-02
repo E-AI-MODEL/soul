@@ -13,6 +13,7 @@ export class World {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(35, 1.5, .12, 3000);
   journey!: Journey; post: Post; info!: Info; tex = new Map<string, THREE.Texture>(); sh!: M.Shared; clock = 0; campReady = false;
   /** where the reader's eye is, and how the world looks at this moment; src/app.ts and src/entrance.ts set these */
+  private noon = new THREE.Vector3(); private evening = new THREE.Vector3(-.90, .125, .30).normalize();
   pose: Shot = { pos: new THREE.Vector3(0, 100, 128), tgt: new THREE.Vector3(), fov: 35, roll: 0 }; emerge = 1; night = 0; dusk = 0; paper = 0;
   torch = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), power: 0 }; flock = new Flock();
   private eye = new THREE.PerspectiveCamera(70, 1, .17, 24); private shade!: THREE.WebGLRenderTarget; private blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); private campOnly: THREE.Object3D[] = [];
@@ -40,23 +41,32 @@ export class World {
     this.info = info; this.journey = new Journey(new THREE.Vector3(...(info.camp as [number, number, number])));
     const hero = new THREE.PerspectiveCamera(info.hero.vfov, info.hero.aspect, 1, 2000); hero.position.set(...(info.hero.pos as [number, number, number])); hero.rotation.x = -info.hero.pitch * Math.PI / 180; hero.updateMatrixWorld();
     const sunDir = new THREE.Vector3(...(info.sun as [number, number, number]));
+    this.noon.copy(sunDir);
     this.sh = { uTime: { value: 0 }, uE: { value: 0 }, uSky: { value: 0 }, uHero: { value: hero.projectionMatrix.clone().multiply(hero.matrixWorldInverse) }, uMap: { value: this.blank }, uNoise: { value: noise }, uSun: { value: sunDir }, uCamp: { value: new THREE.Vector3(...(info.camp as [number, number, number])) }, uLamp: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) }, uIn: { value: 0 }, uWet: { value: 1 }, uSunC: { value: new THREE.Vector3(3.55, 2.50, 1.28) }, uNight: { value: 0 }, uPass: { value: 0 }, uDusk: { value: 0 }, uTP: { value: this.torch.pos }, uTD: { value: this.torch.dir }, uTI: { value: 0 }, uTM: { value: new THREE.Matrix4() }, uTS: { value: this.blank } };
     const sh = this.sh, uB = { value: new THREE.Vector4(...(info.bounds as [number, number, number, number])) };
     const put = this.put;
 
     const landM = M.landMaterial(sh, { uAlb: { value: alb }, uSunT: { value: sun }, uLit: { value: lit }, uGround: { value: ground }, uRock: { value: rock }, uLava: { value: lava }, uLB: { value: new THREE.Vector3(...info.lava) }, uB });
-    for (const [k, p] of land) { const o = put(p.geometry, landM, p.node); o.frustumCulled = true; if (k === 'terrain.camp') o.layers.enable(1); }
+    this.landM = landM; this.squares(land);
     put(new THREE.PlaneGeometry(5200, 5200).rotateX(-Math.PI / 2), M.seaMaterial(sh, { uLit: { value: lit }, uB, uWhale: { value: new THREE.Vector2(info.places.whale[0], info.places.whale[1]) } }), undefined, 1);
     put(new THREE.SphereGeometry(1500, 32, 16), M.skyMaterial(sh), undefined, -1);
     put(this.horizon(), M.farMaterial(sh));
     for (const [k, p] of water) { const m = k === 'fall' ? M.fallMaterial(sh) : M.streamMaterial(sh); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; put(p.geometry, m, p.node, k === 'fall' ? 3 : 2); }
 
     const all16 = new Uint16Array(buf);
-    for (const [key, [first, count]] of Object.entries(info.plants)) this.grow(key.split('@')[0], all16.subarray(first * 8, (first + count) * 8));
+    const list = Object.entries(info.plants).map(([key, [first, count]]) => [key.split('@')[0], all16.subarray(first * 8, (first + count) * 8)] as const), away = ['king', 'spar', 'acacia', 'dead'];   // these grow only beyond the camp
+    for (const [k, rec] of list) if (!away.includes(k)) this.grow(k, rec); this.later = () => { for (const [k, rec] of list) if (away.includes(k)) this.grow(k, rec); };
     const s = this.low ? 512 : 1024; this.shade = new THREE.WebGLRenderTarget(s, s, { depthTexture: new THREE.DepthTexture(s, s, THREE.UnsignedIntType) }); this.shade.depthTexture!.minFilter = this.shade.depthTexture!.magFilter = THREE.NearestFilter;
     this.post.lamp = { mist: M.beamMaterial(sh, { uDepth: { value: null }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() } }), on: false, at: this.torch.pos, glare: new THREE.Vector3() };
   }
-  private plants!: Lot; private near!: Lot;
+  private landM!: THREE.Material; private tiles = new Map<string, { b: THREE.Box3; fine?: THREE.Mesh; coarse?: THREE.Mesh }>(); // the land in squares, each in a fine and a coarse form
+  private squares(lot: Lot) {
+    for (const [k, p] of lot) {
+      const o = this.put(p.geometry, this.landM, p.node); o.frustumCulled = true; if (k === 'terrain.camp') { o.layers.enable(1); continue; }
+      const id = k.split('.')[1], t = this.tiles.get(id) ?? { b: new THREE.Box3() }; this.tiles.set(id, t); t.b.union(new THREE.Box3().setFromBufferAttribute(p.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(p.node.matrixWorld)); t[k.endsWith('.ver') ? 'coarse' : 'fine'] = o;
+    }
+  }
+  private later = () => {}; private wide?: Lot; private plants!: Lot; private near!: Lot;
   private put = (g: THREE.BufferGeometry, m: THREE.Material, node?: THREE.Object3D, order = 0) => { const o = new THREE.Mesh(g, m); if (node) { o.matrixAutoUpdate = false; o.matrix.copy(node.matrixWorld); } o.renderOrder = order; o.frustumCulled = false; this.scene.add(o); return o; };
 
   /** plants of one kind, from the finest form to the simplest; distances are in heights of the plant itself */
@@ -67,20 +77,20 @@ export class World {
       tall: [[.10, .25, .12], [.40, .52, .15]], fern: [[.20, .42, .12], [.52, .68, .20]], shrubN: [[.17, .36, .12], [.50, .62, .18]], bloomN: [[.24, .42, .14], [.48, .60, .22]], tuft: [[.30, .44, .12], [.68, .70, .22]], twig: [[.12, .25, .07], [.30, .44, .12]] };
     const camp = ['tall', 'fern', 'shrubN', 'bloomN', 'tuft', 'twig'].includes(kind);
     const forms = (name: string): Form[] => (['leaf', 'wood', 'stone'] as const).flatMap(part => {
-      const p = this.plants.get(`${name}.${part}`) ?? this.near.get(`${name}.${part}`); if (!p) return [];
+      const p = this.plants.get(`${name}.${part}`) ?? this.wide?.get(`${name}.${part}`) ?? this.near.get(`${name}.${part}`); if (!p) return [];
       const m = part === 'leaf' ? M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? { gloss: kind === 'twig' ? .10 : .06 } : {}) : part === 'stone' ? M.rockMaterial(sh, tex('steen.webp')) : camp ? M.barkMaterial(sh, tex('schors.webp'), [.19, .125, .08], [.60, .44, .28]) : M.barkMaterial(sh, tex('schors.webp'), kind === 'dead' ? [.30, .24, .20] : [.22, .15, .10], kind === 'dead' ? [.68, .58, .46] : [.56, .41, .27]);
       m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];
     });
     const plan: Record<string, [[number, string][], number?]> = {
       broad: [[[0, 'broadN'], [3.2, 'broad'], [13, 'broadL']]], wide: [[[0, 'wideN'], [3.2, 'wide'], [13, 'wideL']]], conifer: [[[0, 'coniferN'], [3.2, 'conifer'], [14, 'coniferL']]], round: [[[0, 'round'], [13, 'roundL']]], blossom: [[[0, 'blossom'], [13, 'blossomL']]],
-      shrub: [[[0, 'shrubN'], [7, 'shrub'], [24, 'shrubL']], 190], tall: [[[0, 'tall'], [this.low ? 3.2 : 4.2, 'tallL']]], fern: [[[0, 'fern']], 70], tuft: [[[0, 'tuft']], 62], shrubN: [[[0, 'shrubN'], [16, 'shrub']], 110], bloomN: [[[0, 'bloomN']], 90], twig: [[[0, 'twig']], 26], rock: [[[0, 'rock']], 160] };
-    const [lv, end] = plan[kind] ?? [[[0, kind]]]; this.flock.add(rec, lv.map(([from, n]): Level => ({ from, forms: forms(n as string) })), end);
+      shrub: [[[0, 'shrubN'], [7, 'shrub'], [24, 'shrubL']], 165], tall: [[[0, 'tall'], [3.2, 'tallL']]], fern: [[[0, 'fern']], 70], tuft: [[[0, 'tuft']], 62], shrubN: [[[0, 'shrubN'], [16, 'shrub']], 110], bloomN: [[[0, 'bloomN']], 90], twig: [[[0, 'twig']], 26], rock: [[[0, 'rock']], 160] };
+    const [lv, end] = plan[kind] ?? [[[0, kind]]]; this.flock.add(rec, lv.map(([from, n]): Level => ({ from, name: n as string, forms: forms(n as string) })), end);
   }
 
   /** what lies beyond the camp: fetched while the reader is still at the water */
   async loadRest() {
-    const [cloud, marks] = await Promise.all([this.texture('wolken.webp'), this.lot('landmarks.glb')]), info = this.info, sh = this.sh, rock = this.tex.get('steen.webp')!, bark = this.tex.get('schors.webp')!, wood = this.tex.get('hout.webp')!, put = this.put;
-    const at = (k: string) => info.places[k]; // place: birth second and foot
+    const [wide, cloud, marks, land] = await Promise.all([this.lot('plants_far.glb'), this.texture('wolken.webp'), this.lot('landmarks.glb'), this.lot('land.glb')]), info = this.info, sh = this.sh, rock = this.tex.get('steen.webp')!, bark = this.tex.get('schors.webp')!, wood = this.tex.get('hout.webp')!, put = this.put;
+    this.squares(land); this.wide = wide; this.later(); const at = (k: string) => info.places[k]; // place: birth second and foot
     const when: Record<string, [number, number]> = { boog: [3.6, 1.2], spar: [5.0, at('spruce')[2]], walvis: [1.5, -1] };
     for (const [key, p] of marks) {
       const [mat, place] = key.split('|'), [birth, ground] = when[place];
@@ -132,7 +142,7 @@ export class World {
     const pos: number[] = [], idx: number[] = [];
     const n = (x: number, s: number) => { let t = 0, a = 1; for (let o = 0; o < 6; o++) { const q = x * s * 2 ** o + o * 7.3, i = Math.floor(q), f = q - i, h = (k: number) => { const z = Math.sin(k * 127.1 + o * 311.7) * 43758.5453; return z - Math.floor(z); }; t += a * (1 - Math.abs(lerp(h(i), h(i + 1), f * f * (3 - 2 * f)) * 2 - 1)); a *= .52; } return t / 2; };
     for (const [r0, h, seed, depth] of [[330, 24, 1, 130], [600, 62, 9, 210], [960, 120, 4, 300]]) {
-      const base = pos.length / 3, W = 900, R = 11;
+      const base = pos.length / 3, W = this.low ? 420 : 560, R = 8;
       for (let i = 0; i <= W; i++) { const a = lerp(-1.25, 1.75, i / W); // radians from north, towards the east
         for (let j = 0; j < R; j++) { const q = j / (R - 1), r = r0 + depth * q + 10 * Math.sin(i * .28 + j * 2); const crest = Math.sin(Math.PI * Math.min(1, q * 1.15)); const edge = clamp((a + 1.25) * 3) * clamp((1.75 - a) * 4);
           pos.push(Math.sin(a) * r, -1 + edge * h * crest * (Math.max(0, n(a * 6 + seed * 3 + j * .065, 1.3)) ** 1.6 * 1.25), -Math.cos(a) * r + 40); } }
@@ -166,14 +176,16 @@ export class World {
   render(dt: number) {
     this.clock += dt; const e = this.emerge * EMERGE, u = this.sh, { pos, tgt, fov, roll } = this.pose, c = this.cam, n = this.night, k = this.info.camp;
     // under the trees of the camp the light is green and close; above them it is the open air
-    const inside = (1 - smoother((Math.hypot(pos.x - k[0], (pos.z - k[2]) * 1.15) - 15) / 24)) * (1 - smoother((pos.y - 5.5) / 9)) * (this.emerge < 1 ? 0 : 1);
+    const inside = (1 - smoother((Math.hypot(pos.x - k[0], (pos.z - k[2]) * 1.15) - 15) / 24)) * (1 - smoother((pos.y - 5.5) / 9)) * (this.emerge < 1 ? 0 : 1) * (1 - this.dusk);
     u.uTime.value = this.clock; u.uE.value = e; u.uSky.value = smoother((e - 2.6) / 4.2) * (1 - this.paper); u.uIn.value = inside; u.uNight.value = n; u.uDusk.value = this.dusk * (1 - n);
+    (u.uSun.value as THREE.Vector3).copy(this.noon).lerp(this.evening, this.dusk).normalize(); // at Tualu the sun stands low over the sea
     (u.uSunC.value as THREE.Vector3).set(3.55, 2.50, 1.28).lerp(new THREE.Vector3(2.9, 1.25, .62), this.dusk).lerp(new THREE.Vector3(.50, .30, .34).lerp(new THREE.Vector3(.040, .105, .170), inside), n);
     c.position.copy(pos); c.up.set(0, 1, 0); c.lookAt(tgt); if (roll) c.rotateZ(roll);
     c.fov = fov; c.near = pos.y > 22 ? 1 : .07; c.updateProjectionMatrix(); c.updateMatrixWorld();
     const far = Math.hypot(pos.x - k[0], pos.y - k[1], pos.z - k[2]) > 62; for (const o of this.campOnly) o.visible = !far;
-    this.flock.update(c, this.low ? .7 : 1); this.shine();
-    this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n), this.clock);
+    for (const t of this.tiles.values()) { const far = t.b.distanceToPoint(pos) > (this.low ? 34 : 52); if (t.fine) t.fine.visible = !far || !t.coarse; if (t.coarse) t.coarse.visible = far || !t.fine; }
+    this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
+    this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n) * (1 - .9 * this.dusk), this.clock);
   }
   /** the torch's own view of the scene tells what it can reach */
   private shine() {
@@ -181,8 +193,8 @@ export class World {
     const e = this.eye; e.position.copy(t.pos); e.up.set(0, 1, 0); e.lookAt(t.pos.clone().add(t.dir)); e.updateMatrixWorld(); (u.uTM.value as THREE.Matrix4).multiplyMatrices(e.projectionMatrix, e.matrixWorldInverse);
     u.uTS.value = this.blank; u.uPass.value = 1; this.gl.autoClear = true; this.gl.setRenderTarget(this.shade); this.gl.render(this.scene, e); this.gl.setRenderTarget(null); u.uPass.value = 0; u.uTS.value = this.shade.depthTexture;
     // light that falls into the eye itself, by the same cone and the same falloff as on everything else
-    const d = this.cam.position.clone().sub(t.pos), r = d.length(), a = d.dot(t.dir) / r, sm = THREE.MathUtils.smoothstep; const E = t.power * (sm(a, .848, .985) * .62 + sm(a, .962, .998) * .9) / (r * r + .5), g = .95 * (1 - Math.exp(-E * .055));
-    const seen = l.at.clone().project(this.cam), ahead = d.dot(this.cam.getWorldDirection(new THREE.Vector3())) < 0 ? 1 : 0, off = Math.max(Math.abs(seen.x), Math.abs(seen.y)); l.glare.set(1, .74, .40).multiplyScalar(g * ahead * (1 - sm(off, .9, 2.2)));
+    const d = this.cam.position.clone().sub(t.pos), r = d.length(), a = d.dot(t.dir) / r, sm = THREE.MathUtils.smoothstep; const E = 1.15 * t.power * (sm(a, .848, .985) * .62 + sm(a, .962, .998) * .9) / (r * r + .5), g = .72 * (1 - Math.exp(-E * .075));
+    const face = -d.dot(this.cam.getWorldDirection(new THREE.Vector3())) / r; l.glare.set(1, .74, .40).multiplyScalar(g * sm(face, -.98, .55)); // fades as the lamp slides out of view, over the reader's head
   }
   private disposed = false;
   dispose() { this.disposed = true; this.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }); this.tex.forEach(t => t.dispose()); this.shade?.dispose(); this.post.free(); this.gl.dispose(); }

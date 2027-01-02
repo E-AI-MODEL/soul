@@ -162,6 +162,8 @@ def spar():
     """the crown of Uliya's spruce; trunk and house are in landmarks.py"""
     leaf, wood = conifer(True, 5, 9, 11); l2, _ = conifer(True, 9, 9, 9)
     leaf.merge(l2, rot_y(.35) * 1.0, (0, .02, 0), .97)
+    for seed, up, wide in ((13, .050, .86), (21, -.035, .80)):   # shorter boughs between the tiers, so the dark inside never shows as a band
+        l3, _ = conifer(True, seed, 9, 11); l3.p = [p * (wide, 1, wide) for p in l3.p]; leaf.merge(l3, rot_y(seed * .1), (0, up, 0), .97)
     leaf.p = [p * (1.42, 1, 1.42) for p in leaf.p]   # a skirt as wide as a house
     return leaf, wood
 

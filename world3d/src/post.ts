@@ -24,7 +24,7 @@ export class Post {
         // no wash of white: bright mist rolls off softly and keeps its colour
         mist /= 1. + max(mist.r, mist.g) * 1.5; c = (c + mist * beam) / (1. + .55 * glare.r);
         // light that reaches the eye itself spreads in it: a wide soft glow around the lamp, as strong as what falls on the camera
-        float q = length((v - lens) * shape); c += glare * vec3(1., .86, .66) * (.34 / (1. + q * q * 1.7) + 1.1 * exp(-q * q * 30.));
+        float q = length((v - lens) * shape); c += glare * vec3(1., .86, .66) * (.22 + .08 / (1. + q * q * 1.7) + .60 * exp(-q * q * 30.));
       }
       c = pow(film(c), vec3(1. / 2.2));
       float l = dot(c, vec3(.3, .59, .11));
@@ -54,10 +54,10 @@ export class Post {
       this.ray.uniforms.t.value = this.chain[1].texture; this.ray.uniforms.sun.value.set(THREE.MathUtils.clamp(s.x * .5 + .5, -.4, 1.4), THREE.MathUtils.clamp(s.y * .5 + .5, -.3, 1.5)); this.pass(this.ray, this.rays);
       for (let i = this.chain.length - 1; i > 0; i--) { const a = this.chain[i]; this.up.uniforms.t.value = a.texture; this.up.uniforms.px.value.set(1 / a.width, 1 / a.height); this.pass(this.up, this.chain[i - 1], true); }
     }
-    const u = this.end.uniforms, l = this.lamp; u.beam.value = l?.on ? 1 : 0;
+    const u = this.end.uniforms, l = this.lamp; u.beam.value = l?.on ? .30 + .70 * THREE.MathUtils.smoothstep(l.at.distanceTo(c.position), .8, 3.6) : 0; // close to the lamp the glow in the eye takes over from the lit mist
     if (l?.on) {
       const q = l.mist.uniforms; q.uDepth.value = this.main.depthTexture; (q.uInv.value as THREE.Matrix4).multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); (q.uEye.value as THREE.Vector3).copy(c.position);
-      this.pass(l.mist, this.air); u.m.value = this.air.texture; const a = l.at.clone().project(c); u.lens.value.set(a.x * .5 + .5, a.y * .5 + .5); u.shape.value.set(Math.min(1, c.aspect) * 2, Math.min(1, c.aspect) * 2 / c.aspect); (u.glare.value as THREE.Vector3).copy(l.glare);
+      this.pass(l.mist, this.air); u.m.value = this.air.texture; const a = l.at.clone().applyMatrix4(c.matrixWorldInverse), z = Math.max(-a.z, a.length() * .25), f = Math.tan(c.fov * Math.PI / 360); u.lens.value.set(a.x / z / f / c.aspect * .5 + .5, a.y / z / f * .5 + .5); u.shape.value.set(Math.min(1, c.aspect) * 2, Math.min(1, c.aspect) * 2 / c.aspect); (u.glare.value as THREE.Vector3).copy(l.glare);
     }
     u.res.value.set(this.main.width, this.main.height); u.t.value = this.main.texture; u.b.value = this.chain[0].texture; u.r.value = this.rays.texture; u.on.value = on; u.rayOn.value = on * rays * THREE.MathUtils.smoothstep(facing, .05, .6); u.grain.value = (clock * 7.3) % 10;
     this.pass(this.end, null); r.setRenderTarget(null);

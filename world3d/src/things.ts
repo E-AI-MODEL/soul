@@ -15,7 +15,7 @@ export class Things {
     const S = (kind: M.Kind, a: number[], b?: number[], t?: THREE.Texture) => () => M.solidMaterial(sh, kind, { tex: t, a, b, birth: -9, ground: 0, dapple: true });
     const mats: Record<string, () => THREE.ShaderMaterial> = { wood: S('wood', [.36, .215, .11], [.82, .57, .33], tex('hout.webp')), rope: S('rope', [.52, .37, .20], [.92, .76, .52]), steen: S('stone', [.30, .30, .31], [.70, .68, .64], tex('steen.webp')), metal: S('metal', [.46, .30, .13]), spiegel: S('metal', [.9, .8, .6]), kaft: S('paint', [.40, .14, .09]), snee: S('cloth', [.93, .84, .66], [.80, .66, .46]), lint: S('cloth', [.70, .16, .12], [.80, .22, .15]), glow: () => M.glowMaterial(sh, -9, 0), lens: () => this.lens = M.lensMaterial(sh), pagina: () => M.artMaterial(sh, page), prent: () => M.artMaterial(sh, null) };
     const put = (name: string, at: THREE.Vector3, yaw: number, scale = 1, into?: THREE.Object3D) => {
-      const g = new THREE.Group(), found: Record<string, THREE.ShaderMaterial> = {}; for (const [k, p] of lot) { const [mat, owner] = k.split('|'); if (owner !== name) continue; const m = mats[mat](); if (m.uniforms.uvScale) m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; const o = new THREE.Mesh(p.geometry, m); o.position.copy(p.node.position); o.scale.copy(p.node.scale); o.layers.enable(1); g.add(o); found[mat] = m; }
+      const g = new THREE.Group(), found: Record<string, THREE.ShaderMaterial> = {}; for (const [k, p] of lot) { const [mat, owner] = k.split('|'); if (owner !== name) continue; const m = mats[mat](); if (m.uniforms.uvScale) m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; const o = new THREE.Mesh(p.geometry, m); o.position.copy(p.node.position); o.scale.copy(p.node.scale); if (mat !== 'glow' && mat !== 'lens') o.layers.enable(1); g.add(o); found[mat] = m; }
       g.position.copy(at); g.rotation.y = yaw; g.scale.setScalar(scale); (into ?? w.scene).add(g); return found;
     };
     put('lamp', V(0, 0, 0), 0, 1, this.lamp); put('poort', V(cx - 5.51, cy + .47, cz + 6.44), -.245); w.scene.add(this.lamp);
@@ -41,6 +41,8 @@ export class Things {
   async show(id: string) {
     const a = this.art.get(id); if (!a?.src) return; await (a.full ??= (async () => { const t = await new THREE.TextureLoader().loadAsync(a.src); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; a.m.uniforms.uTex.value = t; a.m.uniforms.uHas.value = 1; })().catch(() => { a.full = undefined; }));
   }
+  /** the same illustration in a small size, for when it is only seen from afar */
+  async glimpse(id: string, src: string) { const a = this.art.get(id)!, t = await new THREE.TextureLoader().loadAsync(src).catch(() => null); if (!t || a.m.uniforms.uHas.value) return; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; a.m.uniforms.uTex.value = t; a.m.uniforms.uHas.value = 1; }
   near(p: THREE.Vector3) { for (const a of this.art.values()) if (a.id !== 'kaart' && a.src && !a.full && a.pos.distanceTo(p) < 26) this.show(a.id); }
   /** the spot from which a picture exactly fits the screen, without cutting anything off; room < 0: until it covers the whole screen */
   face(id: string, aspect: number, room = 1.0) {

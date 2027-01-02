@@ -42,8 +42,8 @@ vec3 sky(vec3 d){
   vec3 mid = mix(vec3(.115, .25, .58), vec3(.34, .40, .66), pow(side, 2.6));
   vec3 top = vec3(.05, .13, .37);
   vec3 c = mix(hor, mid, smoothstep(0., .15, h)); c = mix(c, top, smoothstep(.10, .7, h));
-  if (uDusk > .001) c = mix(c, mix(mix(vec3(1.75, .62, .20), vec3(.86, .30, .36), smoothstep(0., .18, h)), vec3(.15, .12, .40), smoothstep(.12, .75, h)), uDusk);
-  c += vec3(1.5, .95, .45) * (pow(s, 7.) * .28 + pow(s, 60.) * .7);
+  if (uDusk > .001) c = mix(c, mix(mix(vec3(1.25, .36, .07), vec3(.74, .17, .30), smoothstep(0., .20, h)), vec3(.20, .10, .46), smoothstep(.14, .62, h)) * mix(.55, 1.15, side), uDusk);
+  c += mix(vec3(1.5, .95, .45), vec3(1.5, .48, .16), uDusk) * (pow(s, 7.) * .28 + pow(s, 60.) * .7) + vec3(5., 3.4, 1.1) * smoothstep(.9988, .9993, s) * uDusk;
   if (uNight > .001) { // the deep teal night of the four friends, with a few large stars
     vec3 n = mix(vec3(.012, .070, .115), vec3(.004, .020, .052), smoothstep(0., .55, h));
     vec2 g = vec2(atan(d.x, -d.z) * 22., d.y * 26.), id = floor(g), q = fract(g) - .5; float r = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);

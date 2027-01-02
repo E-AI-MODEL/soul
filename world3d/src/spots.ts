@@ -17,7 +17,7 @@ export const SPOTS: Spot[] = [
   plek('grus', 'Rotsbogen van Grus', 'Een boog van steen tussen de bergen. Wat ligt er aan de andere kant?', [-40, 7, -19], [-45, 4.5, -37], [-44.5, 14, -34.6], { close: true }),
   plek('sculptor', 'Gletsjer van Sculptor', 'Witte toppen van ijs en sneeuw. Brr, wat een kou.', [-57, 13, -25], [-54, 6, -50], [-56, 18, -52]),
   plek('eloria', 'Nevelwouden van Eloria', 'Mist hangt tussen de bomen. Hoe ver kun je kijken?', [-50, 17, -58], [-62, 7, -90], [-62, 16, -82]),
-  plek('tualu', 'Tualu', 'Een klein eiland ver in zee. Zie je de staart van de walvis?', [-66, 5, 56], [-49, 3, 42], [-49.4, 10, 42.3], { dusk: .85 }),
+  plek('tualu', 'Tualu', 'Een klein eiland ver in zee. Zie je de staart van de walvis?', [-19, 3.6, 40], [-45, 4.6, 44.4], [-49.4, 10, 42.3], { dusk: 1 }),
   prent('vrienden', 'De vier vrienden', 'kamp', 'Stoffel, Otis, Uliya en Lio kijken naar een gouden vlinder.'),
   prent('otis', 'Otis', 'kamp', 'Otis is een otter. Hij springt het liefst meteen in het water.'),
   prent('uliya', 'Uliya', 'spar', 'Uliya is de kleine uil met de roze bloem.'),

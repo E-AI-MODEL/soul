@@ -122,7 +122,7 @@ async function start() {
     if (!proef && /swiftshader|llvmpipe|software|basic render/i.test(chip)) { gl.dispose(); throw new Error('geen grafische kaart'); }
     const w = new S.World(gl, BASE, low); top = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75); ratio = Math.min(top, low ? 1.25 : 1.5);
     await w.load(() => {}); if (flat) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (flat) { w.dispose(); return; }
-    world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.show('vrienden'); if (proef) window.soulProef = { world: w, route, things, intro, S, at: (t: number) => { t0 = t; paused = true; draw(0); } };
+    world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, at: (t: number) => { t0 = t; paused = true; draw(0); } };
     if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
     // the first frame of the entrance is the picture that is already on the screen
     t0 = 0; draw(0); state(); canvas.classList.add('aan'); await wait(600); run();

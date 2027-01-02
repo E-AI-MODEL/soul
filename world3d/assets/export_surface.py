@@ -21,9 +21,9 @@ def main():
     X, Z = grid(1024)
     (WORK / "terrain.f32").write_bytes(h.tobytes() + births(X, Z).astype(np.float32).tobytes())
     save_json("terrain.json", {"n": 1024, "x0": X0, "z0": Z0, "dx": (X1 - X0) / 1024, "dz": (Z1 - Z0) / 1024, "camp": [float(v) for v in L.CAMP]})
-    Image.fromarray(s["albedo"]).save(OUT / "land-kleur.webp", quality=84, method=6)
+    Image.fromarray(s["albedo"]).save(OUT / "land-kleur.webp", quality=74, method=6)
     sun = s["ndl"] * s["vis"]
-    Image.fromarray((np.clip(sun, 0, 1) ** .6 * 255).astype(np.uint8)).save(OUT / "land-zon.webp", quality=80, method=6)
+    Image.fromarray((np.clip(sun, 0, 1) ** .6 * 255).astype(np.uint8)).save(OUT / "land-zon.webp", quality=66, method=6)
     sky = np.clip(.16 + .84 * s["sky"], 0, 1)
     d = z["d"]
     shore = np.clip(.5 + .5 * np.sign(-d) * (np.abs(d) / 24) ** .5, 0, 1)
