@@ -1,0 +1,41 @@
+--- a/world3d/src/world.ts
++++ b/world3d/src/world.ts
+@@ -19,6 +19,38 @@
+   private eye = new THREE.PerspectiveCamera(70, 1, .17, 24); private shade!: THREE.WebGLRenderTarget; private blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); private campOnly: THREE.Object3D[] = [];
+   constructor(public gl: THREE.WebGLRenderer, public base: string, public low: boolean) { this.post = new Post(gl, low ? 2 : 4); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping; this.blank.needsUpdate = true; this.scene.add(this.flock.group); this.eye.layers.set(1); }
+ 
++  // RESEARCH ONLY: keep the complete character glTF hierarchy, not scenery Lot.
++  async researchCharacter(name: string) {
++    if (!this.campReady || this.disposed) throw new Error('Camp not ready');
++    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.base + name);
++    if (this.disposed) throw new Error('World disposed');
++    const root = g.scene;
++    root.updateMatrixWorld(true);
++    const skins: THREE.SkinnedMesh[] = [];
++    root.traverse(o => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) skins.push(o as THREE.SkinnedMesh); });
++    if (!skins.length) throw new Error('No intact skin');
++    const group = new THREE.Group();
++    group.add(root);
++    // Temporary proof placement on a camera-facing plane in the existing camp.
++    // Not a production anchor or source-approved character.
++    const {pos,tgt} = this.pose;
++    const ahead = tgt.clone().sub(pos).normalize();
++    const right = ahead.clone().cross(new THREE.Vector3(0,1,0)).normalize();
++    const box = new THREE.Box3().setFromObject(root);
++    const centre = box.getCenter(new THREE.Vector3());
++    root.position.sub(centre);
++    group.position.copy(pos).addScaledVector(ahead,4).addScaledVector(right,0.58);
++    group.quaternion.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.atan2(-ahead.x,-ahead.z));
++    group.scale.setScalar(.53);
++    const lights = new THREE.Group();
++    const hemi = new THREE.HemisphereLight(0xffdfca,0x795442,.65);
++    const key = new THREE.DirectionalLight(0xffebd8,.75); key.position.copy(pos).add(new THREE.Vector3(-3,4,0));
++    lights.add(hemi,key);
++    this.scene.add(group,lights);
++    const mixer = new THREE.AnimationMixer(root);
++    return {group,root,skins,mixer,clips:g.animations,lights};
++  }
++
+   async texture(name: string, o: { repeat?: boolean; top?: boolean; from?: string } = {}) {
+     const t = await new THREE.TextureLoader().loadAsync((o.from ?? this.base) + name);
+     t.colorSpace = THREE.NoColorSpace; if (o.top) t.flipY = false; t.anisotropy = this.low ? 2 : Math.min(8, this.gl.capabilities.getMaxAnisotropy());

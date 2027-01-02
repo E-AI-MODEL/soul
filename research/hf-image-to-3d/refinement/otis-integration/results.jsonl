@@ -1,0 +1,2 @@
+{"profile": "phone", "scene": true, "skins": 28, "bones": 22, "clips": 0, "vertexMaxDisplacement": 0.16654995490348398, "furVertexColor": true, "furVertexColorsEnabled": true, "materialsCount": 11, "charTriangles": 181788, "errors": [], "late_requests": 1, "different": true}
+{"profile": "desktop", "scene": true, "skins": 28, "bones": 22, "clips": 0, "vertexMaxDisplacement": 0.1665499549034794, "furVertexColor": true, "furVertexColorsEnabled": true, "materialsCount": 11, "charTriangles": 181788, "errors": [], "late_requests": 1, "different": true}
