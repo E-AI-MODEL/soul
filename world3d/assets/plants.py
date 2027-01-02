@@ -314,7 +314,7 @@ def main():
     put("broad", T.leaf_tree(1, 1)); put("wide", T.leaf_tree(1, 4, True)); put("conifer", T.fir(1)); put("round", T.leaf_tree(1, 11))
     put("acacia", acacia("acacia", 3)); put("acaciaB", acacia("acaciaB", 8)); put("acaciaL", acacia("acacia", 3, True)); put("acaciaBL", acacia("acaciaB", 8, True)); put("palm", palm(False, 2)); put("blossom", T.leaf_tree(1, 7, cell="bloesem"))
     out["shrub.leaf"] = T.bush(1); out["dead.wood"] = dead("dead", 4); out["deadB.wood"] = dead("deadB", 9); out["deadL.wood"] = dead("dead", 4, True); out["deadBL.wood"] = dead("deadB", 9, True); out["rock.stone"] = rock(3, 1)
-    put("king", T.king()); put("kingL", T.king(True)); put("spar", spar())
+    put("king", T.king()); put("kingL", T.king(True)); put("spar", T.spar())
     put("broadL", T.leaf_tree(2, 1)); put("wideL", T.leaf_tree(2, 4, True)); put("roundL", T.leaf_tree(2, 11)); put("blossomL", T.leaf_tree(2, 7, cell="bloesem"))
     put("tallL", T.tall(1)); put("coniferL", T.fir(2))
     out["shrubL.leaf"] = T.bush(2)
