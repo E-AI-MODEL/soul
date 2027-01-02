@@ -23,6 +23,7 @@ jobs:
           node tests/places-menu.mjs
           node tests/free-journey.mjs
           node tests/world-polish.mjs
+          node tests/rotation-hint.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
