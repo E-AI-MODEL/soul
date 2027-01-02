@@ -1,0 +1,9 @@
+# Otis: source-palette material correction (research only)
+
+The earlier articulated sculpt rendered bright green ear interiors, nose, eyelids and mouth. The source sheet is fixed: `references/otis-reference.jpg` SHA-256 `41ec9adfa80027a0b9ae3eb2a0511be1fc42cc36cf7822a97d9d7037b564b9c4`. 7×7 median samples at the recorded coordinates were decoded from sRGB to linear for the color factors. Brown rim and smile borrow the dark fur swatch. Studio floor corrected as well to remove reflected green. Original geometry, skin and fur vertex colors left unchanged.
+
+![Original and actual renders](otis-palette-comparison.jpg)
+
+Blender 4.3.2, actual Cycles 560×560, 32 samples, no denoiser. The source is pictured separately, not a landmark-matched accuracy measurement. The candidate still has overly round eyes, different brow, muzzle, paw articulation and silhouette: **identity FAIL, not for shipping**.
+
+Input research blend SHA256 `3e6f5351cbf0e7af7a4faa55fa2ecfdfffd83957a23fb3e821e31e8285873853`; original research GLB SHA256 `f0b0018278da614ed1a131cacc01994ef71e6425ce50a5084b317d97dbcc041b`. Native input and generated GLB not attached to this commit. `blender -b <input.blend> --python refine.py` reproduces the corrected scene/render/GLB. Alternatively `python patch_glb.py <exact-old.glb> <output.glb>` reproduces the **exact** corrected GLB SHA256 `16935b74c300bb3fc3b882fe891ec67c5230ddb4b1b19083c94a43c104bd8731` (8,394,712 bytes). Verified direct JSON patch and Blender export byte-identical; GLB BIN payload SHA256 `cb4190defba1e0d1fc4ed182bc2a08a66f065419435139b3a8a159773bab9a6c` identical before/after; 28 meshes, 1 skin, 51 nodes, 157 accessors all unchanged. Seven exported material factors changed; procedural stone render material not claimed baked into GLB. No physical-phone or visual-identity acceptance.
