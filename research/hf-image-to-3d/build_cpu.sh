@@ -31,6 +31,7 @@ check 74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62 weights/c
 check 429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee weights/model.ckpt
 check b87c0270b97db085fd82cf114a761fd0f62ae7914fbd407c752a2260646b689c dino-config.json
 check 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8 weights/u2netp.onnx
+if [[ ${SOUL_SETUP_ONLY:-0} == 1 ]]; then exit 0; fi
 venv/bin/python - "$ROOT/references/otis-reference.jpg" <<'PY'
 from PIL import Image
 import sys

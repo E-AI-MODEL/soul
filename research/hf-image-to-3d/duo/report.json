@@ -1,0 +1,40 @@
+{
+  "uliya": {
+    "source": "uliya-reference.jpg",
+    "source_sha256": "705113d1dec96951ed887a3701bc3452fa08de7979b8ae86bbce55adfb68cdfd",
+    "crop": [
+      17,
+      12,
+      328,
+      436
+    ],
+    "input_sha256": "a3b6bfdada135c347196ab6c0a4d6cabdc1b27084e95c1b52deb6dffc9469116",
+    "glb_sha256": "2e678ef3e8b6679f11f6bf8588b82f273c388b0c2c45392c5a4fab2ebf21fed7",
+    "glb_bytes": 3021424,
+    "vertices": 75582,
+    "faces": 150924,
+    "is_watertight": false,
+    "components": 9,
+    "seconds_inference_to_export": 38.139,
+    "status": "unapproved; source fidelity not established"
+  },
+  "lio": {
+    "source": "lio-reference.jpg",
+    "source_sha256": "ca829949707a8a31808f878445bbd973201bada0802c0b3d51d8393c3a1d62a3",
+    "crop": [
+      93,
+      39,
+      461,
+      426
+    ],
+    "input_sha256": "f6b67600ea66b47e67237c754d6fe5757993e17fe9d83fed69e9ac8a1d01a9c3",
+    "glb_sha256": "e93f9cdd340c73bdc46a1a50d6c7ef49860238b3293f823217e4c0f7638958cd",
+    "glb_bytes": 2399024,
+    "vertices": 60013,
+    "faces": 119816,
+    "is_watertight": false,
+    "components": 6,
+    "seconds_inference_to_export": 34.269,
+    "status": "unapproved; source fidelity not established"
+  }
+}

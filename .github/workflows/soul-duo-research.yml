@@ -1,0 +1,40 @@
+name: SOUL Uliya and Lio research build
+on:
+  push:
+    branches: [research/hf-image-to-3d]
+    paths:
+      - 'research/hf-image-to-3d/duo/build-request.json'
+      - '.github/workflows/soul-duo-research.yml'
+permissions:
+  contents: read
+concurrency:
+  group: soul-duo-research
+  cancel-in-progress: true
+jobs:
+  duo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate request and prepare pinned offline model
+        run: |
+          python -c "import json; d=json.load(open('research/hf-image-to-3d/duo/build-request.json')); assert set(d)=={'request'} and isinstance(d['request'],str) and len(d['request'])<=80"
+          SOUL_SETUP_ONLY=1 bash research/hf-image-to-3d/build_cpu.sh "$RUNNER_TEMP/soul-hf-duo"
+      - name: Generate the two unapproved candidates and color-projection control
+        working-directory: research/hf-image-to-3d/duo
+        run: |
+          export SOUL_MODEL_WORK="$RUNNER_TEMP/soul-hf-duo" SOUL_REFERENCES="$GITHUB_WORKSPACE/references" TRANSFORMERS_CACHE="$RUNNER_TEMP/soul-hf-duo/cache" HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
+          "$SOUL_MODEL_WORK/venv/bin/python" batch.py
+          "$SOUL_MODEL_WORK/venv/bin/python" project_front.py
+          mkdir -p "$RUNNER_TEMP/soul-duo-out"
+          cp *-candidate.glb *-source-projection.glb report.json projection-report.json *-input.png "$RUNNER_TEMP/soul-duo-out/"
+          cd "$RUNNER_TEMP/soul-duo-out"
+          sha256sum * > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SOUL-Uliya-Lio-research-unapproved
+          path: ${{ runner.temp }}/soul-duo-out/
+          if-no-files-found: error
+          retention-days: 7

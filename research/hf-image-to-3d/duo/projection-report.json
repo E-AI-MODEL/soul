@@ -1,0 +1,30 @@
+{
+  "uliya": {
+    "projection": "front only, source color on visible 3D vertices, no geometry edits",
+    "vertices": 75582,
+    "faces": 150924,
+    "weight_above_0.5": 16627,
+    "sha256": "b8ebf26287af5caf088fd01c62f184de7062afdd2a18bfe60f49119d2ceaec0a",
+    "source_mask_bounds": [
+      103.0,
+      47.0,
+      376.0,
+      439.0
+    ],
+    "status": "unapproved; side and back are not reconstructed from source"
+  },
+  "lio": {
+    "projection": "front only, source color on visible 3D vertices, no geometry edits",
+    "vertices": 60013,
+    "faces": 119816,
+    "weight_above_0.5": 16450,
+    "sha256": "fda4033ae4abd397d22288d605bc3ef0133c22f610b39f6569c1987e81860aea",
+    "source_mask_bounds": [
+      65.0,
+      55.0,
+      384.0,
+      418.0
+    ],
+    "status": "unapproved; side and back are not reconstructed from source"
+  }
+}
