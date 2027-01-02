@@ -7,8 +7,8 @@
     "contrast": 22.2
    },
    "na": {
-    "deltaE_gemiddelde": 9.2,
-    "contrast": 18.7
+    "deltaE_gemiddelde": 11.3,
+    "contrast": 19.0
    }
   },
   "runevaar": {
@@ -18,8 +18,8 @@
     "contrast": 16.3
    },
    "na": {
-    "deltaE_gemiddelde": 9.0,
-    "contrast": 15.1
+    "deltaE_gemiddelde": 9.8,
+    "contrast": 14.5
    }
   },
   "verre bergen": {
@@ -29,8 +29,8 @@
     "contrast": 8.7
    },
    "na": {
-    "deltaE_gemiddelde": 2.0,
-    "contrast": 9.1
+    "deltaE_gemiddelde": 9.7,
+    "contrast": 9.6
    }
   },
   "verre vlakte": {
@@ -40,7 +40,7 @@
     "contrast": 4.3
    },
    "na": {
-    "deltaE_gemiddelde": 49.5,
+    "deltaE_gemiddelde": 46.7,
     "contrast": 6.8
    }
   },
@@ -52,29 +52,39 @@
    },
    "na": {
     "deltaE_gemiddelde": 3.9,
-    "contrast": 17.9
+    "contrast": 18.4
    }
   }
  },
  "verschil": {
-  "kaart--5": {
+  "cam-0-100-128-0-38-434-49-199-35": {
    "1280x800": {
-    "gemiddeld": 8.12,
-    "procent_boven_8": 26.4
+    "gemiddeld": 29.12,
+    "procent_boven_8": 57.8
    },
    "390x844": {
-    "gemiddeld": 8.19,
-    "procent_boven_8": 29.0
+    "gemiddeld": 31.69,
+    "procent_boven_8": 66.1
+   }
+  },
+  "kaart--5": {
+   "1280x800": {
+    "gemiddeld": 27.49,
+    "procent_boven_8": 55.9
+   },
+   "390x844": {
+    "gemiddeld": 17.49,
+    "procent_boven_8": 43.4
    }
   },
   "kaart--8": {
    "1280x800": {
-    "gemiddeld": 9.74,
-    "procent_boven_8": 33.7
+    "gemiddeld": 28.94,
+    "procent_boven_8": 61.8
    },
    "390x844": {
-    "gemiddeld": 6.96,
-    "procent_boven_8": 27.4
+    "gemiddeld": 20.64,
+    "procent_boven_8": 49.1
    }
   },
   "kaart-0": {
@@ -89,132 +99,132 @@
   },
   "plek-berg-en-dal": {
    "1280x800": {
-    "gemiddeld": 23.73,
-    "procent_boven_8": 45.6
+    "gemiddeld": 36.99,
+    "procent_boven_8": 62.7
    },
    "390x844": {
-    "gemiddeld": 18.11,
-    "procent_boven_8": 38.3
+    "gemiddeld": 26.52,
+    "procent_boven_8": 49.0
    }
   },
   "plek-borealis": {
    "1280x800": {
-    "gemiddeld": 0.01,
-    "procent_boven_8": 0.0
+    "gemiddeld": 0.93,
+    "procent_boven_8": 3.9
    },
    "390x844": {
-    "gemiddeld": 0.01,
-    "procent_boven_8": 0.0
+    "gemiddeld": 2.29,
+    "procent_boven_8": 10.9
    }
   },
   "plek-eloria": {
    "1280x800": {
-    "gemiddeld": 1.2,
-    "procent_boven_8": 4.9
+    "gemiddeld": 48.79,
+    "procent_boven_8": 79.3
    },
    "390x844": {
-    "gemiddeld": 2.92,
-    "procent_boven_8": 10.7
+    "gemiddeld": 36.84,
+    "procent_boven_8": 64.8
    }
   },
   "plek-grus": {
    "1280x800": {
-    "gemiddeld": 12.5,
-    "procent_boven_8": 35.3
+    "gemiddeld": 27.33,
+    "procent_boven_8": 53.7
    },
    "390x844": {
-    "gemiddeld": 10.91,
-    "procent_boven_8": 29.8
+    "gemiddeld": 30.67,
+    "procent_boven_8": 47.6
    }
   },
   "plek-kamp": {
    "1280x800": {
-    "gemiddeld": 0.0,
-    "procent_boven_8": 0.0
+    "gemiddeld": 3.33,
+    "procent_boven_8": 9.2
    },
    "390x844": {
-    "gemiddeld": 0.0,
-    "procent_boven_8": 0.0
+    "gemiddeld": 3.37,
+    "procent_boven_8": 10.7
    }
   },
   "plek-koningsboom": {
    "1280x800": {
-    "gemiddeld": 5.17,
-    "procent_boven_8": 14.4
+    "gemiddeld": 27.1,
+    "procent_boven_8": 44.6
    },
    "390x844": {
-    "gemiddeld": 9.03,
-    "procent_boven_8": 28.2
+    "gemiddeld": 19.9,
+    "procent_boven_8": 44.5
    }
   },
   "plek-moeras": {
    "1280x800": {
-    "gemiddeld": 12.99,
-    "procent_boven_8": 35.9
+    "gemiddeld": 25.47,
+    "procent_boven_8": 53.8
    },
    "390x844": {
-    "gemiddeld": 8.14,
-    "procent_boven_8": 22.2
+    "gemiddeld": 18.45,
+    "procent_boven_8": 37.2
    }
   },
   "plek-runevaar": {
    "1280x800": {
-    "gemiddeld": 20.55,
-    "procent_boven_8": 53.1
+    "gemiddeld": 28.6,
+    "procent_boven_8": 66.0
    },
    "390x844": {
-    "gemiddeld": 15.33,
-    "procent_boven_8": 45.4
+    "gemiddeld": 22.44,
+    "procent_boven_8": 56.3
    }
   },
   "plek-sculptor": {
    "1280x800": {
-    "gemiddeld": 3.01,
-    "procent_boven_8": 9.2
+    "gemiddeld": 31.85,
+    "procent_boven_8": 49.7
    },
    "390x844": {
-    "gemiddeld": 1.01,
-    "procent_boven_8": 3.3
+    "gemiddeld": 29.55,
+    "procent_boven_8": 39.2
    }
   },
   "plek-spar": {
    "1280x800": {
-    "gemiddeld": 0.01,
-    "procent_boven_8": 0.0
+    "gemiddeld": 23.53,
+    "procent_boven_8": 52.9
    },
    "390x844": {
-    "gemiddeld": 0.0,
-    "procent_boven_8": 0.0
+    "gemiddeld": 12.47,
+    "procent_boven_8": 33.1
    }
   },
   "plek-telios": {
    "1280x800": {
-    "gemiddeld": 10.85,
-    "procent_boven_8": 33.9
+    "gemiddeld": 39.26,
+    "procent_boven_8": 68.5
    },
    "390x844": {
-    "gemiddeld": 4.95,
-    "procent_boven_8": 13.7
+    "gemiddeld": 35.33,
+    "procent_boven_8": 57.9
    }
   },
   "plek-tualu": {
    "1280x800": {
-    "gemiddeld": 0.0,
-    "procent_boven_8": 0.0
+    "gemiddeld": 1.93,
+    "procent_boven_8": 5.2
    },
    "390x844": {
-    "gemiddeld": 0.0,
-    "procent_boven_8": 0.0
+    "gemiddeld": 1.7,
+    "procent_boven_8": 5.0
    }
   },
   "plek-wereld": {
    "1280x800": {
-    "gemiddeld": 8.97,
-    "procent_boven_8": 30.5
+    "gemiddeld": 26.87,
+    "procent_boven_8": 57.3
    },
    "390x844": {
-    "gemiddeld": 6.52,
-    "procent_boven_8": 25.8
+    "gemiddeld": 20.19,
+    "procent_boven_8": 49.2
    }
   }
  },
@@ -238,10 +248,10 @@
     "deltaE_kaart": 17.3
    },
    "na": {
-    "licht": 35.5,
-    "verzadiging": 26.3,
-    "tint_graden": 120.0,
-    "deltaE_kaart": 17.3
+    "licht": 35.0,
+    "verzadiging": 25.8,
+    "tint_graden": 108.0,
+    "deltaE_kaart": 11.8
    }
   },
   "rots": {
@@ -263,10 +273,10 @@
     "deltaE_kaart": 17.7
    },
    "na": {
-    "licht": 49.0,
-    "verzadiging": 20.4,
-    "tint_graden": 85.0,
-    "deltaE_kaart": 20.7
+    "licht": 42.5,
+    "verzadiging": 23.8,
+    "tint_graden": 70.0,
+    "deltaE_kaart": 12.3
    }
   },
   "runevaar": {
@@ -288,10 +298,10 @@
     "deltaE_kaart": 7.8
    },
    "na": {
-    "licht": 36.2,
-    "verzadiging": 26.8,
-    "tint_graden": 50.0,
-    "deltaE_kaart": 1.9
+    "licht": 35.6,
+    "verzadiging": 29.8,
+    "tint_graden": 48.0,
+    "deltaE_kaart": 3.0
    }
   },
   "vlakte": {
@@ -313,10 +323,10 @@
     "deltaE_kaart": 25.0
    },
    "na": {
-    "licht": 75.3,
-    "verzadiging": 70.0,
+    "licht": 75.0,
+    "verzadiging": 70.1,
     "tint_graden": 84.0,
-    "deltaE_kaart": 24.2
+    "deltaE_kaart": 23.9
    }
   }
  }

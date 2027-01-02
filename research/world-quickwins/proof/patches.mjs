@@ -56,7 +56,7 @@ void main(){
   if (uTak > .5) { vec3 as = normalize(vN), V = normalize(cameraPosition - vP), e = as - V * dot(as, V); float l = length(e); e = l > .04 ? e / l : U; vec3 s = cross(V, e); s *= s.y < 0. ? -1. : 1.; vAs = vec4(s, 1.);
     vP += s * -q.y * b * .5 + e * q.x * b * .35; vN = normalize(as * .55 + vec3(0., .75, 0.)); }
   else { vec3 c = vP, F = vec3(viewMatrix[0][2], 0., viewMatrix[2][2]); vP += (R * q.x - U * q.y) * b;
-    float l = length(F); if (l > .5) { F /= l; vec3 D = normalize(vP - cameraPosition); vP += D * dot(c - vP, F) / dot(D, F); } } // same picture, upright depth: a sheet of mist no longer cuts a ball in half
+    float l = length(F); if (l > .5) { F /= l; vec3 D = normalize(vP - cameraPosition); vP += D * clamp(dot(c - vP, F) / min(dot(D, F), -.3), -b, b); } } // same picture, upright depth: a sheet of mist no longer cuts a ball in half
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }`;
 const ROND_FS = /* glsl */ `varying vec2 vQ; varying vec4 vAs; uniform float uTak;
@@ -114,7 +114,7 @@ export const patches = {
   loofkleur: [
     [W, "tall: [[.10, .25, .12], [.40, .52, .15]]", "tall: [[.15, .235, .085], [.47, .52, .145]]"],
     [W, "[.20, .135, .09] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : [.56, .41, .27]", "[.20, .135, .09] : ROND(name) ? [.17, .095, .05] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : ROND(name) ? [.50, .295, .155] : [.56, .41, .27]"],
-    [W, "broad: [[.17, .33, .11], [.58, .61, .17]], wide: [[.13, .29, .13], [.47, .55, .17]], round: [[.10, .26, .15], [.37, .48, .18]], conifer: [[.08, .23, .15], [.26, .41, .18]], acacia: [[.28, .38, .12], [.60, .62, .20]]", "broad: [[.235, .285, .070], [.645, .615, .145]], wide: [[.205, .26, .072], [.57, .56, .145]], round: [[.175, .235, .078], [.48, .50, .145]], conifer: [[.19, .235, .085], [.50, .50, .155]], acacia: [[.28, .36, .11], [.58, .62, .19]]"],
+    [W, "broad: [[.17, .33, .11], [.58, .61, .17]], wide: [[.13, .29, .13], [.47, .55, .17]], round: [[.10, .26, .15], [.37, .48, .18]], conifer: [[.08, .23, .15], [.26, .41, .18]], acacia: [[.28, .38, .12], [.60, .62, .20]]", "broad: [[.235, .285, .070], [.645, .615, .145]], wide: [[.205, .26, .072], [.57, .56, .145]], round: [[.175, .235, .078], [.48, .50, .145]], conifer: [[.17, .225, .085], [.43, .465, .15]], acacia: [[.28, .36, .11], [.58, .62, .19]]"],
     [W, "blossom: [[.30, .44, .16], [.52, .62, .22]], shrub: [[.28, .43, .13], [.66, .70, .22]],", "blossom: [[.30, .36, .14], [.54, .56, .20]], shrub: [[.255, .30, .075], [.64, .61, .155]],"],
     [W, "king: [[.22, .33, .12], [.60, .60, .18]], spar: [[.18, .32, .14], [.56, .60, .23]]", "king: [[.235, .29, .075], [.64, .61, .15]], spar: [[.19, .25, .085], [.54, .54, .16]]"],
     [M, "tint = mix(tint, tint * vec3(.66, .88, 1.25), smoothstep(.62, .78, hue) * .85);", "tint = mix(tint, tint * vec3(.74, .88, 1.02), smoothstep(.62, .78, hue) * .85);"],

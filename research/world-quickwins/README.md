@@ -4,12 +4,20 @@ Onderzoek van 2 januari 2027, gemaakt vanaf `main` `7cdcdcb`. Alles staat in dez
 
 ## Uitkomst
 
-1. **Grootste snelle winst: het landoppervlak.** Grond en rots vullen gemiddeld een kwart van het beeld. Nu zien rotsen er gesmolten uit en is de vlakte kaal geel. De proef hieronder lost dat grotendeels op met één vrij beschikbare rotstextuur van 77 kB, zonder nieuwe modellen.
-2. **Zachter en ronder** (vraag van Hans tijdens de scan) is terecht en staat op plek 2. Alleen de belichting verzachten is klein werk, maar geeft ook maar een klein effect. De echte winst zit in de kruinvorm en in olijfgroener blad: middelgroot werk.
-3. **Kaart en panorama verschillen in kleur.** De proef is afgestemd op het panorama. De kaart is donkerder en bruiner; welke bron de kleur bepaalt, moet vóór het overzetten vaststaan.
-4. Daarna volgen zee, lucht en het verder verzachten van de verre bergen.
+Afgesproken volgorde van bronnen: **de kaart bepaalt vorm, silhouet en kleur; het panorama bepaalt richting en warmte van het licht, en diepte.**
+
+1. **Bomen, struiken en sparren hebben nu de vorm van de kaart:** ronde bladbollen in schermen op een vertakte stam, sparren met lagen korte opkrullende takken. Dat kost minder driehoeken dan nu.
+2. **Kleur:** loof is olijfgroen in plaats van felgroen, rots warmer, verre bergen blauwer. Het bruin van het oude papier is niet overgenomen.
+3. **Laden is veilig:** ontbreekt een bestand, is het kapot of blijft het hangen, dan opent de wereld toch.
+4. **PR 19:** de kaartmorph werkt met de proef, maar de films daarin moeten na het overzetten opnieuw worden gemaakt.
+
+![Kaart, panorama, voor en na](beeld/06-kaart-panorama-voor-na.jpg)
 
 ![Voor en na op computerformaat](beeld/04-voor-na-computer.jpg)
+
+![Voor en na op telefoonformaat](beeld/05-voor-na-telefoon.jpg)
+
+[Overige plekken, voor en na](beeld/07-overige-plekken.jpg)
 
 ## Wat een bezoeker ziet
 
@@ -28,94 +36,108 @@ Alle plekken: [computer](beeld/02-scan-plekken-computer.jpg) · [telefoonformaat
 
 Het beeldaandeel is het gemiddelde van 13 plekken, per pixel gemeten ([script](meting/beeldaandeel.mjs)). Tualu, Borealis en Kamp Otterstroom zijn nu al sterk. De camera en de plaats van de herkenningspunten vragen geen snelle ingreep.
 
-## Ranglijst
-
-| | Winst | Zichtbaar | Werk en kosten | Hergebruik |
-|---|---|---|---|---|
-| 1 | **Rots, vlakte en verte** | zeer groot: grond, rots en horizon samen bijna 30 % van het beeld | klein, werkt al in de proef; circa 140 kB extra | Rock023 (CC0), bestaand `tuft.leaf`, bestaande ruis en grondtextuur |
-| 2 | **Zachtere, rondere kruinen** | groot, mits de vorm meegaat: 29 % van het beeld | licht: klein, geprobeerd, weinig effect. Vorm: middelgroot, nieuwe bladkaarten en sparkruinen in Blender | bestaande `blad.webp` en plaatsing |
-| 3 | **Zee**: glinstering in groepjes en dunne golflijnen | groot op telefoon: 36 % van het wereldbeeld | klein, alleen shader; niet geprobeerd | bestaande ruis en golven |
-| 4 | **Lucht overdag**: warmer, lila en goud | groot op telefoon: 24 % | klein tot middelgroot; pas na PR 19, want die wijzigt dezelfde functie `sky()` | bestaande wolken |
-| 5 | **Verre bergen verder naar de bron**: blauwer, donkerder plooien | middelgroot, vooral bij binnenkomst | klein, bijstellen van de proef | zelfde textuur als 1 |
-
 ## De proef
 
-![Bron, voor en na](beeld/06-bron-voor-na.jpg)
+### Vorm
 
-![Voor en na op telefoonformaat](beeld/05-voor-na-telefoon.jpg)
+- **Loofboom en struik:** elke bladbol is één vlak dat naar de camera draait en als een bol wordt belicht. Twee driehoeken per bol, licht bovenop, schaduw eronder. Stam en takken zijn echte, vertakte vormen.
+- **Spar:** ongeveer negen lagen gebogen takken met ronde punt, in plaats van een gladde kegel met losse stekels.
+- **Koningsboom:** stam, takken en omtrek zijn gebleven, alleen het blad is vervangen.
+- Het zijn vervangers in de bestaande plantbestanden. Plaats, aantal en grootte van de bomen zijn gelijk.
 
-- **Rots:** de textuur ligt vanaf de zijkant op de steile wand in plaats van van bovenaf. De kleuren zijn afgelezen uit het panorama. De grote plooien, het licht en de vorm van het land blijven van de bestaande wereld. Runevaar blijft rood; de as van Telios en de sneeuw houden hun eigen kleur.
-- **Vlakte:** lange streken droog gras en olijfgroen, plus 4800 bestaande graspolletjes.
-- **Verte:** dezelfde textuur op de verre bergen, met minder nevel.
-
-Kaart en camera blijven gelijk. De openingskaart, Tualu, Borealis, Kamp Otterstroom en de Spar zijn in beide formaten vrijwel pixelgelijk (hoogstens 0,01 van 255 gemiddeld verschil).
-
-### Metingen
-
-| | Voor | Na |
+| Driehoeken per vorm | Nu | Proef |
 |---|---:|---:|
-| Extra download, pas na aankomst | – | `klif.webp` 76.716 B + `vlakte.bin` 76.800 B (61.246 B met gzip) |
-| `wereld.js` met gzip | 232.905 B | 234.744 B |
-| Meeste driehoeken, computer | 444.811 | 444.811 (grootste toename 7.432, Koningsboom) |
-| Meeste driehoeken per plek, telefoonversie | 308.454 | 308.502 (grootste toename 5.272, Koningsboom) |
+| Loofboom dichtbij, gewoon / breed | 3054 / 3522 | 2494 / 2706 |
+| Loofboom veraf, gewoon / breed | 172 / 198 | 142 / 142 |
+| Struik dichtbij / midden / veraf | 528 / 96 / 60 | 472 / 80 / 54 |
+| Spar dichtbij / midden / veraf | 457 / 131 / 91 | 376 / 110 / 76 |
+| Koningsboom dichtbij / veraf | 22.124 / 4124 | 15.316 / 2792 |
+
+### Kleur
+
+Per vak zijn de donkere, middelste en lichte toon vergeleken. Tint is in graden: 70 is okergeel, 90 geel, 120 geelgroen, 150 groen. "Minder papier" is de kaart waarvan de kleur van het kale papier half is weggerekend; dat is een eigen benadering.
+
+![Kleurstalen](beeld/09-kleurstalen.jpg)
+
+| Middelste toon | Kaart | Kaart, minder papier | Panorama | Voor | Na |
+|---|---:|---:|---:|---:|---:|
+| Loofbos | 87° | 107° | 123° | 125° | 104° |
+| Sparren | 84° | 102° | 110° | 149° | 132° |
+| Rots | 70° | 79° | 88° | 89° | 68° |
+| Runevaar | 51° | 15° | 41° | 34° | 46° |
+| Bloesem | 45° | 21° | 18° | 4° | 30° |
+
+Kleurverschil (ΔE, lager is beter) over de eerder gekozen vakken:
+
+| Vak | Met de kaart, voor → na | Met het panorama, voor → na |
+|---|---:|---:|
+| Loofbos | 17,3 → 11,8 | niet gemeten |
+| Rots | 17,7 → 12,3 | 14,2 → 11,3 |
+| Runevaar | 7,8 → 3,0 | 16,2 → 9,8 |
+| Vlakte | 25,0 → 23,9 | 5,1 → 3,9 |
+| Verre bergen | staan niet op de kaart | 4,8 → **9,7** |
+
+Twee uitkomsten vallen tegen of vragen uitleg:
+
+- **Verre bergen:** de donkere toon ging van paars (302°) naar blauw (272°; panorama 260°), zoals gevraagd. Het gemiddelde ligt daardoor verder van het panorama, want daar valt goudgeel licht op de toppen. Dat licht ontbreekt in de wereld.
+- **Loofbos:** het vooraf gestelde doel was gemiddeld 85 tot 100°. Het is 108° geworden (was 120°). Nog verder schuiven maakte het bos mosterdbruin in plaats van olijfgroen.
+
+### Veilig laden en shaders
+
+- De nieuwe code gebruikt `smoothstep` alleen nog met oplopende grenzen; de uitkomst bij omgekeerde grenzen is in GLSL niet vastgelegd. In de **bestaande** code staan er nog 56 (7 in `glsl.ts`, 49 in `materials.ts`). Die zijn hier niet aangepast en horen bij het overzetten te worden omgezet.
+- De drie extra bestanden worden meteen opgevraagd en hebben een maximale wachttijd (4 s voor rots en gras, 1,5 s extra voor blad). Daarna opent de wereld zonder dat bestand: rots en vlakte zoals nu, bladbollen als effen ronde bollen.
+- Getest ([`uitval.mjs`](proof/uitval.mjs)): alles aanwezig, 404 met een webpagina als antwoord, kapotte inhoud en nooit antwoord. Alle vier openen en tekenen zonder fouten.
+- Tijdens het werk vulde één blad vlak bij de camera het hele beeld bij Berg en Dal en Telios. Dat is hersteld. [`rondkijken.mjs`](proof/rondkijken.mjs) kijkt nu op 13 plekken in drie richtingen en twee formaten rond: 0 van 78 beelden verdacht. Dezelfde test op de foute versie gaf er 6.
+- Alleen Chromium is getest. **Safari en Firefox zijn niet getest.**
+
+### Omvang en rekentijd
+
+| | Nu | Proef |
+|---|---:|---:|
+| Nieuwe bestanden | – | `klif.webp` 76.716 B, `vlakte.bin` 61.306 B (gzip), `pluk.webp` 49.472 B |
+| Drie plantbestanden met gzip | 541.184 B | 401.415 B |
+| `wereld.js` met gzip | 233.781 B | @JS@ B |
+| **Samen, verschil** | – | **circa @NETTO@ kB extra** |
+| Meeste driehoeken, computer | 448.993 | 409.007 |
+| Meeste driehoeken, telefoonversie | 405.944 | 366.345 |
 | Tekenopdrachten per plek | – | hoogstens 1 erbij |
 
-Kleur en contrast tegenover het panorama. De vakken zijn gekozen vóór het bijstellen. ΔE is het kleurverschil: lager is beter.
+Over alle standen samen zijn er 6 tot 7 % minder driehoeken. De grootste toename is 1268, bij Runevaar op telefoon.
 
-| Vak | ΔE voor → na | Contrast voor → na (bron) |
-|---|---:|---:|
-| Rots | 14,2 → 9,2 | 22,2 → 18,7 (20,0) |
-| Runevaar | 16,2 → 9,0 | 16,3 → 15,1 (17,7) |
-| Verre bergen | 4,8 → 2,0 | 8,7 → 9,1 (14,8) |
-| Vlakte | 5,1 → 3,9 | 17,4 → 17,9 (12,8) |
-| Verre vlakte | 47,7 → **49,5** | 4,3 → 6,8 (15,8) |
+Rekentijd van hetzelfde beeld, na gedeeld door voor. @RONDEN@
 
-De verre vlakte gaat in kleur dus iets achteruit. In dat bronvak ligt een blauw dal, in de wereld gele grond; dit vak zegt daardoor weinig, maar is niet achteraf geschrapt.
+@TIJD@
 
-Rekentijd per beeld, na gedeeld door voor:
+Gemeten met softwarerendering, zonder videokaart, op 7 plekken in 3 richtingen. De kwaliteit op telefoon is niet verlaagd. **Dit is geen toestelmeting:** of 60 beelden per seconde op een moderne telefoon en 100 of meer op een computer worden gehaald, is nog niet vastgesteld.
 
-| Plek | Telefoonformaat | Computerformaat |
-|---|---:|---:|
-| Hele wereld | 1,20 | 1,16 |
-| Berg en Dal | 1,26 | 1,39 |
-| Koningsboom | 1,05 | 1,21 |
-| Grus | 1,34 | 1,07 |
-| Runevaar | 1,16 | 1,19 |
-| Telios | 1,12 | 1,22 |
-| Vergeten Moeras | 1,06 | 1,10 |
+### Samen met PR 19
 
-Dit is gemeten met softwarerendering, zonder videokaart, in beurten en met de mediaan van zeven beelden. Het is alleen een onderlinge vergelijking. **Er is niet op een echte iPhone of andere telefoon gemeten.** De eerste versie kostte bij Berg en Dal 1,41 keer zo veel op telefoonformaat; door alleen de nodige projectierichting te lezen is dat nu 1,26. Op computerformaat blijft Berg en Dal het zwaarst.
+![Kaartmorph van PR 19, zonder en met de proef](beeld/08-kaartmorph-pr19.jpg)
 
-### Zachter en ronder
+Gebouwd op de echte stand van PR 19 (`fc86e68`) en de morph in acht stappen getekend, liggend en staand, zonder fouten.
 
-![Kaart, panorama, zonder en met zachte kruinen](beeld/07-zacht.jpg)
-
-Aparte schakelaar `zacht`, niet meegeteld in de metingen hierboven. Elke kruin krijgt licht als één ronde vorm, de binnenkant wordt niet meer zwart en de verscherping over het hele beeld gaat van 0,38 naar 0,12. Kruinen worden iets rustiger en struiken krijgen geen zwarte gaten meer, maar **het verschil is bescheiden**:
-
-- de hardheid zit vooral in de vorm. Op kaart én panorama is een loofboom een brede kruin van tientallen kleine ronde plukjes op een vertakte stam. In de wereld is het een klomp met grote bladpunten. Een spar is nu een gladde kegel met losse takken, een struik heeft een hoekige kern; zachter licht maakt die kern zelfs beter zichtbaar;
-- nodig zijn dus kruinen uit kleine ronde bladplukjes, zichtbare takken, en sparren met korte, dichte, opkrullende takken, binnen dezelfde driehoekruimte;
-- dit verandert alle plekken, ook het kamp, en moet dus overal opnieuw worden bekeken.
-
-### Kaart of panorama
-
-Hans merkte op dat de bomen van het panorama niet op die van de kaart lijken. Dat klopt. Deze vakken zijn daarna toegevoegd, dus niet vooraf gekozen. ΔE is het kleurverschil met de **kaart**; tint is in graden (geel is ongeveer 90, groen ongeveer 135).
-
-| Vak | Kaart: tint, lichtheid | Panorama | Wereld voor | Wereld na | ΔE kaart voor → na |
-|---|---:|---:|---:|---:|---:|
-| Loofbos | 86°, 32 | 113°, 39 | 120°, 36 | 120°, 36 | 17,3 → 17,3 |
-| Rots | 69°, 31 | 84°, 50 | 90°, 43 | 85°, 49 | 17,7 → **20,7** |
-| Runevaar | 52°, 35 | 49°, 45 | 40°, 30 | 50°, 36 | 7,8 → 1,9 |
-| Vlakte | 72°, 60 | 85°, 72 | 84°, 77 | 84°, 75 | 25,0 → 24,2 |
-
-Het loof is in de wereld groener dan op beide bronnen. De nieuwe rotskleur komt dichter bij het panorama, maar verder van de kaart. Een deel van het bruin op de kaart is het oude papier en hoort niet op losse voorwerpen.
-
-**Advies:** de kaart leidend voor soorten, vormen en tint, zoals `AGENTS.md` de openingskaart voorschrijft; het panorama voor licht en diepte overdag. Voor de rots betekent dat: iets donkerder en warmer dan in deze proef. Die kleurwaarden staan op één plek in `patches.mjs`.
+- De eerste beelden, kaart 0 tot 0,15, zijn exact gelijk. De openingskaart verandert dus niet.
+- Vanaf het opkomen van het bos (0,45) wijkt het beeld duidelijk af: gemiddeld 10 tot 18 van 255.
+- Het laatste filmbeeld past nu goed op de wereld (verschil 8). Met de proef wordt dat 17 tot 20, en springt het beeld zichtbaar van film naar wereld.
+- **Daarom moeten `kaart-*`, het verlengde deel van `intro-*` en de stilstaande beelden na het overzetten opnieuw worden gemaakt** met `opening-map-film.mjs` en `stills.mjs`.
 
 ### Wat nog afwijkt
 
-- De rotsen bij Berg en Dal houden ronde, brede vormen; de bron heeft spitse pieken. De rotskleur is op grote vlakken nog wat te grijsbeige.
-- De verre bergen zijn lichter en minder blauw dan geschilderd.
-- Wie de wereld opent, ziet bij trage verbinding eerst de oude rots en daarna de nieuwe. Een zachte overgang ontbreekt in de proef.
+- De rotsen bij Berg en Dal zijn rond en breed; beide bronnen hebben spitse pieken. Dat is landvorm, geen kleur.
+- De bollen zijn groter en gladder dan de bladgroepjes op de kaart. Dichtbij, vooral bij struiken, blijft dat zichtbaar.
+- In de kroon van de Koningsboom zijn minder takken te zien dan op de kaart.
+- In de nevel van Eloria steken een paar losse bollen boven de mist uit.
+- Rond Kamp Otterstroom en de Spar van Uliya staan nog bomen en varens in de oude vorm, groener dan de rest. De grote Spar zelf kreeg alleen een andere kleur.
+- Bij trage verbinding verschijnt eerst de oude rots en dan de nieuwe, zonder zachte overgang.
+
+## Volgende stappen, op zichtbare winst
+
+| | Winst | Werk |
+|---|---|---|
+| 1 | Deze proef overzetten | klein tot middelgroot, na PR 19 |
+| 2 | Oude bomen bij kamp en Spar in dezelfde vorm | middelgroot, zelfde generator |
+| 3 | Zee: glinstering in groepjes, dunne golflijnen | klein, alleen shader; niet geprobeerd |
+| 4 | Goud licht op lucht en verre toppen | klein tot middelgroot; raakt `sky()`, dat ook in PR 19 verandert |
 
 ## Gebruikte en onderzochte bronnen
 
@@ -127,23 +149,24 @@ Het loof is in de wereld groener dan op beide bronnen. De nieuwe rotskleur komt 
 | [`@pmndrs/assets` 1.7.0](https://www.npmjs.com/package/@pmndrs/assets), HDRI's van Poly Haven | CC0 1.0 | EXR 512², circa 100 tot 200 kB per stuk | niet nodig voor deze wereld: die rekent haar eigen lucht uit. Bruikbaar als lichtreferentie |
 | [blueprintEAI `2d3463e`](https://github.com/E-AI-MODEL/blueprintEAI/tree/2d3463e42de902bef64157fdfb0dc1d09790b740) | MIT | `kit/bkit.py` (`tex_maps`, `textured`); `houses/courtyard/build.py` (`ground_mat`, `moss_mat`, `ridge_layer`); `houses/courtyard/fetch_assets.py` | **techniek gebruikt**: textuur van opzij, twee schalen, herkleuren. De lijst met Poly Haven-planten en mos (CC0) is bruikbaar voor winst 2; de bestanden zelf staan niet in de repo |
 | [EAI-website `5af72a3`](https://github.com/E-AI-MODEL/website/tree/5af72a3d41b0e84c467c8bf3d22e4b09ea8b6bfb) | – | alleen anatomiemodellen in `tools/anatomie/models/` | niets bruikbaars voor landschap |
-| SOUL zelf | eigen | `tuft.leaf` in `plants_near.glb`, `ruis.webp`, `grond.webp`, `land-kleur.webp` | **gebruikt** |
+| SOUL zelf | eigen | `world3d/assets/plants.py` en `pack.mjs`; `tuft.leaf` in `plants_near.glb`, `ruis.webp`, `grond.webp`, `land-kleur.webp` | **gebruikt**: de nieuwe bomen zijn hiermee gemaakt, [`planten.py`](proof/planten.py); bladplaatje `pluk.webp` is zelf getekend |
 
 Poly Haven en ambientCG zelf waren vanaf deze werkplek niet bereikbaar. Daarom komt Rock023 uit Terrain3D.
 
 ## Overzetten na PR 19
 
-1. Wacht tot PR 19 in `main` staat. De patches passen zonder wijziging op de stand `fc86e68` van PR 19; alleen het passen van de tekst is getest, niet een render van die combinatie.
-2. Neem `klif.webp`, `vlakte.bin` en de groepen `rots_en_vlakte`, `gras` en `verte` over uit [`patches.mjs`](proof/patches.mjs). `gras` kan apart; `verte` heeft `rots_en_vlakte` nodig. Voeg Rock023 toe aan `docs/asset-provenance.md`.
-3. Leg vast of de kaart of het panorama de kleur bepaalt en stel rots en blad daarop bij.
-4. Laat de rots zacht invloeien zodra de textuur binnen is.
-5. **Maak de kaartfilms en stilstaande beelden opnieuw** (`opening-map-film.mjs`, `stills.mjs`). Halverwege het opkomen van de kaart verandert 26 tot 34 % van de pixels; anders verspringt het beeld van film naar wereld.
-6. Draai de bestaande tests en meet op een echte iPhone, met Berg en Dal en Grus als zwaarste plekken. Is dat te zwaar, zet dan op telefoons eerst de fijnste rotslaag uit.
-7. Doe daarna `zacht` samen met nieuwe spar- en struikvormen, als eigen stap.
+Op een aparte branch, pas als PR 19 in `main` staat.
+
+1. Neem de groepen over uit [`patches.mjs`](proof/patches.mjs): `rots_en_vlakte`, `verte`, `gras`, `kruinen` en `loofkleur`. Ze passen zonder wijziging op `fc86e68`. `verte` heeft `rots_en_vlakte` nodig, `loofkleur` heeft `kruinen` nodig.
+2. Zet de functies uit [`planten.py`](proof/planten.py) in `world3d/assets/plants.py`, zodat er één generator blijft. De generator maakt de huidige bestanden byte voor byte na; alleen de genoemde vormen veranderen.
+3. Zet de 56 bestaande omgekeerde `smoothstep`-aanroepen om en bekijk de wereld in Safari.
+4. Maak de kaartfilms en stilstaande beelden opnieuw.
+5. Voeg Rock023 (CC0) toe aan `docs/asset-provenance.md`.
+6. Draai de bestaande tests en meet op een echte telefoon. Pas als dat te traag blijkt, kan de fijnste rotslaag uit met `uKlifFijn`.
 
 ## Nagaan
 
-Nodig: Node 22, Playwright met Chromium, `npm ci` in `world3d/`, en Python met numpy en pillow. De tijdelijke map moet buiten de repository liggen; het script leest de wereld uit git en past alleen daar aan.
+Nodig: Node 22, Playwright met Chromium, ffmpeg, `npm ci` in `world3d/`, en Python met numpy en pillow (voor `planten.py` ook scipy). De tijdelijke map moet buiten de repository liggen; het script leest de wereld uit git en past alleen daar aan.
 
 ```bash
 node research/world-quickwins/proof/maak.mjs /tmp/soul-proef 7cdcdcb
@@ -158,9 +181,37 @@ node research/world-quickwins/proof/meet.mjs /tmp/soul-proef 390 844 1 beeld
 ```
 
 ```bash
-python3 research/world-quickwins/meting/vergelijk.py /tmp/soul-proef
+node research/world-quickwins/proof/uitval.mjs /tmp/soul-proef
 ```
 
-Met `tijd` in plaats van `beeld` meet het script de rekentijd. Voor de zachte kruinen: geef aan `maak.mjs` als derde waarde `rots_en_vlakte,verte,gras,zacht` mee, in een tweede tijdelijke map, en noem die map als tweede waarde bij `vergelijk.py`.
+```bash
+node research/world-quickwins/proof/rondkijken.mjs /tmp/soul-proef
+```
 
-Gecontroleerd: beide builds slagen, typecontrole van de aangepaste versie geeft geen fouten, en 16 beelden per formaat geven geen pagina- of shaderfouten. Niet gedaan: de testreeks van de site, Safari, een echte telefoon en de combinatie met PR 19 in beeld.
+Tijd, zonder ander werk op de computer:
+
+```bash
+node research/world-quickwins/proof/tijd.mjs /tmp/soul-proef 390 844 1 3
+```
+
+De combinatie met PR 19 (`git fetch origin pull/19/head` vooraf):
+
+```bash
+node research/world-quickwins/proof/maak.mjs /tmp/soul-pr19 fc86e68
+```
+
+```bash
+node research/world-quickwins/proof/morph.mjs /tmp/soul-pr19 720 480 0 liggend
+```
+
+```bash
+node research/world-quickwins/proof/morph.mjs /tmp/soul-pr19 420 744 1 staand
+```
+
+Daarna de bladen en getallen:
+
+```bash
+python3 research/world-quickwins/meting/vergelijk.py /tmp/soul-proef /tmp/soul-pr19
+```
+
+Gecontroleerd: beide builds slagen, de typecontrole geeft geen fouten (ook op PR 19) en 17 beelden per formaat geven geen pagina- of shaderfouten. Niet gedaan: de testreeks van de site, Safari, Firefox en een echte telefoon.
