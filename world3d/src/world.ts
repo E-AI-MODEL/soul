@@ -79,7 +79,7 @@ export class World {
     const sh = this.sh, tex = (n: string) => this.tex.get(n)!;
     // [dark, light] greens per kind
     const green: Record<string, [number[], number[]]> = { king: [[.235, .29, .075], [.64, .61, .15]], spar: [[.19, .25, .085], [.54, .54, .16]], broad: [[.235, .285, .070], [.645, .615, .145]], wide: [[.205, .26, .072], [.57, .56, .145]], round: [[.175, .235, .078], [.48, .50, .145]], conifer: [[.17, .225, .085], [.43, .465, .15]], acacia: [[.28, .36, .11], [.58, .62, .19]], palm: [[.28, .50, .14], [.62, .76, .24]], blossom: [[.30, .36, .14], [.54, .56, .20]], shrub: [[.255, .30, .075], [.64, .61, .155]],
-      tall: [[.15, .235, .085], [.47, .52, .145]], fern: [[.20, .42, .12], [.52, .68, .20]], shrubN: [[.17, .36, .12], [.50, .62, .18]], bloomN: [[.24, .42, .14], [.48, .60, .22]], tuft: [[.30, .44, .12], [.68, .70, .22]], twig: [[.12, .25, .07], [.30, .44, .12]] };
+      tall: [[.15, .235, .085], [.47, .52, .145]], fern: [[.20, .36, .10], [.52, .63, .18]], shrubN: [[.19, .29, .085], [.53, .59, .155]], bloomN: [[.24, .36, .12], [.50, .58, .19]], tuft: [[.30, .44, .12], [.68, .70, .22]], twig: [[.14, .24, .065], [.33, .43, .115]] };
     const camp = ['tall', 'fern', 'shrubN', 'bloomN', 'tuft', 'twig'].includes(kind);
     const forms = (name: string): Form[] => (['leaf', 'wood', 'stone'] as const).flatMap(part => {
       const p = this.plants.get(`${name}.${part}`) ?? this.wide?.get(`${name}.${part}`) ?? this.near.get(`${name}.${part}`); if (!p) return [];
