@@ -292,7 +292,7 @@ Pictures, colour and time: [wereld-naar-de-kaart](wereld-naar-de-kaart/README.md
 - **Stills and films:** all 30 stills and all eight films were rendered again, the sky over Borealis included. `plekken.json` now also has the sky and Stoffel, which the routes already had.
 - **Missing, broken or unanswered new files:** the world opens and draws in all cases.
 - **Looking round:** 78 views on 13 places, none filled by one leaf or colour.
-- **Chromium, real WebGL in software, and the pictures without 3D:** `reader-browser`, `reader-ux`, `intro-mode`, `places-menu`, `free-journey`, `world-polish`, `entrance-browser`. `reader-ux` and `intro-mode` on main still expect 12 butterflies where the world has 13 since the sky was added; they and `entrance-browser` were run in the versions of pull request 26, which corrects that. That change is not in this branch.
+- **Chromium, real WebGL in software, and the pictures without 3D:** `reader-browser`, `reader-ux`, `intro-mode`, `places-menu`, `free-journey`, `world-polish`, `entrance-browser`. The butterfly counts are those of pull request 26, now part of main and of this branch.
 - **`world3d/test/run.mjs`:** `files`, `places` and `calm` pass. `light` has two failures with the same numbers as main. `desktop`, `phone`, `touch`, `turned`, `things`, `speed`, `pace` and `nogl` stop in the script itself: they look for a button that the page no longer has, or wait for a state it no longer reaches. Checked on main for five of these, with the same result. Not repaired here; CI does not run this file.
 
 **Not verified:** any physical phone, tablet or graphics chip, so no claim about frame rate; Safari itself. The visual identity gate is not passed.
