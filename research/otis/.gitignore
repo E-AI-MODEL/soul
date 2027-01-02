@@ -1,0 +1,6 @@
+.venv/
+proof/*.png
+proof/front.jpg
+proof/rear.jpg
+trellis.glb
+*.blend1

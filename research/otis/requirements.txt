@@ -1,0 +1,7 @@
+numpy==2.3.5
+scipy==1.17.0
+pillow==13.0.0
+trimesh==5.2.6
+fast-simplification==0.2.0
+scikit-image==0.26.0
+playwright==1.62.0
