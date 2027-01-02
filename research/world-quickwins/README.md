@@ -134,7 +134,7 @@ Poly Haven en ambientCG zelf waren vanaf deze werkplek niet bereikbaar. Daarom k
 ## Overzetten na PR 19
 
 1. Wacht tot PR 19 in `main` staat. De patches passen zonder wijziging op de stand `fc86e68` van PR 19; alleen het passen van de tekst is getest, niet een render van die combinatie.
-2. Neem `klif.webp`, `vlakte.bin` en de groepen `rots_en_vlakte`, `gras` en `verte` over uit [`patches.mjs`](proof/patches.mjs). Elke groep kan apart. Voeg Rock023 toe aan `docs/asset-provenance.md`.
+2. Neem `klif.webp`, `vlakte.bin` en de groepen `rots_en_vlakte`, `gras` en `verte` over uit [`patches.mjs`](proof/patches.mjs). `gras` kan apart; `verte` heeft `rots_en_vlakte` nodig. Voeg Rock023 toe aan `docs/asset-provenance.md`.
 3. Leg vast of de kaart of het panorama de kleur bepaalt en stel rots en blad daarop bij.
 4. Laat de rots zacht invloeien zodra de textuur binnen is.
 5. **Maak de kaartfilms en stilstaande beelden opnieuw** (`opening-map-film.mjs`, `stills.mjs`). Halverwege het opkomen van de kaart verandert 26 tot 34 % van de pixels; anders verspringt het beeld van film naar wereld.
