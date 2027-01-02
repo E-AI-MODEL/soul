@@ -15,7 +15,7 @@ export class World {
   journey!: Journey; post: Post; info!: Info; tex = new Map<string, THREE.Texture>(); sh!: M.Shared; clock = 0; campReady = false;
   /** where the reader's eye is, and how the world looks at this moment; src/app.ts and src/entrance.ts set these */
   private noon = new THREE.Vector3(); private evening = new THREE.Vector3(-.3062, .0857, .9481).normalize();
-  pose: Shot = { pos: new THREE.Vector3(0, 100, 128), tgt: new THREE.Vector3(), fov: 35, roll: 0 }; emerge = 1; night = 0; dusk = 0; plain = 0; private pool = new THREE.Vector3(); paper = 0; // plain: the painted night over the Vlaktes van Borealis
+  pose: Shot = { pos: new THREE.Vector3(0, 100, 128), tgt: new THREE.Vector3(), fov: 35, roll: 0 }; emerge = 1; night = 0; dusk = 0; plain = 0; private pool = new THREE.Vector3(); paper = 0; mapFocus = false; // plain: the painted night over the Vlaktes van Borealis
   torch = { on: false, pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, 1), power: 0 }; flock = new Flock();
   private eye = new THREE.PerspectiveCamera(70, 1, .17, 24); private shade!: THREE.WebGLRenderTarget; private blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); private campOnly: THREE.Object3D[] = [];
   constructor(public gl: THREE.WebGLRenderer, public base: string, public low: boolean) { this.post = new Post(gl, low ? 2 : 4); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.toneMapping = THREE.NoToneMapping; this.blank.needsUpdate = true; this.scene.add(this.flock.group); this.eye.layers.set(1); }
@@ -204,6 +204,9 @@ export class World {
     c.fov = fov; c.near = pos.y > 22 ? 1 : .07; c.updateProjectionMatrix(); c.updateMatrixWorld();
     const far = Math.hypot(pos.x - k[0], pos.y - k[1], pos.z - k[2]) > 62; for (const o of this.campOnly) o.visible = !far;
     if (this.peaks) this.peaks.visible = this.emerge === 1 && this.plain < .01 && Math.hypot(pos.x + 60, pos.y - 8, pos.z + 48) < 56; if (this.evening_) this.evening_.visible = this.dusk > .01; for (const o of this.beach) o.visible = this.emerge === 1 && Math.hypot(pos.x + 39.2, pos.y, pos.z - 23) < 40 && this.dusk > .01; for (const t of this.tiles.values()) { const far = t.b.distanceToPoint(pos) > (this.low ? 34 : 52); if (t.fine) t.fine.visible = !far || !t.coarse; if (t.coarse) t.coarse.visible = far || !t.fine; }
+    // During the close-up of the physical map keep its original artwork unobstructed.
+    // Restore every plant as soon as the terrain starts rising.
+    this.flock.group.visible = !this.mapFocus;
     this.flock.hide = new Set([...(this.plain > .995 ? ['king', 'kingL'] : []), ...(this.plain < .005 ? ['nacht'] : []), ...(this.dusk < .01 ? ['woud'] : [])]); this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
     this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n) * (1 - .9 * this.dusk), this.clock);
   }

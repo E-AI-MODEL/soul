@@ -20,6 +20,8 @@ for (const [name,engine,settings] of [
  // "Apple GPU": there the entrance starts in 3D, and the page has to notice by itself that it cannot keep up.
  await page.goto(root+'/');
  assert.equal(await page.locator('h1').innerText(),'SOUL');
+ await page.waitForFunction(()=>['kamp','wereld'].includes(document.body.dataset.plek)&&!document.body.dataset.reis);
+ if(await page.evaluate(()=>document.body.dataset.plek)==='wereld'){await page.locator('#terug').click();}
  await at('kamp');
  console.log('READER_START '+name+' '+await state());
  await page.screenshot({path:'reader-screenshots/'+name+'.png'});
