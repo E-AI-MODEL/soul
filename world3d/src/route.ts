@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Path, type Shot, clamp, lerp, smoother } from './camera';
 import { spot } from './spots';
+import { separate } from './signs';
 import type { World } from './world';
 import type { Things } from './things';
 /** Where the eye is at every place, and how one flies between them. */
@@ -35,7 +36,8 @@ export class Route {
   limits(id: string) { return id === 'wereld' ? { yaw: .8, pitch: .28 } : spot(id)!.kind === 'plek' ? { yaw: id === 'kamp' ? 3.4 : 1.2, pitch: .5 } : { yaw: .12, pitch: .08 }; }
   flight(from: Shot, to: Shot, a: string, b: string): Flight {
     const d = from.pos.distanceTo(to.pos), c = this.w.journey.camp, out = [V(c.x - 3.0, c.y + 2.7, c.z + 6.7), V(c.x - 4.2, c.y + 8.5, c.z + 13)], inCamp = (id: string) => id === 'kamp' || spot(id)!.up === 'kamp', via: THREE.Vector3[] = [];
-    const near = d < 20 && inCamp(a) === inCamp(b);
+    const atlas = a === 'wereld' || b === 'wereld';
+    const near = atlas || d < 20 && inCamp(a) === inCamp(b);
     if (!near) {
       if (inCamp(a)) via.push(...out.map(p => p.clone())); const s = via.at(-1) ?? from.pos, e = inCamp(b) ? out[1] : to.pos, far = s.distanceTo(e), h = Math.max(s.y, e.y) + Math.min(16, far * .16);
       if (far > 14) for (const q of [.3, .7]) via.push(V(lerp(s.x, e.x, q), Math.max(lerp(s.y, e.y, q), Math.min(h, lerp(s.y, e.y, q) + far * .2)), lerp(s.z, e.z, q)));
@@ -45,7 +47,9 @@ export class Route {
     const A = ang(from), B = ang(to); let dy = B[0] - A[0]; dy -= Math.round(dy / (2 * Math.PI)) * 2 * Math.PI;
     return { time: clamp(1.5 + Math.sqrt(L) * .42, 1.7, 6.8), at: k => {
       const q = smoother(k), t = smoother(clamp(k * 1.08)), yaw = A[0] + dy * t, p = lerp(A[1], B[1], t), pos = L > 1e-3 ? path.at(q * L) : to.pos.clone();
-      if (k >= 1) return to; return { pos, tgt: pos.clone().add(V(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)).multiplyScalar(lerp(A[2], B[2], t))), fov: lerp(from.fov, to.fov, t) + 6 * Math.sin(Math.PI * k) * clamp(L / 60), roll: lerp(from.roll, to.roll, t) - .05 * Math.sin(Math.PI * k) * clamp(dy, -1, 1) };
+      // A world flight climbs once or descends once, rather than hopping over successive waypoint hills.
+      if (atlas) { pos.x = lerp(from.pos.x, to.pos.x, q); pos.z = lerp(from.pos.z, to.pos.z, q); const altitude = to.pos.y > from.pos.y ? 1 - (1 - q) ** 2.8 : q ** 2.8; pos.y = lerp(from.pos.y, to.pos.y, altitude); }
+      if (k >= 1) return to; return { pos, tgt: pos.clone().add(V(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p)).multiplyScalar(lerp(A[2], B[2], t))), fov: lerp(from.fov, to.fov, t) + (atlas ? 0 : 6 * Math.sin(Math.PI * k) * clamp(L / 60)), roll: atlas ? 0 : lerp(from.roll, to.roll, t) - .05 * Math.sin(Math.PI * k) * clamp(dy, -1, 1) };
     } };
   }
   /** every way on from here, with its place on the screen; what lies out of view waits at the edge on that side */
@@ -59,6 +63,14 @@ export class Route {
         pos = V(x * 3 * t * cam.aspect, y * 3 * t, -3).applyMatrix4(cam.matrixWorld);
       }
       got.push({ id: to, name: spot(to)!.name, pos, edge, size: (edge ? 3 : d) * t * (edge ? .085 : id === 'wereld' ? .075 : .10) * clamp(cam.aspect, .62, 1), x: x * .5 + .5, y: .5 - y * .5 });
+    }
+    if (id === 'wereld') {
+      const shown = separate(got, innerWidth, innerHeight);
+      for (let i=0; i<got.length; i++) {
+        const c=got[i], u=shown[i], depth=c.pos.clone().applyMatrix4(cam.matrixWorldInverse);
+        depth.x += (u.x-c.x)*2*(-depth.z)*t*cam.aspect; depth.y -= (u.y-c.y)*2*(-depth.z)*t;
+        c.pos=depth.applyMatrix4(cam.matrixWorld); c.x=u.x;c.y=u.y;
+      }
     }
     return got;
   }

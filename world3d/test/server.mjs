@@ -1,6 +1,6 @@
 // Serves a folder with the headers from its own _headers file, so tests meet the same CSP as Cloudflare Pages.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' };
+const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.json': 'application/json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.mp4': 'video/mp4', '.webm': 'video/webm', '.svg': 'image/svg+xml' };
 export function serve(root, port = 0, extra = {}) {
   const head = {}; const f = path.join(root, '_headers');
   if (fs.existsSync(f)) for (const l of fs.readFileSync(f, 'utf8').split('\n')) { const m = l.match(/^\s+([\w-]+):\s*(.+)$/); if (m) head[m[1]] = m[2]; }

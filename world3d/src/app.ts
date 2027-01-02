@@ -4,15 +4,16 @@ import type { Entrance as EntranceClass } from './entrance';
 import type { Things as ThingsClass } from './things';
 import type { Route as RouteClass, Flight, Cue } from './route';
 import { spot } from './spots';
+import { separate } from './signs';
 declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal');
+const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm');
 const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const proef = Number(new URLSearchParams(location.search).get('proef')) || 0; // tests only: insists on 3D and sets the pace of time
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), ease = (x: number) => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); }, wait = (ms: number) => new Promise(r => setTimeout(r, ms));
-const store = { get: () => { try { return sessionStorage.getItem('soul-binnen'); } catch { return null; } }, set: () => { try { sessionStorage.setItem('soul-binnen', '1'); } catch { /* private window */ } } };
+const store = { get: () => { try { return sessionStorage.getItem('soul-binnen-v2'); } catch { return null; } }, set: () => { try { sessionStorage.setItem('soul-binnen-v2', '1'); } catch { /* private window */ } } };
 const fromUrl = () => { const id = location.hash.slice(1); return spot(id) ? id : 'kamp'; };
 
 let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, intro: EntranceClass, rest: Promise<void> | null = null;
@@ -20,6 +21,7 @@ let flat = false;                       // true: pictures of the same places, wi
 let lost = false;                       // true: no 3D on this device; otherwise the live scene takes over from the pictures once it is ready
 let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number]; plain: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
+let filmRunning = false, filmTimer = 0;
 let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0;
 const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
 
@@ -27,18 +29,18 @@ const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
 function say(id: string) {
   const s = spot(id); if (!s) { tekst.textContent = ''; return; }
   tekst.replaceChildren(); if (!s.say) return;
-  if (id === 'kamp' && !greeted) { greeted = true; tekst.textContent = 'Volg de gouden vlinders.'; return; }
+  if (id === 'kamp' && !greeted) { greeted = true; tekst.textContent = 'Een gouden vlinder wacht op je. Volg hem!'; return; }
   const b = document.createElement('strong'); b.textContent = s.name; tekst.append(b, s.say);
 }
 function state() {
   const moving = !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
-  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; verder.hidden = !(t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
+  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; opnieuw.hidden = here !== 'kamp' || moving || !!goal; verder.hidden = !(t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
   const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat);
-  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.append(n);
+  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.setAttribute('aria-label', n.textContent); a.append(n);
     a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); }; a.onpointerenter = () => { hot = to; run(); }; a.onpointerleave = a.onblur = () => { if (hot === to) hot = ''; run(); };
     a.onfocus = () => { hot = to; if (!flat && a.matches(':focus-visible')) { swing.to = route.toward(to, here); run(); } }; return a; }));
   if (had) verhaal.focus({ preventScroll: true });
@@ -60,7 +62,7 @@ const most = () => here === 'wereld' ? 2 : 5;
 
 // ---- getting somewhere
 async function go(id: string, push = true) {
-  if (id === (goal || here)) return; const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
+  if (id === (goal || here)) return; if (filmRunning) { stopFilm(); enter(id); return; } const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
   if (push) history.pushState(null, '', id === 'kamp' ? location.pathname + location.search : '#' + id);
   if (t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
   if (here === 'boek') shut(); tekst.textContent = ''; goal = id; state();
@@ -110,10 +112,11 @@ async function picture(id: string) {
 const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp' };
 function lay() {
   if (!flat) return; const k = upright.matches ? 'staand' : 'liggend', [w, h] = upright.matches ? [750, 1400] : [1500, 1000], m = Math.max(innerWidth / w, innerHeight / h), all = spots?.[here]?.[k] ?? [];
-  place((spot(here)?.to ?? []).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; }));
+  const pins=(spot(here)?.to ?? []).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; });
+  place(here==='wereld'?separate(pins,innerWidth,innerHeight):pins);
 }
 /** the reader goes in while the 3D scene is still on its way: pictures at once, the live scene later */
-function enter(id = fromUrl()) { if (flat) return; flat = true; goal = id; tekst.textContent = ''; state(); picture(id); }
+function enter(id = fromUrl()) { if (filmRunning) stopFilm(); if (flat) return; flat = true; goal = id; tekst.textContent = ''; state(); picture(id); }
 /** the live scene takes over from its own picture: same place, same view, same butterflies */
 async function live() {
   const id = here, fits = () => world && flat && !lost && !goal && here === id && spot(id)?.kind === 'plek'; if (!fits()) return;
@@ -127,16 +130,32 @@ function keepsUp() {
   for (let i = 0; i < 3 && best > 250; i++) { const t = performance.now(); draw(0); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i) best = performance.now() - t; }
   return best <= 250;
 }
+function stopFilm() {
+  if (!filmRunning) return; filmRunning = false; clearTimeout(filmTimer);
+  film.pause(); film.hidden = true; film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
+}
+function finishFilm() { if (!filmRunning) return; stopFilm(); enter('kamp'); }
+function playFilm() {
+  if (filmRunning || here !== 'nacht' || goal || flat || calm.matches) return;
+  filmRunning = true; document.body.dataset.film = ''; t0 = -1; cancelAnimationFrame(raf); raf = 0;
+  canvas.classList.remove('aan'); tekst.textContent = ''; film.hidden = false;
+  const path = BASE + 'beeld/intro-' + (upright.matches ? 'staand' : 'liggend');
+  for (const ext of ['mp4', 'webm']) { const source = document.createElement('source'); source.src = path + '.' + ext; source.type = 'video/' + ext; film.append(source); }
+  film.load(); film.playbackRate = proef ? Math.min(proef, 4) : 1;
+  film.onended = finishFilm; film.onerror = finishFilm; filmTimer = window.setTimeout(finishFilm, 14000);
+  film.play().catch(finishFilm); state();
+}
 function noWorld() {
-  if (lost) return; lost = true; if (flat) { world = null; return; } flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
+  if (lost) return; lost = true; if (filmRunning) { world = null; return; } if (here === 'nacht' && !flat && !goal && !calm.matches) { world = null; playFilm(); return; } if (flat) { world = null; return; } flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
   const id = goal || (here === 'nacht' ? fromUrl() : here); goal = ''; picture(id);
 }
 
 // ---- 3D
 async function start() {
-  const first = fromUrl(), straight = first !== 'kamp' || !!store.get() || calm.matches; state();
+  const first = fromUrl(), replay = new URLSearchParams(location.search).get('intro') === '1', straight = first !== 'kamp' || (!replay && !!store.get()) || calm.matches; if (replay) { const u = new URL(location.href); u.searchParams.delete('intro'); history.replaceState(null, '', u.pathname + u.search + u.hash); } state();
   if (straight && !proef) enter(calm.matches && first === 'kaart' ? 'wereld' : first); // no entrance this time: nothing to wait for
-  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat) tekst.textContent = 'Nog even. De wereld wordt wakker.'; }, 1500);
+  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat && !filmRunning) tekst.textContent = 'Er schittert iets in het donker…'; }, 800);
+  if (!straight && !proef) setTimeout(() => { if (!world && !flat && here === 'nacht' && !goal) playFilm(); }, 2800);
   try {
     await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = $<HTMLLinkElement>('wereldcode').href; s.onload = () => ok(); s.onerror = () => no(new Error('wereld.js')); document.head.append(s); });
     const S = window.SoulWereld!, low = touch.matches || (navigator.hardwareConcurrency ?? 8) <= 4, gl = new S.THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
@@ -146,6 +165,7 @@ async function start() {
     await w.load(() => {}); if (lost) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (lost) { w.dispose(); return; }
     world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, pick, draw: () => draw(0), at: (t: number) => { t0 = t; paused = true; draw(0); } };
     if (flat) { live(); return; }
+    if (filmRunning) return; // Finish the film, then take over in exactly the camp.
     if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
     // the first frame of the entrance is the picture that is already on the screen
     t0 = 0; if (!keepsUp()) throw new Error('te langzaam'); draw(0); tekst.textContent = ''; state(); canvas.classList.add('aan'); await wait(600); run();
@@ -172,7 +192,7 @@ function leaf() {
 }
 function run() { if (!raf && world && !flat && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 function frame(now: number) {
-  raf = 0; if (!world || flat) return; const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .07) * (proef || 1), step = paused ? 0 : dt; last = now;
+  raf = 0; if (!world || flat) return; const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .07) * (proef || 1), step = paused ? 0 : proef ? dt : Math.min(real, .16); last = now;
   if (t0 >= 0) { t0 += step; if (t0 >= window.SoulWereld!.Entrance.LENGTH) { route.look = { yaw: 0, pitch: 0, zoom: 0 }; arrive('kamp'); return; } }
   else if (sheet >= 0) { sheet += step; if (sheet >= KAART[0] + KAART[1] + KAART[2]) { end(); return; } }
   else if (trip) { trip.t += step; if (trip.t >= trip.f.time) { arrive(goal); return; } }
@@ -189,7 +209,7 @@ function frame(now: number) {
 function tune(real: number, now: number) {
   if (real > 0) frames.push(real); const n = frames.length; if (n < 5 || now - judged < 900 || (n < 20 && frames.reduce((a, b) => a + b) < 2.5)) return;
   const ms = frames.sort((a, b) => a - b)[n >> 1] * 1000, was = ratio, least = ratio <= .6; frames = []; judged = now;
-  if (ms > 30) ratio = Math.max(.6, ms > 250 ? .6 : ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && !trip && t0 < 0) ratio = Math.min(top, ratio * 1.12); if (Math.abs(was - ratio) > .03) fit();
+  if (ms > 30) ratio = Math.max(.6, ms > 250 ? .6 : ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && !trip && t0 < 0) ratio = Math.min(top, ratio * 1.12); if (Math.abs(was - ratio) > .03) world?.resize(innerWidth, innerHeight, ratio, false);
   crawl = !proef && ratio <= .6 && ms > 110 ? crawl + (ms > 250 && least ? 3 : 1) : 0; if (crawl > 2) noWorld(); // a device that cannot keep up gets the pictures instead of a stutter
 }
 function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false'); stil.lastElementChild!.textContent = 'Zet stil'; }
@@ -220,11 +240,11 @@ addEventListener('keydown', e => {
 });
 
 // ---- buttons, history, the device
-function back() { if (here === 'nacht' && !world) { enter(); return; } if (t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
-terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
+function back() { if (filmRunning) { finishFilm(); return; } if (here === 'nacht' && !world) { enter(); return; } if (t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
+terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (filmRunning) finishFilm(); else if (t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
 stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true; stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
 addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
 let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (canvas.classList.contains('aan')) run(); });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', state);
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', () => { if (calm.matches && filmRunning) finishFilm(); state(); });
 start();

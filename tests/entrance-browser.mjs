@@ -131,7 +131,7 @@ for(const [n,engine,settings,launch] of [
   assert.deepEqual(s.errors,[]);await s.ctx.close();
   // the same wait, but the reader stays: the torch tells its whole story
   const w=await fresh(browser,settings,late(4000));await w.p.goto(root+'/?proef=6',{waitUntil:'commit'});
-  await w.p.locator('#tekst',{hasText:'De wereld wordt wakker'}).waitFor();await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');
+  await w.p.locator('#tekst',{hasText:'Er schittert iets in het donker'}).waitFor();await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');
   cold.story={begins:await w.p.evaluate(()=>Math.round(performance.now()))};assert(await w.p.evaluate(()=>window.soulProef.world.night===1&&window.soulProef.world.torch.on),'it begins in the dark with the torch');
   cold.story.camp=await camp(w.p);assert(await real(w.p));assert.deepEqual(w.errors,[]);await w.ctx.close();
  }
