@@ -109,19 +109,48 @@ for(const [n,engine,settings,launch] of [
   assert.deepEqual(h.errors,[]);await h.ctx.close();
   console.log('ENTRANCE_TOUCH '+n+': water 90,630 nothing; book 89,765 opens; butterfly after the book');
  }
- // 6. No graphics chip, and a browser that does not tell (WebKit never does): the frames show it, and pictures take over.
+ // 6. Cold start. What the reader can do first must not wait for the 3D scene, whatever happens to its files.
+ const camp=p=>at(p,'kamp').then(()=>p.evaluate(()=>Math.round(performance.now())));
+ // the moment a finger on the middle of the button would really reach it
+ const usable=p=>p.waitForFunction(()=>{const b=document.getElementById('verder');if(!b||b.hidden)return false;const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&!!document.querySelector('#beeld img')?.complete&&performance.now();},null,{polling:'raf'}).then(h=>h.jsonValue()).then(Math.round);
+ const late=ms=>p=>p.route(/\.glb$/,async r=>{await new Promise(k=>setTimeout(k,ms));await r.continue().catch(()=>{});});
+ const cold={};
+ if(three){ // slow, but everything arrives: the choice, the camp, the book; then the live scene takes over in the same place
+  const s=await fresh(browser,settings,late(9000));await s.p.goto(root+'/?proef=6',{waitUntil:'commit'});
+  cold.slow={choice:await usable(s.p)};const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold.slow.camp=Math.round(await camp(s.p)-t);
+  assert.equal(await real(s.p),false,'the camp is there before the 3D scene is');assert.equal(await s.p.locator('#vlinders a').count(),5);await picture(s.p);
+  await press(s.p,'[data-naar="boek"]');await at(s.p,'boek');await s.p.frameLocator('#boek iframe').locator('#readingNext').click();await s.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await s.p.waitForFunction(()=>window.soulProef);assert.equal(await s.p.evaluate(()=>document.body.dataset.plek),'boek','an open book is left alone');
+  await s.p.goBack();await at(s.p,'kamp');await s.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan'));cold.slow.live=await s.p.evaluate(()=>Math.round(performance.now()));
+  assert.equal(await s.p.locator('#vlinders a').count(),5);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert(await real(s.p),'a live journey after the change');
+  assert.deepEqual(s.errors,[]);await s.ctx.close();
+  // the same wait, but the reader stays: the torch tells its whole story
+  const w=await fresh(browser,settings,late(4000));await w.p.goto(root+'/?proef=6',{waitUntil:'commit'});
+  await w.p.locator('#tekst',{hasText:'De wereld wordt wakker'}).waitFor();await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');
+  cold.story={begins:await w.p.evaluate(()=>Math.round(performance.now()))};assert(await w.p.evaluate(()=>window.soulProef.world.night===1&&window.soulProef.world.torch.on),'it begins in the dark with the torch');
+  cold.story.camp=await camp(w.p);assert(await real(w.p));assert.deepEqual(w.errors,[]);await w.ctx.close();
+ }
+ for(const [what,prepare,path] of [
+  ['stalled',p=>p.route(/terrain\.glb$/,()=>{}),'/?proef=6'],
+  ['missing',p=>p.route(/terrain\.glb$/,async r=>{await new Promise(k=>setTimeout(k,2500));await r.fulfill({status:404,body:''});}),'/?proef=6'],
+  ['no3d',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};}),'/']]){
+  const s=await fresh(browser,settings,prepare);await s.p.goto(root+path,{waitUntil:'commit'});cold[what]={};
+  if(what!=='no3d'){cold[what].choice=await usable(s.p);const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold[what].camp=Math.round(await camp(s.p)-t);if(what==='missing')await s.p.waitForTimeout(3500);}
+  else cold[what].camp=await camp(s.p);
+  assert.equal(await real(s.p),false,what+': pictures');await picture(s.p);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert.equal(await s.p.locator('#vlinders a').count(),12);
+  assert.deepEqual(s.errors,[]);await s.ctx.close();
+ }
+ // No graphics chip, and a browser that does not tell (WebKit never does): one timed frame shows it, and nobody has to choose.
  const k=await fresh(browser,settings,phone?undefined:p=>p.addInitScript(()=>{const g=WebGL2RenderingContext.prototype.getParameter;WebGL2RenderingContext.prototype.getParameter=function(n){return n===37446?'Apple GPU':g.call(this,n);};}));
- k.p.setDefaultTimeout(60000);await k.p.goto(root+'/');
- const began=await k.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&performance.now()).then(h=>h.jsonValue());
- await k.p.waitForFunction(()=>document.getElementById('vlinders').classList.contains('plat'));await at(k.p,'kamp');await picture(k.p);
- const spent=Math.round((await k.p.evaluate(()=>performance.now())-began)/100)/10;
- await press(k.p,'[data-naar="wereld"]');await at(k.p,'wereld');
- assert.deepEqual(k.errors,[]);await k.ctx.close();
- console.log('ENTRANCE_SLOW '+n+': pictures '+spent+' s after the scene began');
+ k.p.setDefaultTimeout(60000);await k.p.goto(root+'/',{waitUntil:'commit'});cold.hiddenchip={choice:await usable(k.p),camp:await camp(k.p)};
+ assert(await k.p.evaluate(()=>document.getElementById('vlinders').classList.contains('plat')),'pictures');await picture(k.p);
+ await press(k.p,'[data-naar="wereld"]');await at(k.p,'wereld');assert.deepEqual(k.errors,[]);await k.ctx.close();
+ console.log('COLD_START '+n+' ms '+JSON.stringify(cold));
+ for(const [what,c] of Object.entries(cold)){if(c.choice!==undefined)assert(c.choice<3000,what+': a way in within three seconds');if(c.choice!==undefined&&what!=='hiddenchip')assert(c.camp<3000,what+': the camp within three seconds of the choice');}
  // For comparison: the entrance this one replaces.
  if(!process.env.SOUL_NO_BEFORE){const g=await fresh(browser,settings);await g.p.goto(old+'/');await g.p.waitForTimeout(600);await g.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-before.jpg'});await g.ctx.close();}
  await browser.close();
- console.log('ENTRANCE_VERIFIED '+n+': light on the camera, camp, return, skip, less motion, no script, no 3D, missing files');
+ console.log('ENTRANCE_VERIFIED '+n+': light on the camera, camp, return, skip, less motion, no script, no 3D, missing files, cold start');
 }
 
 // One sheet with the frames as the browsers showed them.

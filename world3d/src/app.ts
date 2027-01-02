@@ -7,7 +7,7 @@ import { spot } from './spots';
 declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLButtonElement>('verder'), boek = $('boek'), verhaal = $('verhaal');
+const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal');
 const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const proef = Number(new URLSearchParams(location.search).get('proef')) || 0; // tests only: insists on 3D and sets the pace of time
@@ -16,7 +16,8 @@ const store = { get: () => { try { return sessionStorage.getItem('soul-binnen');
 const fromUrl = () => { const id = location.hash.slice(1); return spot(id) ? id : 'kamp'; };
 
 let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, intro: EntranceClass, rest: Promise<void> | null = null;
-let flat = false;                       // true: no 3D here; pictures of the same places, with the same butterflies
+let flat = false;                       // true: pictures of the same places, with the same butterflies
+let lost = false;                       // true: no 3D on this device; otherwise the live scene takes over from the pictures once it is ready
 let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
 let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0;
@@ -32,7 +33,7 @@ function say(id: string) {
 function state() {
   const moving = !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
-  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; verder.hidden = !(t0 >= 0 || sheet >= 0); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
+  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; verder.hidden = !(t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
@@ -59,7 +60,7 @@ const most = () => here === 'wereld' ? 2 : 5;
 
 // ---- getting somewhere
 async function go(id: string, push = true) {
-  if (id === (goal || here)) return; const s = spot(id)!;
+  if (id === (goal || here)) return; const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
   if (push) history.pushState(null, '', id === 'kamp' ? location.pathname + location.search : '#' + id);
   if (t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
   if (here === 'boek') shut(); tekst.textContent = ''; goal = id; state();
@@ -104,32 +105,50 @@ async function picture(id: string) {
   if (id === 'kaart') spots ??= {}; const s = spot(id)!; spots ??= await fetch(BASE + 'beeld/plekken.json').then(r => r.json()).catch(() => ({}));
   const src = s.kind === 'prent' ? ART[id] : s.kind === 'kaart' ? BASE + 'kaart.jpg' : `${BASE}beeld/${s.kind === 'boek' ? 'kamp' : id}.webp`, img = new Image(), pic = document.createElement('source'); img.alt = s.kind === 'plek' ? '' : s.name;
   if (s.kind === 'plek' || s.kind === 'boek') { pic.media = '(max-aspect-ratio: 1/1)'; pic.srcset = src.replace('.webp', '-staand.webp'); }
-  const old = beeld.querySelector('img')!; old.style.opacity = '0'; await wait(calm.matches ? 0 : 260); beeld.classList.toggle('heel', s.kind === 'prent' || s.kind === 'kaart'); beeld.replaceChildren(...(pic.srcset ? [pic] : []), img); img.src = src; canvas.classList.remove('aan'); arrive(id); lay();
+  const old = beeld.querySelector('img')!; old.style.opacity = '0'; await wait(calm.matches ? 0 : 260); beeld.classList.toggle('heel', s.kind === 'prent' || s.kind === 'kaart'); beeld.replaceChildren(...(pic.srcset ? [pic] : []), img); img.src = src; canvas.classList.remove('aan'); arrive(id); lay(); live();
 }
 const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp' };
 function lay() {
   if (!flat) return; const k = upright.matches ? 'staand' : 'liggend', [w, h] = upright.matches ? [750, 1400] : [1500, 1000], m = Math.max(innerWidth / w, innerHeight / h), all = spots?.[here]?.[k] ?? [];
   place((spot(here)?.to ?? []).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; }));
 }
+/** the reader goes in while the 3D scene is still on its way: pictures at once, the live scene later */
+function enter(id = fromUrl()) { if (flat) return; flat = true; goal = id; tekst.textContent = ''; state(); picture(id); }
+/** the live scene takes over from its own picture: same place, same view, same butterflies */
+async function live() {
+  const id = here, fits = () => world && flat && !lost && !goal && here === id && spot(id)?.kind === 'plek'; if (!fits()) return;
+  if (!inCamp(id)) await further(); if (!fits()) return; const w = world!, s = spot(id)!;
+  w.night = s.night ?? 0; w.dusk = s.dusk ?? 0; w.torch.on = false; w.emerge = 1; w.paper = 0; route.look = { yaw: 0, pitch: 0, zoom: 0 }; fit(); w.pose = route.shot(id);
+  if (!keepsUp()) { noWorld(); return; } flat = false; nav.classList.remove('plat'); state(); draw(0); canvas.classList.add('aan'); run(); setTimeout(further, 900);
+}
+/** can this device draw the scene at all? One picture to prepare everything, then one or two that are timed to the last pixel */
+function keepsUp() {
+  if (proef) return true; const g = world!.gl.getContext(), px = new Uint8Array(4); let best = 1e9;
+  for (let i = 0; i < 3 && best > 250; i++) { const t = performance.now(); draw(0); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); if (i) best = performance.now() - t; }
+  return best <= 250;
+}
 function noWorld() {
-  if (flat) return; flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
+  if (lost) return; lost = true; if (flat) { world = null; return; } flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
   const id = goal || (here === 'nacht' ? fromUrl() : here); goal = ''; picture(id);
 }
 
 // ---- 3D
 async function start() {
   const first = fromUrl(), straight = first !== 'kamp' || !!store.get() || calm.matches; state();
+  if (straight && !proef) enter(calm.matches && first === 'kaart' ? 'wereld' : first); // no entrance this time: nothing to wait for
+  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat) tekst.textContent = 'Nog even. De wereld wordt wakker.'; }, 1500);
   try {
     await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = $<HTMLLinkElement>('wereldcode').href; s.onload = () => ok(); s.onerror = () => no(new Error('wereld.js')); document.head.append(s); });
     const S = window.SoulWereld!, low = touch.matches || (navigator.hardwareConcurrency ?? 8) <= 4, gl = new S.THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), chip = info ? String(gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
     if (!proef && /swiftshader|llvmpipe|software|basic render/i.test(chip)) { gl.dispose(); throw new Error('geen grafische kaart'); }
     const w = new S.World(gl, BASE, low); top = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75); ratio = Math.min(top, low ? 1.25 : 1.5);
-    await w.load(() => {}); if (flat) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (flat) { w.dispose(); return; }
+    await w.load(() => {}); if (lost) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (lost) { w.dispose(); return; }
     world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, pick, draw: () => draw(0), at: (t: number) => { t0 = t; paused = true; draw(0); } };
+    if (flat) { live(); return; }
     if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
     // the first frame of the entrance is the picture that is already on the screen
-    t0 = 0; draw(0); state(); canvas.classList.add('aan'); await wait(600); run();
+    t0 = 0; if (!keepsUp()) throw new Error('te langzaam'); draw(0); tekst.textContent = ''; state(); canvas.classList.add('aan'); await wait(600); run();
   } catch (e) { console.warn('SOUL: zonder 3D verder.', e); noWorld(); }
 }
 function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio); route.shape(innerWidth / innerHeight); intro.shape(); if (!trip && t0 < 0 && here !== 'nacht') world.pose = route.shot(here); }
@@ -201,8 +220,8 @@ addEventListener('keydown', e => {
 });
 
 // ---- buttons, history, the device
-function back() { if (t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
-terug.addEventListener('click', back); verder.addEventListener('click', end);
+function back() { if (here === 'nacht' && !world) { enter(); return; } if (t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
+terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
 stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true; stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
 addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
 let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
