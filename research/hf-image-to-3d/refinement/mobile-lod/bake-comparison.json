@@ -1,0 +1,107 @@
+{
+  "source": "otis-v5-neutral-pbr.glb",
+  "baseline": {
+    "objects": 3,
+    "vertices": 140062,
+    "triangles": 279396,
+    "material_slots": 5,
+    "bytes": 8211520,
+    "sha256": "caa6e5b7f253b831e32325cead29b9dd7f5d431b0a5416ad5f269ef8ac8f5e2a",
+    "renders": [
+      "original-000.png",
+      "original-045.png",
+      "original-090.png",
+      "original-180.png"
+    ]
+  },
+  "candidate": [
+    {
+      "objects": 3,
+      "vertices": 20304,
+      "triangles": 39997,
+      "material_slots": 5,
+      "budget": 39997,
+      "within_budget": null,
+      "bytes": 975520,
+      "sha256": "0124f1610497f9b1633cd20085c4a28494d688bbf8c227f6f27fdd92e0dc611e",
+      "file": "lod-40000.glb",
+      "renders": [
+        "existing-0-000.png",
+        "existing-0-045.png",
+        "existing-0-090.png",
+        "existing-0-180.png"
+      ],
+      "view_comparison": [
+        {
+          "angle": 0,
+          "silhouette_iou": 0.9998073323791699,
+          "rgb_mae_0_to_255": 3.66930029823354
+        },
+        {
+          "angle": 45,
+          "silhouette_iou": 0.9996839981526046,
+          "rgb_mae_0_to_255": 4.320162427661334
+        },
+        {
+          "angle": 90,
+          "silhouette_iou": 0.9998770214597553,
+          "rgb_mae_0_to_255": 5.442305721255355
+        },
+        {
+          "angle": 180,
+          "silhouette_iou": 0.9998907551549912,
+          "rgb_mae_0_to_255": 5.851337940327588
+        }
+      ],
+      "min_silhouette_iou": 0.9996839981526046,
+      "mean_rgb_mae": 4.820776596869454,
+      "byte_reduction_pct": 88.1201044386423,
+      "triangle_reduction_pct": 85.68447651362224
+    },
+    {
+      "objects": 3,
+      "vertices": 23464,
+      "triangles": 39997,
+      "material_slots": 5,
+      "budget": 39997,
+      "within_budget": null,
+      "bytes": 2516448,
+      "sha256": "9f601e2407fb5f334592a10da484c0044cd840ae00ce23b5ef643cf08bc7da94",
+      "file": "baked.glb",
+      "renders": [
+        "existing-1-000.png",
+        "existing-1-045.png",
+        "existing-1-090.png",
+        "existing-1-180.png"
+      ],
+      "view_comparison": [
+        {
+          "angle": 0,
+          "silhouette_iou": 0.9998073323791699,
+          "rgb_mae_0_to_255": 1.0246753842624454
+        },
+        {
+          "angle": 45,
+          "silhouette_iou": 0.9996839981526046,
+          "rgb_mae_0_to_255": 0.9219796073854334
+        },
+        {
+          "angle": 90,
+          "silhouette_iou": 0.9998770214597553,
+          "rgb_mae_0_to_255": 0.920023368796507
+        },
+        {
+          "angle": 180,
+          "silhouette_iou": 0.9998907551549912,
+          "rgb_mae_0_to_255": 0.7034770970473355
+        }
+      ],
+      "min_silhouette_iou": 0.9996839981526046,
+      "mean_rgb_mae": 0.8925388643729304,
+      "byte_reduction_pct": 69.35466271774288,
+      "triangle_reduction_pct": 85.68447651362224
+    }
+  ],
+  "note": "Tests reduction fidelity to supplied mesh; not artistic likeness to source illustration. No rigging or mobile device claims.",
+  "runtime_s": 4.78
+}

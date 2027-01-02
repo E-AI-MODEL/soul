@@ -1,0 +1,25 @@
+{
+  "source_sha256": "caa6e5b7f253b831e32325cead29b9dd7f5d431b0a5416ad5f269ef8ac8f5e2a",
+  "result_sha256": "9f601e2407fb5f334592a10da484c0044cd840ae00ce23b5ef643cf08bc7da94",
+  "bytes": 2516448,
+  "parts": [
+    {
+      "mesh": "Otis body, four-view geometry",
+      "source_triangles": 258516,
+      "result_triangles": 37010,
+      "texture": 1024
+    },
+    {
+      "mesh": "Anatomical eye 0",
+      "source_triangles": 10440,
+      "result_triangles": 1494,
+      "texture": 512
+    },
+    {
+      "mesh": "Anatomical eye 1",
+      "source_triangles": 10440,
+      "result_triangles": 1493,
+      "texture": 512
+    }
+  ]
+}
