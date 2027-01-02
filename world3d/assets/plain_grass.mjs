@@ -1,5 +1,5 @@
 // Where dry grass grows on the plain: reads heights, colours and water from the existing world files and writes vlakte.bin
-// (8 x uint16 per tuft, the format of planten.bin). node gras.mjs <checkout> <out.bin>
+// (8 x uint16 per tuft, the format of planten.bin). node plain_grass.mjs <repository root> <out.bin>, after pack.mjs
 import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const [root, out] = process.argv.slice(2), { serve, stage } = await import(pathToFileURL(path.resolve(root, 'world3d/test/server.mjs')));
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? '/opt/node22/lib/node_modules/')('playwright');

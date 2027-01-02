@@ -6,3 +6,4 @@ node trees.mjs > /dev/null
 for s in terrain surface export_surface foliage_atlas tiles plants map_trees water landmarks camp things meadow strand glacier; do echo "== $s"; $PY $s.py > /dev/null; done
 cp ../.work/foliage.webp $OUT/blad.webp
 node pack.mjs
+node plain_grass.mjs ../.. $OUT/vlakte.bin   # needs Chromium; cliff.py is run by hand, its source files are not in this repository

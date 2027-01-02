@@ -46,3 +46,13 @@
 - The map shows palms on the island, the sunset shows a wooded ridge. Both are kept: palms from the map, wood below them, seen only from the beach.
 - Fine forms of the beach and the glacier are separate files that load after arrival and are drawn only near their place. The entrance did not grow.
 - The meadow first went over the triangle limit on a wide screen (489 of 450 thousand). The far grass now ends sooner; the limit stayed.
+
+## The world in the shapes and colours of the map, 2 Jan 2027
+
+- Where the two illustrations differ, the map decides shape, outline and colour, and the panorama the light and the depth. The owner set this rule.
+- Trees become round through how a square is lit and turned, not through more triangles. The limits of 350 and 450 thousand triangles stayed.
+- Rock texture is the one outside source (CC0). It replaces more noise of our own because strokes and facets are what the map shows. Only its relief and lightness are used.
+- The tint of the old paper is not copied: greens go to olive, not to brown.
+- The gold is only on high flanks of the far ranges that face the sun, so it does not become a haze over everything.
+- Work that is never seen was removed; resolution, distances and quality steps were not lowered.
+- Stills and films were all made again, because a visitor can go from film or still to 3D at any moment.

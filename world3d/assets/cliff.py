@@ -1,5 +1,5 @@
 """Packs the open cliff texture (ambientCG Rock023, CC0) into one small picture: red and green the slope, blue how high and light the stone is.
-python klif.py <folder with rock023_alb_ht.png and rock023_nrm_rgh.png> <out.webp> [size]"""
+python cliff.py <folder with rock023_alb_ht.png and rock023_nrm_rgh.png> <out.webp> [size]"""
 import sys
 import numpy as np
 from PIL import Image
