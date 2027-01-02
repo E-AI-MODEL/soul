@@ -95,18 +95,30 @@ Twee uitkomsten vallen tegen of vragen uitleg:
 | | Nu | Proef |
 |---|---:|---:|
 | Nieuwe bestanden | – | `klif.webp` 76.716 B, `vlakte.bin` 61.306 B (gzip), `pluk.webp` 49.472 B |
-| Drie plantbestanden met gzip | 541.184 B | 401.415 B |
-| `wereld.js` met gzip | 233.781 B | @JS@ B |
-| **Samen, verschil** | – | **circa @NETTO@ kB extra** |
+| Drie plantbestanden met gzip | 541.184 B | 386.700 B |
+| `wereld.js` met gzip | 233.781 B | 236.519 B |
+| **Samen, verschil** | – | **circa 36 kB extra** |
 | Meeste driehoeken, computer | 448.993 | 409.007 |
 | Meeste driehoeken, telefoonversie | 405.944 | 366.345 |
 | Tekenopdrachten per plek | – | hoogstens 1 erbij |
 
 Over alle standen samen zijn er 6 tot 7 % minder driehoeken. De grootste toename is 1268, bij Runevaar op telefoon.
 
-Rekentijd van hetzelfde beeld, na gedeeld door voor. @RONDEN@
+Rekentijd van hetzelfde beeld, na gedeeld door voor. Voor, na en na zonder de fijnste rotslaag zijn om beurten gemeten; van drie rondes (telefoon) en twee rondes (computer) telt de snelste.
 
-@TIJD@
+| | Telefoon, alles aan | Telefoon, zonder fijnste rotslaag | Computer, alles aan | Computer, zonder fijnste rotslaag |
+|---|---:|---:|---:|---:|
+| **Mediaan van 21 standen** | 1,19 | 1,14 | 1,17 | 1,18 |
+| **p95 van 21 standen** | 1,34 | 1,24 | 1,33 | 1,32 |
+| Hele wereld | 1,19 | 1,11 | 1,09 | 1,18 |
+| Berg en Dal | 1,29 | 1,24 | 1,25 | 1,29 |
+| Koningsboom | 1,08 | 1,11 | 1,05 | 1,04 |
+| Runevaar | 1,26 | 1,20 | 1,30 | 1,32 |
+| Spar van Uliya | 1,02 | 1,02 | 1,08 | 1,08 |
+| Eloria | 1,11 | 1,13 | 1,07 | 1,14 |
+| Grus | 1,20 | 1,18 | 1,33 | 1,21 |
+
+De rekentijd zelf, p95 over dezelfde standen: telefoon 575 → 663 ms, computer 2749 → 2856 ms. De fijnste rotslaag uitzetten scheelt op telefoon ongeveer 5 %; op computerformaat valt het effect weg in de meetruis, die hier ongeveer 10 % per plek is.
 
 Gemeten met softwarerendering, zonder videokaart, op 7 plekken in 3 richtingen. De kwaliteit op telefoon is niet verlaagd. **Dit is geen toestelmeting:** of 60 beelden per seconde op een moderne telefoon en 100 of meer op een computer worden gehaald, is nog niet vastgesteld.
 

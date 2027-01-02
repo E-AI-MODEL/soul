@@ -1,76 +1,107 @@
 {
+ "let_op": "softwarerendering, geen toestelmeting; milliseconden zeggen niets over een telefoon",
  "telefoonformaat_390x844_licht": {
-  "plek=wereld": {
-   "voor_ms": 580,
-   "na_ms": 696,
-   "verhouding": 1.2
+  "standen": 21,
+  "ronden": 3,
+  "voor": {
+   "mediaan_ms": 377,
+   "p95_ms": 575,
+   "verhouding_mediaan": 1,
+   "verhouding_p95": 1
   },
-  "plek=berg-en-dal": {
-   "voor_ms": 371,
-   "na_ms": 467,
-   "verhouding": 1.259
+  "na": {
+   "mediaan_ms": 449,
+   "p95_ms": 663,
+   "verhouding_mediaan": 1.188,
+   "verhouding_p95": 1.341
   },
-  "plek=koningsboom": {
-   "voor_ms": 431,
-   "na_ms": 454,
-   "verhouding": 1.051
+  "na_zonder_fijnste_laag": {
+   "mediaan_ms": 442,
+   "p95_ms": 589,
+   "verhouding_mediaan": 1.137,
+   "verhouding_p95": 1.239
   },
-  "plek=grus": {
-   "voor_ms": 436,
-   "na_ms": 584,
-   "verhouding": 1.341
-  },
-  "plek=runevaar": {
-   "voor_ms": 330,
-   "na_ms": 382,
-   "verhouding": 1.156
-  },
-  "plek=telios": {
-   "voor_ms": 564,
-   "na_ms": 630,
-   "verhouding": 1.117
-  },
-  "plek=moeras": {
-   "voor_ms": 391,
-   "na_ms": 416,
-   "verhouding": 1.063
+  "per_plek": {
+   "wereld": {
+    "na": 1.188,
+    "na_zonder_fijnste_laag": 1.108
+   },
+   "berg-en-dal": {
+    "na": 1.291,
+    "na_zonder_fijnste_laag": 1.236
+   },
+   "koningsboom": {
+    "na": 1.083,
+    "na_zonder_fijnste_laag": 1.113
+   },
+   "runevaar": {
+    "na": 1.26,
+    "na_zonder_fijnste_laag": 1.196
+   },
+   "spar": {
+    "na": 1.021,
+    "na_zonder_fijnste_laag": 1.025
+   },
+   "eloria": {
+    "na": 1.107,
+    "na_zonder_fijnste_laag": 1.127
+   },
+   "grus": {
+    "na": 1.202,
+    "na_zonder_fijnste_laag": 1.175
+   }
   }
  },
- "computerformaat_1280x800_vol": {
-  "plek=wereld": {
-   "voor_ms": 2391,
-   "na_ms": 2767,
-   "verhouding": 1.157
+ "computerformaat_1280x800_volledig": {
+  "standen": 21,
+  "ronden": 2,
+  "voor": {
+   "mediaan_ms": 1706,
+   "p95_ms": 2749,
+   "verhouding_mediaan": 1,
+   "verhouding_p95": 1
   },
-  "plek=berg-en-dal": {
-   "voor_ms": 1351,
-   "na_ms": 1874,
-   "verhouding": 1.387
+  "na": {
+   "mediaan_ms": 2075,
+   "p95_ms": 2856,
+   "verhouding_mediaan": 1.167,
+   "verhouding_p95": 1.333
   },
-  "plek=koningsboom": {
-   "voor_ms": 2110,
-   "na_ms": 2542,
-   "verhouding": 1.205
+  "na_zonder_fijnste_laag": {
+   "mediaan_ms": 2039,
+   "p95_ms": 3002,
+   "verhouding_mediaan": 1.179,
+   "verhouding_p95": 1.324
   },
-  "plek=grus": {
-   "voor_ms": 2216,
-   "na_ms": 2380,
-   "verhouding": 1.074
-  },
-  "plek=runevaar": {
-   "voor_ms": 1378,
-   "na_ms": 1634,
-   "verhouding": 1.185
-  },
-  "plek=telios": {
-   "voor_ms": 1939,
-   "na_ms": 2357,
-   "verhouding": 1.216
-  },
-  "plek=moeras": {
-   "voor_ms": 1816,
-   "na_ms": 1995,
-   "verhouding": 1.099
+  "per_plek": {
+   "wereld": {
+    "na": 1.095,
+    "na_zonder_fijnste_laag": 1.179
+   },
+   "berg-en-dal": {
+    "na": 1.252,
+    "na_zonder_fijnste_laag": 1.288
+   },
+   "koningsboom": {
+    "na": 1.048,
+    "na_zonder_fijnste_laag": 1.044
+   },
+   "runevaar": {
+    "na": 1.305,
+    "na_zonder_fijnste_laag": 1.324
+   },
+   "spar": {
+    "na": 1.08,
+    "na_zonder_fijnste_laag": 1.084
+   },
+   "eloria": {
+    "na": 1.071,
+    "na_zonder_fijnste_laag": 1.14
+   },
+   "grus": {
+    "na": 1.33,
+    "na_zonder_fijnste_laag": 1.207
+   }
   }
  }
 }
