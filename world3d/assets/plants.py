@@ -1,9 +1,10 @@
 """The plants of SOUL. Each is unit height (1.0) so that an instance scale is its height in world units."""
+import json
 import math
 
 import numpy as np
 
-from common import noise
+from common import WORK, noise
 from mesh import *
 
 
@@ -124,38 +125,91 @@ def conifer(hi, seed=1, tiers=None, per=None):
     return leaf, wood
 
 
-def acacia(hi, seed=1):
-    rng = np.random.default_rng(seed)
-    leaf, wood = Mesh(), Mesh()
-    trunk(wood, curve((0, -.04, 0), (.05, .42, .01), (.05, 0, 0), 6), .055, .034, 9 if hi else 6, flare=1.0)
-    n = 17 if hi else 10
+def limbs(name, top, bend, girth, keep=0.0):
+    """branches grown by EZ-Tree (trees.mjs), made one high and bent to an outline; each is a line of points with a thickness"""
+    t = json.loads((WORK / "trees.json").read_text())[name]; hi = max(p[1] for b in t["branches"] for p in b); out = []
+    lines = []
+    for b in t["branches"]:   # a piece that goes on where another ends is one branch with it
+        on = next((l for l in lines if l[-1] == b[0]), None)
+        if on is None:
+            lines.append([list(p) for p in b])
+        else:
+            on += [list(p) for p in b[1:]]
+    for b in lines:
+        q = np.array(b, float) / hi * top
+        if q[0, 3] * girth >= keep:
+            out.append((bend(q[:, :3]), q[:, 3] * girth))
+    return out
+
+
+def bark(wood, lines, seg, flare=0.0, dark=(.85, 0, .2, 1)):
+    for k, (P, r) in enumerate(lines):
+        if seg <= 5 or seg == 8 and lines[0][1][0] > .1:   # the far forms: every other ring, the ends kept
+            o = np.unique(np.r_[np.arange(0, len(P), 2), len(P) - 1]); P, r = P[o], r[o]
+        n = max(4, round(seg * min(1, (r[0] / lines[0][1][0]) ** .5)))
+        if k == 0:
+            q = np.array([.2, .45, .72])[:, None]; P = np.vstack([P[:1] - [0, .05, 0], P[:1], P[0] + (P[1] - P[0]) * q, P[1:]]); r = np.concatenate([r[:1], r[:1], r[0] + (r[1] - r[0]) * q[:, 0], r[1:]]); r = r + lines[0][1][0] * flare * np.exp(-np.maximum(P[:, 1], 0) / .055)
+        tube(wood, P, np.maximum(r, .0035), n, dark, 3.0, 4 if k == 0 else 2 if r[0] > .03 else 1, lump=.30 if k < 8 else 0)
+
+
+def reach(lines, c, low=.0):
+    """where a mass of leaves holds on: the nearest point of a branch that lies lower and nearer to the trunk"""
+    best, at = 1e9, None
+    for P, r in lines[1:]:
+        d = np.linalg.norm(P - c, axis=1) + 2.5 * np.maximum(P[:, 1] - c[1] + low, 0) + 1.2 * np.maximum(np.hypot(P[:, 0], P[:, 2]) - np.hypot(c[0], c[2]), 0); k = int(d.argmin())
+        if d[k] < best:
+            best, at = d[k], P[k]
+    return at
+
+
+# the Koningsboom as the map paints it (crop 780-960, 380-500 of world-map.jpg), in heights of the tree:
+# distance from the trunk, upper edge of the crown, lower edge
+KING = np.array([(0, 1.0, .44), (.24, .94, .36), (.40, .87, .29), (.59, .75, .26), (.71, .64, .29), (.81, .54, .32), (.92, .42, .38)])
+
+
+def king(seed=3, far=False):
+    """the Koningsboom: a short trunk as wide as a house, a few great limbs, a crown of round masses in layers"""
+    rng = np.random.default_rng(seed); leaf, wood = Mesh(), Mesh(); up = lambda d: np.interp(d, KING[:, 0], KING[:, 1]); lo = lambda d: np.interp(d, KING[:, 0], KING[:, 2])
+    def bend(p):
+        d = np.hypot(p[:, 0], p[:, 2]); e = .86 * (1 - np.exp(-d * 2.0)); k = e / np.maximum(d, 1e-6); y = .25 * np.minimum(p[:, 1] / .12, 1) + (up(e) - .10 - .25) * np.clip((p[:, 1] - .12) / .88, 0, 1) ** .62
+        return np.column_stack([p[:, 0] * k, np.where(d > .1, np.maximum(y, np.minimum(lo(e) + .01, .24 + e * .5)), y), p[:, 2] * k])
+    L = limbs("king", 1, bend, 4.5, .050 if far else .015); bark(wood, L, 8 if far else 15, .34)
+    for i in range(9):
+        a = i * .7 + rng.uniform(-.2, .2); ln = rng.uniform(.25, .32); tube(wood, [(math.cos(a) * q * ln, h, math.sin(a) * q * ln) for q, h in ((.12, .17), (.40, .105), (.58, .050), (.80, .012), (1.0, -.030))], (.030, .046, .040, .026, .008), 4 if far else 8, (.8, 0, .2, 1), 3, 1)
     cl = []
+    for n, edge, r0 in ((56, 1, .134), (18, 0, .088)):   # the outside of the crown, then its hanging rim
+        for i in range(n):
+            d = (.85 * math.sqrt((i + .4) / n)) if edge else rng.uniform(.52, .84); a = i * 2.39996 + seed + (0 if edge else 1.1); r = r0 * rng.uniform(.86, 1.16) * (1 - .20 * d)
+            y = up(d + r * .5) - r * .72 if edge else lo(d) + r * .70
+            cl.append(((math.cos(a) * d, y + rng.uniform(-.012, .012), math.sin(a) * d), r))
+    crown(leaf, wood, cl, "leafA", 9 if far else 32, 1.55 if far else 1.0, seed, (0, .22, 0), branch_from=None if far else lambda c: reach(L, c), br=.010, tint=(.15, .85), sub=0 if far else 1)
+    return leaf, wood
+
+
+def acacia(name="acacia", seed=1, far=False):
+    """the umbrella trees of the night plain: a trunk that forks low, limbs that spread, a thin flat crown"""
+    rng = np.random.default_rng(seed); leaf, wood = Mesh(), Mesh(); top = lambda d: 1.0 - .30 * (d / .80) ** 2.4
+    def bend(p):
+        d = np.hypot(p[:, 0], p[:, 2]); e = .72 * (1 - np.exp(-d * 2.3)); k = e / np.maximum(d, 1e-6)
+        return np.column_stack([p[:, 0] * k, np.minimum(p[:, 1] * .92, top(e) - .13), p[:, 2] * k])
+    L = limbs(name, 1, bend, 1.9, .022 if far else .008); bark(wood, L, 5 if far else 8, .7, (.7, 0, .1, 1)); lf = Mesh(); n = 21; cl = []
     for i in range(n):
-        r = .55 * math.sqrt((i + .3) / n); a = i * 2.39996 + seed
-        cl.append(((math.cos(a) * r + .03, .86 - .22 * (r / .55) ** 2.2 + rng.uniform(-.02, .02), math.sin(a) * r * .92), rng.uniform(.13, .165)))
-    flat = []
-    lf = Mesh()
-    crown(lf, wood, cl, "fine", 13 if hi else 7, 1.45, seed, (0, .35, 0), branch_from=lambda c: (.05 + c[0] * .12, .40, c[2] * .12), br=.018, sub=0)
-    p, nn, t, c, i = lf.arrays()
-    p[:, 1] = .84 + (p[:, 1] - .84) * .40; p[:, [0, 2]] *= 1.15
+        d = .70 * math.sqrt((i + .3) / n); a = i * 2.39996 + seed; r = rng.uniform(.125, .16)
+        cl.append(((math.cos(a) * d, top(d) - .075 + rng.uniform(-.02, .02), math.sin(a) * d * .94), r))
+    crown(lf, wood, cl, "fine", 4 if far else 9, 1.95 if far else 1.5, seed, (0, .45, 0), branch_from=None if far else lambda c: reach(L, c), br=.008, sub=0)
+    p, nn, t, c, i = lf.arrays(); mid = top(np.hypot(p[:, 0], p[:, 2])) - .075; p[:, 1] = mid + (p[:, 1] - mid) * .56
     leaf.add(p, nn, t, c, i)
     return leaf, wood
 
 
-def king(hi, seed):
-    """the Koningsboom: a short trunk as wide as a house and a crown like a cloud"""
-    rng = np.random.default_rng(seed); leaf, wood = Mesh(), Mesh()
-    t = np.linspace(0, 1, 7)
-    tube(wood, curve((0, -.04, 0), (0, .46, 0), (.015, 0, 0), 7), .105 - .045 * t + .05 * np.exp(-t * 6), 14, vscale=2.5, urep=4, lump=.35, col=(.9, 0, .2, 1))
-    for i in range(8):
-        a = i * .785; tube(wood, curve((math.cos(a) * .07, .09, math.sin(a) * .07), (math.cos(a) * .24, -.03, math.sin(a) * .24), (0, -.02, 0), 5), np.linspace(.045, .012, 5), 7, (.8, 0, .2, 1), 3, 1)
-    lf = Mesh(); n = 30; cl = []
-    for i in range(n):
-        r = .66 * math.sqrt((i + .3) / n); a = i * 2.39996
-        cl.append(((math.cos(a) * r, .86 - .20 * (r / .66) ** 2.2 + rng.uniform(-.03, .03), math.sin(a) * r * .9), rng.uniform(.10, .15)))
-    crown(lf, wood, cl, "fine", 14, 1.4, seed, (0, .3, 0), branch_from=lambda c: (c[0] * .16, .40, c[2] * .16), br=.026, sub=1)
-    p, nn, tt, c, i = lf.arrays(); p[:, 1] = .80 + (p[:, 1] - .80) * .60; leaf.add(p, nn, tt, c, i)
-    return leaf, wood
+def dead(name="dead", seed=4, far=False):
+    """a tree of the forgotten swamp: a bent trunk on spread roots, forks like antlers, no leaf"""
+    wood = Mesh(); L = limbs(name, 1, lambda p: np.column_stack([p[:, 0] * .92, p[:, 1], p[:, 2] * .92]), 2.5, .020 if far else .010)
+    L = [(P, np.maximum(r, .0075)) for P, r in L]; bark(wood, L, 5 if far else 8, .6, (.85, 0, .9, 1))
+    for i in range(7):
+        a = i * .9 + seed; ln = .17 + .07 * math.sin(i * 2.3 + seed); w = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-w[2], 0, w[0]]) * .03 * math.sin(i * 1.7)
+        tube(wood, [w * .03 + [0, .11, 0], w * .08 + [0, .045, 0] + s, w * ln * .7 + [0, .012, 0] - s, w * ln + [0, -.035, 0]], (.040, .032, .020, .008), 3 if far else 6, (.6, 0, .9, 1), 4, 1)
+    return wood
 
 
 def spar():
@@ -191,22 +245,6 @@ def palm(hi, seed=1):
                 I += [(k, k + 3, k + 1), (k + 1, k + 3, k + 4)]
         leaf.add(P, N, T, C, I)
     return leaf, wood
-
-
-def dead(seed=1):
-    wood = Mesh(); rng = np.random.default_rng(seed)
-    def grow(p, d, ln, r, lev):
-        q = p + d * ln
-        tube(wood, curve(p, q, rng.normal(0, ln * .09, 3), 4), np.linspace(r, r * .55, 4), 6 if lev < 2 else 4, (.85, .0, .9, 1), 4, 1)
-        if lev < 3:
-            for i in range(3 if lev else 4):
-                a = i * 2.2 + rng.uniform(0, 1.5) + lev
-                grow(q - d * ln * rng.uniform(0, .25), unit(d * .8 + np.array([math.cos(a), rng.uniform(-.05, .5), math.sin(a)]) * (.95 if lev == 0 else .8)), ln * rng.uniform(.55, .78), r * .52, lev + 1)
-    grow(np.array([0, -.04, 0]), unit((.1, 1, 0)), .36, .062, 0)
-    for i in range(5):
-        a = i * 1.26 + seed
-        tube(wood, curve((0, .10, 0), (math.cos(a) * .17, -.03, math.sin(a) * .17), (0, .012, 0), 4), np.linspace(.035, .012, 4), 5, (.6, 0, .9, 1), 4, 1)
-    return wood
 
 
 def fern(seed=1, fronds=11):
@@ -294,9 +332,9 @@ def main():
         if pair[1] is not None:
             out[k + ".wood"] = pair[1]
     put("broad", broad(False, 1)); put("wide", broad(False, 4, True, "leafB")); put("conifer", conifer(False, 2)); put("round", broad(False, 11, False, "fine"))
-    put("acacia", acacia(False, 3)); put("palm", palm(False, 2)); put("blossom", broad(False, 7, False, "flower"))
-    out["shrub.leaf"] = shrub(False, 2); out["dead.wood"] = dead(4); out["rock.stone"] = rock(3, 1)
-    put("king", king(True, 3)); put("spar", spar())
+    put("acacia", acacia("acacia", 3)); put("acaciaB", acacia("acaciaB", 8)); put("acaciaL", acacia("acacia", 3, True)); put("acaciaBL", acacia("acaciaB", 8, True)); put("palm", palm(False, 2)); put("blossom", broad(False, 7, False, "flower"))
+    out["shrub.leaf"] = shrub(False, 2); out["dead.wood"] = dead("dead", 4); out["deadB.wood"] = dead("deadB", 9); out["deadL.wood"] = dead("dead", 4, True); out["deadBL.wood"] = dead("deadB", 9, True); out["rock.stone"] = rock(3, 1)
+    put("king", king()); put("kingL", king(far=True)); put("spar", spar())
     put("broadL", far(1, "leafA", .25, .28, .66, 6, .175)); put("wideL", far(4, "leafB", .37, .18, .68, 7, .185)); put("roundL", far(11, "fine", .25, .28, .66, 6, .175)); put("blossomL", far(7, "flower", .25, .28, .66, 6, .175))
     put("tallL", far(3, "leafA", .22, .20, .80, 7, .125, 4, .72, .030)); put("coniferL", conifer(False, 2, 6, 6))
     lf, _ = far(5, "leafB", .30, .16, .44, 2, .40, 5); out["shrubL.leaf"] = lf

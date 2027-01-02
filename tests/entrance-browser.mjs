@@ -109,6 +109,15 @@ for(const [n,engine,settings,launch] of [
   assert.deepEqual(h.errors,[]);await h.ctx.close();
   console.log('ENTRANCE_TOUCH '+n+': water 90,630 nothing; book 89,765 opens; butterfly after the book');
  }
+ // 6. No graphics chip, and a browser that does not tell (WebKit never does): the frames show it, and pictures take over.
+ const k=await fresh(browser,settings,phone?undefined:p=>p.addInitScript(()=>{const g=WebGL2RenderingContext.prototype.getParameter;WebGL2RenderingContext.prototype.getParameter=function(n){return n===37446?'Apple GPU':g.call(this,n);};}));
+ k.p.setDefaultTimeout(60000);await k.p.goto(root+'/');
+ const began=await k.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&performance.now()).then(h=>h.jsonValue());
+ await k.p.waitForFunction(()=>document.getElementById('vlinders').classList.contains('plat'));await at(k.p,'kamp');await picture(k.p);
+ const spent=Math.round((await k.p.evaluate(()=>performance.now())-began)/100)/10;
+ await press(k.p,'[data-naar="wereld"]');await at(k.p,'wereld');
+ assert.deepEqual(k.errors,[]);await k.ctx.close();
+ console.log('ENTRANCE_SLOW '+n+': pictures '+spent+' s after the scene began');
  // For comparison: the entrance this one replaces.
  if(!process.env.SOUL_NO_BEFORE){const g=await fresh(browser,settings);await g.p.goto(old+'/');await g.p.waitForTimeout(600);await g.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-before.jpg'});await g.ctx.close();}
  await browser.close();

@@ -43,7 +43,7 @@ def boxes():
         return P[mask]
 
     lake = lambda l: np.array([[l["c"][0] + np.cos(a) * l["r"][0], l["h"], l["c"][1] + np.sin(a) * l["r"][1]] for a in np.linspace(0, 6.28, 60)])
-    k = s["i_king"][0]; cr = np.array([[k[0] + dx * .76 * k[3], k[1] + dy * k[3], k[2]] for dx in (-1, 1) for dy in (0, .94)])
+    k = s["i_king"][0]; cr = np.array([[k[0] + dx * .84 * k[3], k[1] + dy * k[3], k[2]] for dx, dy in ((-1, .4), (1, .4), (0, 0), (0, 1))])
     isl = np.hypot(X - L.ISLAND["c"][0], (Z - L.ISLAND["c"][1]) * 1.25) < 9
     import camp as C
     here = lambda p: np.array(p, float) + np.array([L.CAMP[0], 0, L.CAMP[1]])

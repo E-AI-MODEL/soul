@@ -84,3 +84,46 @@ First paint came after 56 ms from a local server. The largest paint varied from 
 **Seen on the way.** Without JavaScript, headless Chromium sometimes stays stuck after going from `/wereld/` to `/dieren/`. Those pages are unchanged and it happens without this change's page; it was not looked into further.
 
 **Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; slow networks; a screen reader; a reader test with a child.
+
+# Validation of the trees, 2 Jan 2027
+
+All parts of `world3d/test/run.mjs` and both CI tests were run again on this build.
+
+**Outline of the Koningsboom.** `test/outline.mjs` draws the tree alone in the browser; `assets/outline.py` lays it over the painted outline, same height, same foot. The lit sides of the painted trunk were traced by hand.
+
+| | painted | before | now |
+| --- | --- | --- | --- |
+| overlap with the painted outline, mean of 8 sides | | 0.44 | 0.82 |
+| width of the crown, in heights of the tree | 1.83 | 1.41 | 1.68 |
+| widest at this part of the height | 0.42 | 0.80 | 0.43 |
+| width of the trunk, in heights | 0.33 | 0.28 | 0.36 |
+| width seen from the map's own camera | 120 px | 133 px | 130 px |
+
+The figure of 1.24 for this tree in earlier reports came from an assumed box, not from the render. The table above replaces it.
+
+**Budgets, same limits as before.**
+
+| | limit | phone-sized, light version | 1280 × 800 |
+| --- | --- | --- | --- |
+| thousand triangles, highest of 13 places | 350 / 450 | 312 | 440 |
+| thousand triangles in the entrance | 500 / 900 | 365 | 537 |
+| draw calls, highest | 200 | 166 | 197 |
+| entrance and camp, compressed | 3072 KiB | 2925 KiB | the same |
+| rest of the world, after arrival | none | 1664 KiB (was 1244) | the same |
+
+The first version was over the wide-screen limit (522 thousand). The trees then got a far form; the limit stayed.
+
+**Not verified:** the same list as above. No physical device was used.
+
+# A browser that hides a missing graphics chip, 2 Jan 2027
+
+GitHub's reader test failed in WebKit on `3fd4f24`: 60 seconds after the first page opened, the camp was not reached. This was a fault in the page, not in the test. The limit of 60 seconds is unchanged.
+
+- **Cause.** WebKit names every graphics chip "Apple GPU", so the page could not tell that it was drawing in software and started the live entrance. Here, in WebKitGTK without `?proef`, one frame took about 1.2 s. The entrance advances at most 0.07 s per frame, so it needed minutes. The part of the page that gives up on slow devices skipped every frame longer than 1 s, so it never acted.
+- **Earlier passes were narrow.** The whole WebKit part took about 70 s on the three runs that passed. The comment in the test, that this machine shows pictures, was true for Chromium only.
+- **Repair.** Very slow frames count too, and the middle one of a series decides, so one long pause does not. At more than 0.25 s per frame the resolution drops at once; if the next series is as slow, the prepared pictures take over.
+- **Result in WebKitGTK:** pictures in the camp 14 s after opening. Before, it was still in the dark after 99 s.
+
+The part `pace` plays the clock of the frames: 1.2 s and 0.4 s per frame lead to pictures; 0.07 s per frame, and a fluent device with one pause of 4 s, keep the live scene. On the old build the first two fail. `tests/entrance-browser.mjs` checks the change to pictures without `?proef` in both engines. `tests/reader-browser.mjs` keeps every step and limit, and now says where the page stood when a wait fails.
+
+The state of the failed run on GitHub was not recorded, so its cause is concluded from the reproduction here and from the timing of the earlier runs. The same code is in the previous change, the entrance, which passed its own run.

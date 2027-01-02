@@ -10,6 +10,8 @@
 
 The boards in the scene show artwork that was already public on the site, unchanged: `assets/reader/four-friends-landscape-*.webp`, `assets/camp.webp`, `assets/owlscene.webp`, `assets/lionstars.webp`.
 
+Branches of the Koningsboom, the swamp trees and the umbrella trees are grown with EZ-Tree, MIT, Copyright (c) 2024 Daniel Greenheck, commit `dcf309bd86bd521083d9c70f01f2de45fdc7c457`; licence and source in `world3d/vendor/ez-tree/`. It brings no textures or ready-made models.
+
 Used as references and never copied into public files: `world-panorama.jpg`, `four-landscapes.jpg`, `kamp-otterstroom.jpg`. Evidence sheets in `docs/voorproef/` and `docs/ingang/` show them beside renders; they are not part of `dist`.
 
 ## Licences

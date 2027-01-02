@@ -10,7 +10,7 @@ from common import *
 from terrain import log, poly_mask, up
 
 KINDS = ["king", "spar", "broad", "wide", "round", "conifer", "acacia", "palm", "blossom", "shrub", "rock", "dead", "tuft"]
-CROWN = {"king": (0.64, .8), "spar": (.26, 1.0), "broad": (0.36, 1.0), "wide": (0.48, 0.9), "round": (.40, 1.0), "conifer": (0.24, 1.0), "acacia": (0.62, 0.8), "palm": (0.4, 0.9), "blossom": (0.42, 0.95), "shrub": (0.7, 1.0), "rock": (0.7, 0.7)}
+CROWN = {"king": (0.80, .62), "spar": (.26, 1.0), "broad": (0.36, 1.0), "wide": (0.48, 0.9), "round": (.40, 1.0), "conifer": (0.24, 1.0), "acacia": (0.62, 0.8), "palm": (0.4, 0.9), "blossom": (0.42, 0.95), "shrub": (0.7, 1.0), "rock": (0.7, 0.7)}
 
 
 def births(x, z):
@@ -111,7 +111,7 @@ def scatter(H, l):
         if s:
             a, b = px2w(np.array([px]), np.array([py]), 1.4)
             add("acacia", a, b, np.array([s * 1.45]), 0.1)
-    add("king", L.KING[:1] + 0, L.KING[1:] + 0, np.array([9.6]), 0)
+    add("king", L.KING[:1] + 0, L.KING[1:] + 0, np.array([7.2]), 0)
     add("spar", L.SPRUCE[:1] + 0, L.SPRUCE[1:] + 0, np.array([15.9]), 0); q = out["spar"][0]; out["spar"][0] = (q[0], q[1] + 8.0, *q[2:])
     # palms on Tualu and along the painted west coast
     ix, iz = L.ISLAND["c"]
