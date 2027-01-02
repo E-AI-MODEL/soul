@@ -104,6 +104,7 @@ def eye_angles(u, v, n):
 # view and the one in the side view were both cast back onto the ball. The front view leads;
 # beyond longitude 0.5 it hardly sees the ball edge-on, so the outer corner leans on the side view.
 LID = np.array([(0.94, -0.15), (0.92, 0.12), (0.70, 0.375), (0.38, 0.545), (0.03, 0.634), (-0.30, 0.655), (-0.64, 0.585), (-0.87, 0.40), (-0.96, 0.06), (-0.91, -0.28), (-0.74, -0.51), (-0.42, -0.635), (0.0, -0.685), (0.45, -0.66), (0.80, -0.54), (0.95, -0.40)])
+LID[:, 1] *= 1.10  # proef 2: oogopening ronder, minder wit aan de voorkant
 _t = np.arctan2(LID[:, 1], LID[:, 0]) % TAU
 _o = np.argsort(_t)
 _t, _r = np.append(_t[_o], _t[_o][0] + TAU), np.append(np.hypot(*LID.T)[_o], np.hypot(*LID.T)[_o][0])
@@ -119,7 +120,7 @@ def eye_opening(u, v, n):
 
 
 NOSTRIL = (0.129, 3.465, 2.676)
-MOUTH_W = 0.402
+MOUTH_W = 0.375  # proef 3: mond iets smaller
 
 
 def mouth_curves(x):
@@ -139,7 +140,7 @@ _ta = np.linspace(0, TAU, 2048, endpoint=False)
 _a, _b = LID_TABLE[:-1] * np.cos(_ta), LID_TABLE[:-1] * np.sin(_ta)
 _phi = np.arctan2(np.sin(_b), np.cos(_b) * np.sin(_a)) % TAU
 _k = np.argsort(_phi)
-BROW_PAD, BROW_RIDGE, BROW_STEP = 0.012, 0.036, 0.018
+BROW_PAD, BROW_RIDGE, BROW_STEP = 0.009, 0.026, 0.018  # proef 2: wenkbrauwboog dunner, minder streng
 LID_PHI, LID_THETA = _phi[_k], np.arccos(np.cos(_b) * np.cos(_a))[_k]
 
 
@@ -480,11 +481,11 @@ def mix(a, b, t):
 
 PAL = dict(
     plooi=hexc("9a7d08"), gloed=hexc("f2b418"),
-    groen=hexc("bcbf06"), donker=hexc("969c02"), net=hexc("cfcb18"), geel=hexc("ebc90a"),
-    wang=hexc("ee7420"), wenk=hexc("c2c814"), keel=hexc("e9c112"), mond=hexc("4a0f0c"),
-    lijn=hexc("0c0402"), neus=hexc("6b3408"), buik=hexc("f3a90e"), naad=hexc("a8640a"),
-    teen=hexc("edbe62"), steen=hexc("6c3010"), voeg=hexc("46200c"), rand=hexc("f08a04"),
-    randnaad=hexc("98480a"), ring=hexc("ee8a08"), munt=hexc("f58a00"), muntlicht=hexc("ffa800"),
+    groen=hexc("a8c408"), donker=hexc("7fa002"), net=hexc("b5c916"), geel=hexc("e8c40c"),  # proef 3: kop/poten groener, snuit goudgeel
+    wang=hexc("f06a18"), wenk=hexc("a9c40f"), keel=hexc("e9c112"), mond=hexc("5a2418"),  # proef 3: wangblos sterker, mond minder zwart
+    lijn=hexc("3a1c0c"), neus=hexc("6b3408"), buik=hexc("f3a90e"), naad=hexc("a8640a"),
+    teen=hexc("edbe62"), steen=hexc("8a4a1c"), voeg=hexc("6b3a16"), rand=hexc("e07f14"),  # proef 3: schildbasis lichter/warmer, rand minder verzadigd
+    randnaad=hexc("a85a18"), ring=hexc("ee8a08"), munt=hexc("f58a00"), muntlicht=hexc("ffa800"),
     muntgroef=hexc("d06402"), tong=hexc("f2665c"), onder=hexc("5a2a10"),
 )
 
@@ -576,7 +577,7 @@ def skin(vox):
     col = mix(col, PAL["wenk"], 0.5 * hals * (1 - yellow))
     cheek = np.linalg.norm((h - np.array([0.64, 2.93, 2.31], F)) / np.array([1.1, 1, 0.9], F), axis=1)
     col = mix(col, PAL["gloed"], 0.60 * gauss(cheek, 0.34) * np.clip(1 - 0.6 * rough, 0, 1))
-    col = mix(col, PAL["wang"], 0.54 * gauss(cheek, 0.19))
+    col = mix(col, PAL["wang"], 0.65 * gauss(cheek, 0.19))  # proef 3: wangblos iets sterker
     # the sheet paints soft warm shade in the lid fold and under the brow
     near = smoothstep(EYE_R + 0.3, EYE_R + 0.15, eye_r)
     col = mix(col, PAL["donker"], 0.34 * over)
@@ -591,7 +592,7 @@ def skin(vox):
     rad = np.append(rng.uniform(0.0035, 0.0065, 22), 1)[which]
     col = mix(col, PAL["neus"], 0.12 * (1 - smoothstep(0.5, 1.3, dist / rad)))
     lon, lat = eye_angles(u, w, en)
-    width = 0.003 + 0.021 * smoothstep(-0.85, -0.05, lon) * smoothstep(1.00, 0.45, lon)
+    width = 0.003 + 0.014 * smoothstep(-0.85, -0.05, lon) * smoothstep(1.00, 0.45, lon)
     liner = (1 - smoothstep(-0.003, 0.005, op - width)) * smoothstep(-0.10, 0.16, lat) * smoothstep(EYE_R + 0.060, EYE_R + 0.045, eye_r)
     col = mix(col, PAL["lijn"], np.clip(liner, 0, 1))
     nos = ell(h, NOSTRIL, (0.019, 0.06, 0.025))
@@ -635,8 +636,11 @@ def shell_height(x, f):
     r, t = np.hypot(x / 1.31, (f + 0.03) / 1.675), np.arctan2(x / 1.31, (f + 0.03) / 1.675)
     edge = rim_z(-0.03 + 1.90 * np.cos(t)) + 0.20
     w = r**2.0
-    sink = 0.085 * gauss(r, 0.42)  # the crown sits lower so that the sun can stand proud within the drawn outline
-    return edge * w + 1.20 * (1 - w) + 1.515 * (1 - r ** (2.95 - 0.40 * np.maximum(np.cos(t), 0) ** 2)) - sink
+    sink = 0.05 * gauss(r, 0.42)  # the crown sits lower so that the sun can stand proud within the drawn outline
+    # Proef 1: koepelhoogte boven de rand -15% (kruin 2.63 -> 2.41) en een
+    # doorlopende ronde cosinuscurve in plaats van de steile klokflank.
+    # De rand zelf (r = 1) blijft exact op zijn hoogte; onderkant niet verbreed.
+    return edge * w + 1.20 * (1 - w) + 1.26 * np.cos(np.clip(r, 0, 1) * np.pi / 2) ** 0.85 - sink
 
 
 def dome(r, t):
@@ -661,13 +665,13 @@ def grid_faces(h, w):
     return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
 
 
-RINGS = (0.53, 0.735, 0.945)  # inner, planet orbit, outer
-SUN_R, PLANET_R, SUN_LIFT = 0.385, 0.160, 1.45
+RINGS = (0.46, 0.625, 0.80)  # inner, planet orbit (-15% naar binnen), outer
+SUN_R, PLANET_R, SUN_LIFT = 0.539, 0.176, 1.60  # proef 1: zon +40% als verhoogde schijf, planeten +10%
 
 
 def bricks(r, t, rng):
     """Concentric, staggered stone courses with irregular lengths."""
-    edges = np.array([0.0, 0.36, 0.42, 0.475, 0.53, 0.595, 0.665, 0.735, 0.805, 0.875, 0.945, 1.0])
+    edges = np.array([0.0, 0.30, 0.36, 0.41, 0.46, 0.52, 0.565, 0.625, 0.69, 0.75, 0.80, 0.90, 1.0])  # steenbanen volgen de nieuwe ringen
     wob = 0.006 * np.sin(7 * t + 9 * r) + 0.004 * np.sin(17 * t + 2)
     rr = r + wob
     k = np.clip(np.searchsorted(edges, rr) - 1, 0, len(edges) - 2)
@@ -698,10 +702,10 @@ def carapace(q):
     grain = (0.5 * noise3(flat, 34, 1) + 0.5 * noise3(flat, 14, 2)).reshape(r.shape)
     k = np.clip(d / 0.020, 0, 1)
     h = 0.017 * (k * (2 - k)) + 0.0035 * grain + 0.007 * (tint - 0.5)
-    col = mix(PAL["steen"] * 0.90, PAL["steen"] * 1.10, tint.ravel())
+    col = mix(PAL["steen"] * 0.94, PAL["steen"] * 1.06, tint.ravel())  # proef 3: minder contrast tussen platen
     col = mix(col, hexc("a8500f"), (0.55 * (tint.ravel() > 0.94)))
-    col = mix(col, PAL["voeg"], 0.85 * (1 - smoothstep(0.002, 0.012, d.ravel())))
-    col = col * (1 + 0.10 * grain.ravel())[:, None]
+    col = mix(col, PAL["voeg"], 0.51 * (1 - smoothstep(0.002, 0.012, d.ravel())))  # proef 3: groefcontrast -40%
+    col = col * (1 + 0.06 * grain.ravel())[:, None]
     # raised rings and the worn double line between planets
     for i, R in enumerate(RINGS):
         a = np.abs(r - R) * 1.45
@@ -744,6 +748,7 @@ def rim(q, low=None):
     sec = sec[(np.arange(H) / H * 3000).astype(int)]
     s = np.arange(H) / H
     sec = sec * 1.04
+    sec[:, 1] = np.where(sec[:, 1] < 0, sec[:, 1] * 0.60, sec[:, 1])  # proef 1: oranje rand 40% dunner in hoogte, bovenkant blijft staan
     tt, _ = np.meshgrid(t, s)
     deg = np.degrees(tt)
     j = np.searchsorted(SEAMS, deg, side="right")
@@ -763,7 +768,7 @@ def rim(q, low=None):
     v[..., 2] += sz
     # along the flanks the lip hangs lower and curls under
     flank = (1 - np.clip(np.abs(c[..., 1]) / 1.45, 0, 1) ** 2) ** 2
-    v[..., 2] -= 0.075 * flank * smoothstep(-0.10, -0.33, sz)
+    v[..., 2] -= 0.045 * flank * smoothstep(-0.06, -0.20, sz)  # flanklip volgt de dunnere rand
     flat = v.reshape(-1, 3)
     grain = noise3(flat * np.array([1, 1, 0.35]), 26, 3) * 0.6 + noise3(flat, 9, 4) * 0.4
     flat = flat + (out.reshape(-1, 3) * 0.6 + [0, 0, 0.5]) * (0.0035 * grain)[:, None]
@@ -880,7 +885,7 @@ def toes(q):
     return dict(v=v.astype(F), f=np.concatenate(Fc), c=np.clip(col, 0, 1), r=np.full(len(v), 0.36))
 
 
-GAZE = np.array([0.235, 0.97, -0.03])  # iris direction in head space, per eye mirrored
+GAZE = np.array([0.16, 0.97, 0.06])  # proef 2: blik naar binnen/omhoog; iris direction in head space, per eye mirrored
 
 
 def eyes(q, size=None):
@@ -898,12 +903,12 @@ def eyes(q, size=None):
         rad = EYE_R * (1 + 0.020 * smoothstep(0.50, 0.30, a))
         v = (np.cos(a)[:, None] * g + np.sin(a)[:, None] * (np.cos(b)[:, None] * rt + np.sin(b)[:, None] * up)) * rad[:, None] + EYE_C
         R = np.sin(a) * EYE_R * np.sign(np.cos(a)) + 9 * (np.cos(a) < 0)
-        ir, pu = 0.193, 0.121
+        ir, pu = 0.251, 0.157  # proef 2: iris +30% diameter (irisbreedte ~65-70% van de oogopening)
         sclera = np.tile(hexc("f4e6d8"), (len(a), 1))
         fib = 0.5 + 0.5 * np.sin(b * 37 + 3 * np.sin(b * 5)) * np.sin(b * 23 + 1)
         glow = smoothstep(0.5, -1.0, np.sin(b))  # lighter amber at the bottom
         iris = mix(hexc("461804"), hexc("dd740f"), np.clip(0.16 + 0.94 * glow * (0.65 + 0.35 * fib), 0, 1))
-        iris = mix(iris, hexc("2c0c03"), smoothstep(0.158, 0.190, R) * 0.92)
+        iris = mix(iris, hexc("2c0c03"), smoothstep(0.205, 0.247, R) * 0.92)
         col = mix(iris, hexc("080303"), 1 - smoothstep(pu - 0.006, pu + 0.006, R))
         col = mix(col, hexc("2a0d06"), smoothstep(ir - 0.012, ir - 0.004, R))
         col = mix(col, sclera, smoothstep(ir - 0.003, ir + 0.005, R))
