@@ -1,5 +1,5 @@
 // Builds the proof in a temporary copy of the repository; the repository itself is only read.
-//   node research/world-quickwins/proof/maak.mjs <temporary folder> [commit] [rots_en_vlakte,verte,gras]
+//   node research/world-quickwins/proof/maak.mjs <temporary folder> [commit] [rots_en_vlakte,verte,gras,zacht]   (zacht only when named)
 // Leaves <folder>/voor (the site as it is) and <folder>/na (the same with the patches), both built with the pinned esbuild.
 import { execFileSync as run } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path'; import { apply } from './patches.mjs';
 const here = import.meta.dirname, repo = path.resolve(here, '../../..'), [to, rev = 'origin/main', only] = process.argv.slice(2); if (!to) throw new Error('give a temporary folder'); const dir = path.resolve(to);

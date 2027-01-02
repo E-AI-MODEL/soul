@@ -1,0 +1,76 @@
+{
+ "telefoonformaat_390x844_licht": {
+  "plek=wereld": {
+   "voor_ms": 580,
+   "na_ms": 696,
+   "verhouding": 1.2
+  },
+  "plek=berg-en-dal": {
+   "voor_ms": 371,
+   "na_ms": 467,
+   "verhouding": 1.259
+  },
+  "plek=koningsboom": {
+   "voor_ms": 431,
+   "na_ms": 454,
+   "verhouding": 1.051
+  },
+  "plek=grus": {
+   "voor_ms": 436,
+   "na_ms": 584,
+   "verhouding": 1.341
+  },
+  "plek=runevaar": {
+   "voor_ms": 330,
+   "na_ms": 382,
+   "verhouding": 1.156
+  },
+  "plek=telios": {
+   "voor_ms": 564,
+   "na_ms": 630,
+   "verhouding": 1.117
+  },
+  "plek=moeras": {
+   "voor_ms": 391,
+   "na_ms": 416,
+   "verhouding": 1.063
+  }
+ },
+ "computerformaat_1280x800_vol": {
+  "plek=wereld": {
+   "voor_ms": 2391,
+   "na_ms": 2767,
+   "verhouding": 1.157
+  },
+  "plek=berg-en-dal": {
+   "voor_ms": 1351,
+   "na_ms": 1874,
+   "verhouding": 1.387
+  },
+  "plek=koningsboom": {
+   "voor_ms": 2110,
+   "na_ms": 2542,
+   "verhouding": 1.205
+  },
+  "plek=grus": {
+   "voor_ms": 2216,
+   "na_ms": 2380,
+   "verhouding": 1.074
+  },
+  "plek=runevaar": {
+   "voor_ms": 1378,
+   "na_ms": 1634,
+   "verhouding": 1.185
+  },
+  "plek=telios": {
+   "voor_ms": 1939,
+   "na_ms": 2357,
+   "verhouding": 1.216
+  },
+  "plek=moeras": {
+   "voor_ms": 1816,
+   "na_ms": 1995,
+   "verhouding": 1.099
+  }
+ }
+}
