@@ -101,9 +101,9 @@ def eye_angles(u, v, n):
 
 
 # Lid opening as (longitude, latitude) on the eyeball. The outline drawn in the front
-# view and the one in the side view were both cast back onto the ball; they agree
-# within about 0.1 rad, this is their mean.
-LID = np.array([(0.92, -0.12), (0.72, 0.27), (0.38, 0.58), (0.0, 0.72), (-0.35, 0.73), (-0.68, 0.58), (-0.86, 0.35), (-0.92, 0.02), (-0.87, -0.30), (-0.70, -0.50), (-0.40, -0.60), (0.0, -0.64), (0.45, -0.61), (0.74, -0.48), (0.89, -0.30)])
+# view and the one in the side view were both cast back onto the ball. The front view leads;
+# beyond longitude 0.5 it hardly sees the ball edge-on, so the outer corner leans on the side view.
+LID = np.array([(0.94, -0.15), (0.88, 0.06), (0.67, 0.285), (0.36, 0.455), (0.03, 0.565), (-0.32, 0.635), (-0.64, 0.585), (-0.87, 0.385), (-0.96, 0.06), (-0.91, -0.28), (-0.74, -0.51), (-0.42, -0.635), (0.0, -0.685), (0.45, -0.66), (0.80, -0.54), (0.95, -0.40)])
 _t = np.arctan2(LID[:, 1], LID[:, 0]) % TAU
 _o = np.argsort(_t)
 _t, _r = np.append(_t[_o], _t[_o][0] + TAU), np.append(np.hypot(*LID.T)[_o], np.hypot(*LID.T)[_o][0])
@@ -118,13 +118,14 @@ def eye_opening(u, v, n):
     return (np.hypot(a, b) / np.interp(t, np.arange(2049), LID_TABLE) - 1) * 0.30
 
 
-MOUTH_W = 0.385
+NOSTRIL = (0.129, 3.49, 2.676)
+MOUTH_W = 0.402
 
 
 def mouth_curves(x):
     t = np.abs(x) / MOUTH_W
-    up = 2.400 + 0.060 * t**2.6 - 0.012 * gauss(t, 0.35)
-    lo = 2.225 + 0.235 * t**2.3
+    up = 2.400 + 0.046 * t**3.0 - 0.006 * gauss(t, 0.35)
+    lo = 2.240 + 0.212 * t**2.4
     return up, lo
 
 
@@ -134,6 +135,14 @@ def mouth_dist(h):
     return smax(smax(d, (np.abs(h[:, 0]) - MOUTH_W) * 0.6, 0.01), 2.86 + 0.30 * (h[:, 0] / MOUTH_W) ** 2 - h[:, 1], 0.05)
 
 
+def brow(a, b):
+    """Where the brow lies over the lid: high at the nose, running down at the temple, as drawn."""
+    inner = smoothstep(0.05, -0.55, a)
+    low = -0.10 + 0.62 * inner
+    weight = smoothstep(0, 0.45, b - low) * gauss(np.maximum(a - 0.10, 0), 0.60) * gauss(np.maximum(-0.55 - a, 0), 0.45)
+    return weight * (1 - 0.40 * inner), 0.205 + 0.085 * inner
+
+
 def head_sdf(h):
     h = h.copy()
     h[:, 0] = np.abs(h[:, 0])
@@ -141,17 +150,22 @@ def head_sdf(h):
     d = blend(d, ell(h, (0.43, 2.66, 2.31), (0.41, 0.50, 0.41)), 0.42)
     d = blend(d, ell(h, (0, 2.72, 2.23), (0.62, 0.56, 0.315)), 0.38)
     d = blend(d, ell(h, (0, 3.10, 2.625), (0.335, 0.455, 0.235)), 0.28)
+    d = blend(d, ell(h, (0, 3.17, 2.615), (0.300, 0.300, 0.205)), 0.24)
     d = blend(d, ell(h, (0, 2.97, 2.24), (0.41, 0.45, 0.205)), 0.28)
     # brow ridge: a tapering arc above the lids
     u, v, n = eye_uvn(h)
     rho = np.sqrt(u * u + v * v + n * n)
     a, b = eye_angles(u, v, n)
     edge = eye_opening(u, v, n)
-    d = blend(d, rho - (EYE_R + 0.036), 0.34)
+    d = blend(d, rho - (EYE_R + 0.032), 0.25)
     # brow ridge and lid crease run parallel to the opening as soft relief
-    arch = smoothstep(-0.15, 0.55, b) * smoothstep(EYE_R + 0.45, EYE_R + 0.15, rho)
-    d = d - 0.046 * gauss(edge - 0.190, 0.080) * arch * (1 - 0.75 * smoothstep(0.3, 1.1, a) - 0.75 * smoothstep(0.45, 1.0, -a))
-    d = d + 0.024 * gauss(edge - 0.072, 0.024) * arch * (1 - 0.7 * smoothstep(0.45, 0.9, -a))
+    arch = smoothstep(-0.15, 0.55, b) * smoothstep(EYE_R + 0.60, EYE_R + 0.15, rho)
+    ends = gauss(np.maximum(a + 0.10, 0), 0.55) * gauss(np.maximum(-0.45 - a, 0), 0.45)
+    bw, crest = brow(a, b)
+    bw = bw * smoothstep(EYE_R + 0.60, EYE_R + 0.15, rho)
+    d = d - 0.066 * gauss(edge - crest, 0.104) * bw  # soft tube of a brow, hanging over the lid
+    d = d + 0.038 * gauss(edge - 0.088, 0.030) * arch * np.sqrt(np.maximum(ends, 0))  # fold
+    d = d - 0.016 * gauss(edge - 0.040, 0.026) * arch  # rolled lid
     low = smoothstep(0.05, -0.35, b) * smoothstep(EYE_R + 0.3, EYE_R + 0.1, rho)
     d = d - 0.008 * gauss(edge - 0.030, 0.022) * low + 0.007 * gauss(edge - 0.085, 0.030) * low
     # cavity for the eyeball and the opening through the lids
@@ -165,13 +179,19 @@ def head_sdf(h):
     d = smax(d, -mouth_dist(h), 0.022)
     fr = smoothstep(2.75, 3.05, h[:, 1])
     dim = np.linalg.norm(h - np.array([0.395, 3.02, 2.50], F), axis=1)
-    d = d + 0.030 * gauss(dim, 0.075)
+    d = d + 0.018 * gauss(dim, 0.085)
+    # the smile lifts a soft cheek and ends in a short fold, not in a cut
+    d = d - 0.024 * gauss(np.linalg.norm((h - np.array([0.54, 2.95, 2.41], F)) / np.array([1.2, 1, 0.9], F), axis=1), 0.19)
+    w1 = np.stack([h[:, 0] - 0.402, h[:, 2] - 2.458], 1) @ np.array([0.80, 0.60], F)
+    w2 = np.hypot(h[:, 0] - 0.402 - 0.80 * np.clip(w1, 0, 0.065), h[:, 2] - 2.458 - 0.60 * np.clip(w1, 0, 0.065))
+    d = d + 0.017 * gauss(w2, 0.028) * smoothstep(2.7, 2.9, h[:, 1])
+    d = d - 0.026 * gauss(h[:, 2] - up - 0.055, 0.050) * (1 - smoothstep(0.7, 1.0, h[:, 0] / MOUTH_W)) * fr
     lip = gauss(h[:, 2] - lo + 0.045, 0.04) * (1 - smoothstep(0.75, 1.0, h[:, 0] / MOUTH_W))
-    d = d - 0.018 * lip * fr
+    d = d - 0.026 * lip * fr
     d = d + 0.018 * gauss(h[:, 2] - lo + 0.135, 0.05) * gauss(h[:, 0], 0.24) * fr
-    nos = ell(h, (0.135, 3.505, 2.70), (0.019, 0.06, 0.025))
+    nos = ell(h, NOSTRIL, (0.019, 0.06, 0.025))
     d = smax(d, -nos, 0.022)
-    d = d - 0.010 * gauss(np.linalg.norm(h - np.array([0.135, 3.47, 2.69], F), axis=1), 0.085)
+    d = d - 0.010 * gauss(np.linalg.norm(h - np.array([NOSTRIL[0], 3.475, 2.665], F), axis=1), 0.085)
     return d
 
 
@@ -195,6 +215,17 @@ def toe_local(p, c, t):
     return np.stack([q[:, 0] * co - q[:, 1] * s, q[:, 0] * s + q[:, 1] * co, q[:, 2]], 1).astype(F)
 
 
+def toe_rim(p):
+    """Distance to the edge where skin meets a nail."""
+    d = np.full(len(p), 9.0, F)
+    for side in (1, -1):
+        for name, k, c, r, t in TOES:
+            q = toe_local(p * np.array([side, 1, 1], F), c, t)
+            e = ell(q, (0, 0.005, 0), (r[0] + 0.003, r[1] + 0.012, r[2] + 0.003))
+            d = np.minimum(d, np.abs(e))
+    return d
+
+
 def legs_sdf(p):
     d = np.full(len(p), 9.0, F)
     for name, (f, hip, rh, an, ra, yaw) in FEET.items():
@@ -208,13 +239,13 @@ def legs_sdf(p):
         ring = np.hypot(p[:, 0] - an[0], p[:, 1] - an[1])
         wob = 0.02 * np.sin(5 * np.arctan2(p[:, 0] - an[0], p[:, 1] - an[1]) + 1.3)
         fold = lambda z0, s, a: a * gauss(p[:, 2] - z0 - wob, s) * (ring > 0.2)
-        g = g + fold(0.385, 0.014, 0.014) - fold(0.430, 0.035, 0.010) + fold(0.470, 0.010, 0.008) + fold(0.33, 0.010, 0.005)
+        g = g + fold(0.395, 0.018, 0.013) - fold(0.445, 0.040, 0.011) + fold(0.490, 0.016, 0.004)
         d = np.minimum(d, g)
     for name, k, c, r, t in TOES:
         q = toe_local(p, c, t)
-        lump = ell(q, (0, -0.07, 0.035), (r[0] + 0.045, 0.16, r[2] + 0.045))
-        d = smin(d, lump, 0.05)
-        d = smax(d, -ell(q, (0, 0.005, 0), (r[0] + 0.007, r[1] + 0.015, r[2] + 0.007)), 0.012)
+        lump = ell(q, (0, -0.07, 0.022), (r[0] + 0.044, 0.165, r[2] + 0.036))
+        d = smin(d, lump, 0.085)
+        d = smax(d, -ell(q, (0, 0.005, 0), (r[0] + 0.003, r[1] + 0.012, r[2] + 0.003)), 0.022)
     return d
 
 
@@ -302,6 +333,32 @@ def gradient(fn, v, e):
     d = evaluate(fn, v)
     g = np.stack([evaluate(fn, v + np.eye(3, dtype=F)[i] * e) - evaluate(fn, v - np.eye(3, dtype=F)[i] * e) for i in range(3)], 1)
     return g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9), d
+
+
+def refine(v, f, mask):
+    """Split only the triangles that touch `mask` into four, and close the seam with the rest."""
+    e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1)
+    key, first, inv = np.unique(e[:, 0].astype(np.int64) * len(v) + e[:, 1], return_index=True, return_inverse=True)
+    inv = inv.reshape(3, -1).T
+    cut = np.zeros(len(key), bool)
+    cut[inv[mask[f].any(1)]] = True
+    idx = np.full(len(key), -1)
+    idx[cut] = len(v) + np.arange(cut.sum())
+    new = v[e[first[cut]]].mean(1)
+    m = idx[inv]
+    k = (m >= 0).sum(1)
+    out = [f[k == 0]]
+    a, b = f[k == 3], m[k == 3]
+    out += [np.c_[a[:, 0], b[:, 0], b[:, 2]], np.c_[b[:, 0], a[:, 1], b[:, 1]], np.c_[b[:, 2], b[:, 1], a[:, 2]], b]
+    for i in range(3):
+        r = [i, (i + 1) % 3, (i + 2) % 3]
+        s1 = (k == 1) & (m[:, i] >= 0)
+        a, b = f[s1][:, r], m[s1][:, r]
+        out += [np.c_[a[:, 0], b[:, 0], a[:, 2]], np.c_[b[:, 0], a[:, 1], a[:, 2]]]
+        s2 = (k == 2) & (m[:, i] < 0)
+        a, b = f[s2][:, r], m[s2][:, r]
+        out += [np.c_[a[:, 0], a[:, 1], b[:, 1]], np.c_[a[:, 0], b[:, 1], b[:, 2]], np.c_[b[:, 2], b[:, 1], a[:, 2]]]
+    return np.concatenate([v, new]).astype(F), np.concatenate(out).astype(f.dtype)
 
 
 def untangle(v, f, n):
@@ -395,18 +452,32 @@ def mix(a, b, t):
 
 
 PAL = dict(
+    plooi=hexc("9a7d08"),
     groen=hexc("bcbf06"), donker=hexc("969c02"), net=hexc("cfcb18"), geel=hexc("ebc90a"),
     wang=hexc("ee7420"), wenk=hexc("c2c814"), keel=hexc("e9c112"), mond=hexc("4a0f0c"),
     lijn=hexc("0c0402"), neus=hexc("6b3408"), buik=hexc("f3a90e"), naad=hexc("a8640a"),
     teen=hexc("edbe62"), steen=hexc("6c3010"), voeg=hexc("46200c"), rand=hexc("f08000"),
     randnaad=hexc("8a3a04"), ring=hexc("ee8a08"), munt=hexc("f58a00"), muntlicht=hexc("ffa800"),
-    muntgroef=hexc("d06402"), tong=hexc("ff7464"), onder=hexc("5a2a10"),
+    muntgroef=hexc("d06402"), tong=hexc("f2665c"), onder=hexc("5a2a10"),
 )
 
 
 def skin(vox):
     lo, hi = (-1.45, -2.05, -0.03), (1.45, 3.75, 3.62)
     v, f = polygonise(body_sdf, lo, hi, vox)
+    for k in (0.050, 0.035):  # lids, lips and nostrils carry fine paint edges: refine only there
+        h = v.copy()
+        h[:, 0] = np.abs(h[:, 0])
+        h = to_head(h)
+        u, w, en = eye_uvn(h)
+        m = (np.abs(eye_opening(u, w, en)) < k + 0.03) & (np.sqrt(u * u + w * w + en * en) < EYE_R + 0.12)
+        m |= (np.abs(mouth_dist(h)) < k) & (h[:, 1] > 2.6)
+        m |= ell(h, NOSTRIL, (0.019, 0.06, 0.025)) < k
+        m |= toe_rim(v) < k * 0.6
+        n0 = len(v)
+        v, f = refine(v, f, m)
+        g, d = gradient(body_sdf, v[n0:], vox / 2)
+        v[n0:] -= g * np.clip(d, -vox / 2, vox / 2)[:, None]
     q = v.copy()
     q[:, 0] = np.abs(q[:, 0])
     h = to_head(q)
@@ -414,7 +485,7 @@ def skin(vox):
     op = eye_opening(u, w, en)
     er = np.sqrt(u * u + w * w + en * en)
     keep = smoothstep(0.02, 0.10, np.where(er < EYE_R + 0.3, op, 1.0) + 0.05 * (w < 0)) * smoothstep(0.015, 0.09, mouth_dist(h))
-    keep *= smoothstep(0.03, 0.10, ell(h, (0.135, 3.505, 2.70), (0.019, 0.06, 0.025)))
+    keep *= smoothstep(0.03, 0.10, ell(h, NOSTRIL, (0.019, 0.06, 0.025)))
     crease = gauss(np.where(er < EYE_R + 0.3, op, 1.0) - 0.07, 0.05) * smoothstep(0.0, 0.3, w)
     face = smoothstep(2.35, 2.65, h[:, 1]) * smoothstep(1.55, 1.75, h[:, 2]) * (1 - 0.9 * crease)
     n, _ = gradient(body_sdf, v, vox)
@@ -465,29 +536,46 @@ def skin(vox):
     tint = np.random.default_rng(1).random(cid.max() + 1)[cid]
     base = mix(PAL["groen"], PAL["donker"], 0.40 * tint + 0.40 * (0.5 + 0.5 * noise3(v, 3, 8)))
     base = mix(base, PAL["net"], (1 - smoothstep(0.003, 0.011, border)) * (0.38 + 0.18 * is_head) * np.clip(rough, 0, 1))
+    temple = smoothstep(0.60, 0.76, q[:, 0]) * smoothstep(2.34, 2.52, h[:, 2])
+    over = gauss(op - 0.43, 0.09) * smoothstep(EYE_R + 0.5, EYE_R + 0.2, eye_r) * smoothstep(0.0, 0.3, w)
+    yellow = yellow * (1 - 0.90 * temple) * (1 - 0.45 * over)
     col = mix(base, PAL["geel"], yellow)
     upper = smoothstep(2.34, 2.80, h[:, 2] + 0.25 * np.maximum(q[:, 0] - 0.45, 0)) * (1 - 0.9 * gauss(h[:, 0], 0.36) * smoothstep(3.0, 2.6, h[:, 2]))
     col = mix(col, PAL["wenk"], 0.92 * yellow * upper)
     col = mix(col, PAL['wenk'], 0.75 * yellow * smoothstep(0.50, 0.80, q[:, 0]) * is_head)
     hals = smoothstep(0.62, 0.50, np.linalg.norm((q - np.array([0, 1.62, 1.44], F)) * np.array([1, 1, 0.8], F), axis=1))
     col = mix(col, PAL["wenk"], 0.5 * hals * (1 - yellow))
-    blush = gauss(np.linalg.norm((h - np.array([0.61, 2.95, 2.31], F)) / np.array([1.15, 1, 0.9], F), axis=1), 0.21)
-    col = mix(col, PAL["wang"], 0.72 * blush)
+    blush = gauss(np.linalg.norm((h - np.array([0.64, 2.93, 2.31], F)) / np.array([1.1, 1, 0.9], F), axis=1), 0.175)
+    col = mix(col, PAL["wang"], 0.88 * blush)
+    # the sheet paints soft warm shade in the lid fold and under the brow
+    la, lb = eye_angles(u, w, en)
+    near = smoothstep(EYE_R + 0.3, EYE_R + 0.15, eye_r)
+    bw, _ = brow(la, lb)
+    span = gauss(np.maximum(la - 0.1, 0), 0.5) * gauss(np.maximum(-0.5 - la, 0), 0.4) * smoothstep(0.0, 0.35, w)
+    col = mix(col, PAL["plooi"], near * np.clip(0.50 * span * gauss(op - 0.085, 0.020) + 0.30 * bw * gauss(op - 0.120, 0.045), 0, 1))
     # freckles on the cheek
-    fr = rng.normal([0.62, 2.9, 2.44], [0.07, 0.10, 0.06], (16, 3))
-    fd = cKDTree(fr).query(h, distance_upper_bound=0.05)[0]
-    col = mix(col, PAL["neus"], 0.38 * (1 - smoothstep(0.004, 0.011, fd)))
+    fr = rng.normal([0.63, 2.44], [0.080, 0.045], (22, 2))
+    face_v = np.flatnonzero((h[:, 1] > 2.7) & (n[:, 1] > 0))
+    seed = h[face_v[cKDTree(h[face_v][:, [0, 2]]).query(fr)[1]]]
+    dist, which = cKDTree(seed).query(h, distance_upper_bound=0.05)
+    rad = np.append(rng.uniform(0.0035, 0.0065, 22), 1)[which]
+    col = mix(col, PAL["neus"], 0.15 * (1 - smoothstep(0.5, 1.3, dist / rad)))
     lon, lat = eye_angles(u, w, en)
-    width = 0.005 + 0.020 * smoothstep(-0.9, -0.1, lon) * smoothstep(0.95, 0.15, lon)
-    liner = (1 - smoothstep(-0.003, 0.004, op - width)) * smoothstep(0.08, 0.38, lat) * smoothstep(EYE_R + 0.060, EYE_R + 0.045, eye_r)
+    width = 0.003 + 0.022 * smoothstep(-0.95, -0.2, lon) * smoothstep(0.72, 0.0, lon)
+    liner = (1 - smoothstep(-0.003, 0.005, op - width)) * smoothstep(-0.10, 0.16, lat) * smoothstep(EYE_R + 0.060, EYE_R + 0.045, eye_r)
     col = mix(col, PAL["lijn"], np.clip(liner, 0, 1))
-    nos = ell(h, (0.135, 3.505, 2.70), (0.019, 0.06, 0.025))
+    nos = ell(h, NOSTRIL, (0.019, 0.06, 0.025))
     col = mix(col, PAL["neus"], 1 - smoothstep(0.0, 0.012, nos))
     col = mix(col, PAL["mond"], smoothstep(0.008, -0.004, mouth_dist(h)) * (h[:, 1] > 2.5))
+    # the sheet lights the hind legs and tail as brightly as the front; the shell shades them in any real light
+    hind = smoothstep(-0.20, -0.60, q[:, 1]) * smoothstep(1.35, 1.00, q[:, 2])
+    col = np.clip(col * (1 + 0.17 * hind)[:, None], 0, 1)
     rgh = 0.50 + 0.08 * rough - 0.02 * yellow
-    rgh = np.where(in_mouth, 0.35, rgh)
+    rgh = np.where(in_mouth, 0.85, rgh)
     # base surface and detail weight for the game mesh: lids, lips, nostrils and nail beds stay dense
-    care = gauss(np.maximum(np.abs(np.where(eye_r < EYE_R + 0.25, op, 1.0)) - 0.03, 0), 0.05) + gauss(np.maximum(np.abs(mouth_dist(h)) - 0.02, 0), 0.05) * (h[:, 1] > 2.9) + gauss(np.maximum(nos, 0), 0.04)
+    lid = smoothstep(EYE_R + 0.24, EYE_R + 0.10, eye_r)  # the opening is an angle, so limit it to the lid itself
+    care = lid * np.maximum(gauss(np.maximum(np.abs(op) - 0.03, 0), 0.05), 0.35 * gauss(op - 0.13, 0.09) * (w > 0))
+    care += gauss(np.maximum(np.abs(mouth_dist(h)) - 0.02, 0), 0.05) * smoothstep(2.70, 2.95, h[:, 1]) + gauss(np.maximum(nos, 0), 0.04)
     nail = np.min([np.linalg.norm(q - np.array(c, F), axis=1) for _, _, c, _, _ in TOES], axis=0)
     care = np.clip(care + 0.6 * gauss(np.maximum(nail - 0.14, 0), 0.05), 0, 1)
     return dict(v=v2, f=f, c=col, r=rgh, b=v + n * (0.004 * rough)[:, None].astype(F), w=care)
@@ -498,7 +586,7 @@ def plastron(vox):
     n, _ = gradient(plastron_sdf, v, vox)
     d = plastron_seams(v)
     t = np.clip(d / 0.045, 0, 1)
-    h = -0.030 * (1 - np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1))) + 0.0015 * noise3(v, 22, 4)
+    h = -0.024 * (1 - np.sqrt(np.clip(1 - (1 - t) ** 2, 0, 1))) + 0.034 * (1 - np.exp(-d / 0.085)) - 0.012 + 0.0015 * noise3(v, 22, 4)
     v2 = untangle(v + n * h[:, None].astype(F), f, n)
     col = mix(PAL["buik"], PAL["naad"], 0.80 * (1 - smoothstep(0.003, 0.020, d)))
     col = col * (1 + 0.05 * noise3(v, 4, 6))[:, None]
@@ -510,13 +598,21 @@ def rim_z(f):
     return 0.945 + np.where(f > 0, 0.98 * (np.maximum(f, 0) / 1.87) ** 2.7, 0.020 * f**2)
 
 
-def dome(r, t):
-    """Carapace surface; r = 1 at the inner side of the rim, t = 0 at the head."""
-    x, f = 1.31 * r * np.sin(t), -0.03 + 1.675 * r * np.cos(t)
+PATTERN_BACK = 0.0  # sun, rings and planets slide towards the tail together; the shell itself does not change
+
+
+def shell_height(x, f):
+    r, t = np.hypot(x / 1.31, (f + 0.03) / 1.675), np.arctan2(x / 1.31, (f + 0.03) / 1.675)
     edge = rim_z(-0.03 + 1.90 * np.cos(t)) + 0.20
     w = r**2.0
-    z = edge * w + 1.20 * (1 - w) + 1.515 * (1 - r ** (2.95 - 0.40 * np.maximum(np.cos(t), 0) ** 2))
-    return np.stack([x, f, z], -1)
+    sink = 0.085 * gauss(r, 0.42)  # the crown sits lower so that the sun can stand proud within the drawn outline
+    return edge * w + 1.20 * (1 - w) + 1.515 * (1 - r ** (2.95 - 0.40 * np.maximum(np.cos(t), 0) ** 2)) - sink
+
+
+def dome(r, t):
+    """Carapace surface; r = 1 at the inner side of the rim, t = 0 at the head."""
+    x, f = 1.31 * r * np.sin(t), -0.03 + 1.675 * r * np.cos(t) - PATTERN_BACK * (1 - r**2)
+    return np.stack([x, f, shell_height(x, f)], -1)
 
 
 def dome_normal(r, t):
@@ -536,7 +632,7 @@ def grid_faces(h, w):
 
 
 RINGS = (0.53, 0.735, 0.945)  # inner, planet orbit, outer
-SUN_R, PLANET_R = 0.385, 0.160
+SUN_R, PLANET_R, SUN_LIFT = 0.385, 0.160, 1.45
 
 
 def bricks(r, t, rng):
@@ -606,13 +702,13 @@ def rim(q, low=None):
         t = np.radians(np.concatenate([a + (b - a) * k for a, b in zip(ends[:-1], ends[1:])]))
         W, H = len(t), low[1]
     # rounded block section: (outward, up)
-    key = np.array([(-0.09, 0.005), (-0.02, 0.035), (0.04, 0.02), (0.185, -0.135), (0.222, -0.180), (0.218, -0.285), (0.178, -0.325), (0.08, -0.25), (-0.07, -0.13), (-0.11, -0.07)])
+    key = np.array([(-0.09, 0.005), (-0.02, 0.035), (0.04, 0.02), (0.175, -0.115), (0.228, -0.170), (0.228, -0.225), (0.200, -0.310), (0.110, -0.368), (0.030, -0.345), (-0.03, -0.27), (-0.08, -0.13), (-0.11, -0.07)])
     m = len(key)
     closed = np.vstack([key, key[:1]])
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(closed, axis=0), axis=1))])
     fine = np.linspace(0, L[-1], 3000, endpoint=False)
     sec = np.stack([np.interp(fine, L, closed[:, i]) for i in (0, 1)], 1)
-    w = 181
+    w = 421
     ker = np.hanning(w) / np.hanning(w).sum()
     sec = np.stack([np.convolve(np.pad(sec[:, i], w // 2, "wrap"), ker, "valid") for i in (0, 1)], 1)
     sec = sec[(np.arange(H) / H * 3000).astype(int)]
@@ -635,6 +731,9 @@ def rim(q, low=None):
     sz = (cen[1] + (sec[:, 1][:, None] - cen[1]) * shrink)
     v = c + out * sx[..., None]
     v[..., 2] += sz
+    # along the flanks the lip hangs lower and curls under
+    flank = (1 - np.clip(np.abs(c[..., 1]) / 1.45, 0, 1) ** 2) ** 2
+    v[..., 2] -= 0.075 * flank * smoothstep(-0.10, -0.33, sz)
     flat = v.reshape(-1, 3)
     grain = noise3(flat * np.array([1, 1, 0.35]), 26, 3) * 0.6 + noise3(flat, 9, 4) * 0.4
     flat = flat + (out.reshape(-1, 3) * 0.6 + [0, 0, 0.5]) * (0.0035 * grain)[:, None]
@@ -681,12 +780,12 @@ def medallion(r, t, R, sun, q, size=None):
     prof = np.stack([np.convolve(pad[:, i], ker, "valid") for i in (0, 1)], 1)
     prof[-1, 0] = 0
     idx = (s * 3999).astype(int)
-    rho, hh = prof[idx, 0], prof[idx, 1] * R * (0.95 if sun else 1.08)
+    rho, hh = prof[idx, 0], prof[idx, 1] * R * (SUN_LIFT if sun else 1.08)
     rr, aa = np.meshgrid(rho, a, indexing="ij")
     hh = np.repeat(hh[:, None], W, 1)
     c0, n0 = dome(np.array(r), np.array(t)), dome_normal(np.array(max(r, 1e-3)), np.array(t))
     if sun:
-        n0 = np.array([0, 0, 1.0])
+        n0 = dome_normal(np.array(1e-3), np.array(0.0))
     tx = np.cross([0, 1.0, 0], n0)
     tx /= np.linalg.norm(tx)
     ty = np.cross(n0, tx)
@@ -694,9 +793,8 @@ def medallion(r, t, R, sun, q, size=None):
     lx, ly = rr * np.cos(aa) * R * sx, rr * np.sin(aa) * R * sy
     pos = c0 + lx[..., None] * tx + ly[..., None] * ty
     if sun:  # drape over the crown
-        rad = np.sqrt((pos[..., 0] / 1.365) ** 2 + ((pos[..., 1] + 0.03) / 1.72) ** 2)
-        ang = np.arctan2(pos[..., 0] / 1.365, (pos[..., 1] + 0.03) / 1.72)
-        pos = dome(rad, ang) * 0.75 + 0.25 * pos
+        x, f = pos[..., 0] * 0.96, c0[1] + (pos[..., 1] - c0[1]) * 0.974
+        pos = np.stack([x, f, shell_height(x, f)], -1) * 0.75 + 0.25 * pos
     pos = pos + n0 * hh[..., None]
     flat = pos.reshape(-1, 3)
     R0, A = rr.ravel(), aa.ravel()
@@ -774,8 +872,8 @@ def eyes(q, size=None):
         sclera = np.tile(hexc("f4e6d8"), (len(a), 1))
         fib = 0.5 + 0.5 * np.sin(b * 37 + 3 * np.sin(b * 5)) * np.sin(b * 23 + 1)
         glow = smoothstep(0.5, -1.0, np.sin(b))  # lighter amber at the bottom
-        iris = mix(hexc("5a2208"), hexc("c8620a"), np.clip(0.18 + 0.75 * glow * (0.65 + 0.35 * fib), 0, 1))
-        iris = mix(iris, hexc("3a1205"), smoothstep(0.158, 0.190, R) * 0.9)
+        iris = mix(hexc("461804"), hexc("dd740f"), np.clip(0.16 + 0.94 * glow * (0.65 + 0.35 * fib), 0, 1))
+        iris = mix(iris, hexc("2c0c03"), smoothstep(0.158, 0.190, R) * 0.92)
         col = mix(iris, hexc("080303"), 1 - smoothstep(pu - 0.006, pu + 0.006, R))
         col = mix(col, hexc("2a0d06"), smoothstep(ir - 0.012, ir - 0.004, R))
         col = mix(col, sclera, smoothstep(ir - 0.003, ir + 0.005, R))
@@ -796,14 +894,14 @@ def eyes(q, size=None):
         V.append(v), Fc.append(f + n), C.append(col)
         n += len(v)
     v = np.concatenate(V).astype(F)
-    return dict(v=v, f=np.concatenate(Fc), c=np.concatenate(C), r=np.full(len(v), 0.12))
+    return dict(v=v, f=np.concatenate(Fc), c=np.concatenate(C), r=np.full(len(v), 0.20))
 
 
 def tongue(q):
-    v, f = sphere((0, 0, 0), np.array([0.205, 0.30, 0.085]), q, 260)
+    v, f = sphere((0, 0, 0), np.array([0.215, 0.30, 0.095]), q, 260)
     v[:, 2] -= 0.014 * gauss(v[:, 0], 0.030) * (v[:, 2] > 0) * smoothstep(-0.3, 0.1, v[:, 1])
     v[:, 2] += 0.25 * v[:, 0] ** 2
-    v = from_head(v + [0, 3.07, 2.285])
+    v = from_head(v + [0, 3.08, 2.238])
     col = np.tile(PAL["tong"], (len(v), 1))
     return dict(v=v.astype(F), f=f, c=col, r=np.full(len(v), 0.32))
 

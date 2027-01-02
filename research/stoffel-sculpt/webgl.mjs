@@ -25,8 +25,8 @@ for (const [i, f] of files.entries()) {
   await page.goto(`http://127.0.0.1:${srv.address().port}/webgl.html?glb=/glb/${i}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 60000 });
   const name = f.split("/").pop().slice(0, -4), info = await page.evaluate(() => ready);
-  for (const [v, az, el] of [["voor", 0, 4], ["45", -45, 10], ["zij", -77, 8], ["achter", 180, 8]]) {
-    Object.assign(info, await page.evaluate(([a, e]) => view(a, e), [az, el]));
+  for (const [v, ...at] of [["voor", 0, 4], ["45", -45, 10], ["zij", -77, 8], ["achter", 180, 8], ["gezicht", 0, 4, 10, 2.5, 2.4]]) {
+    Object.assign(info, await page.evaluate(a => view(...a), at));
     await page.screenshot({ path: `${out}/webgl-${name}-${v}.png` });
   }
   res[name] = { ...info, meldingen: log };

@@ -1,4 +1,6 @@
-"""sheet.py SCULPTDIR GLBDIR PR12DIR OUTDIR   the comparison panels in renders/: source | sculpt | GLB | silhouette."""
+"""sheet.py SCULPTDIR GLBDIR PR12DIR OUTDIR [OLDDIR SMALLDIR]   the comparison panels in renders/.
+
+Source | sculpt | GLB | silhouette; with OLDDIR also source | previous round | now | smallest GLB now."""
 import os
 import sys
 
@@ -31,7 +33,7 @@ def overlay(d, n):
     return Image.fromarray(o)
 
 
-def main(hi, lo, old, out):
+def main(hi, lo, old, out, before=None, small=None):
     L, N = Image.LANCZOS, Image.NEAREST
     os.makedirs(out, exist_ok=True)
     for n, h in (("voor", 760), ("zij", 480), ("achter", 640), ("boven", 640)):
@@ -40,7 +42,11 @@ def main(hi, lo, old, out):
     panel([("bron (portret, andere pose en licht)", friends, L), ("sculpt 45", load(hi, "45")[0], L), ("GLB medium 45", load(lo, "45")[0], L)], 640, f"{out}/vergelijk-45.jpg")
     panel([("bron", SHEET.crop(V["gezicht"]["crop"]), L), ("sculpt", load(hi, "gezicht")[0], L), ("GLB medium", load(lo, "gezicht")[0], L)], 760, f"{out}/vergelijk-gezicht.jpg")
     panel([("bron", SHEET.crop(V["voor"]["crop"]), L), ("dit voorstel (GLB medium)", load(lo, "voor")[0], L), ("PR 12 (detail.glb, zelfde camera en licht)", load(old, "voor")[0], L)], 700, f"{out}/naast-pr12-voor.jpg")
+    if before:
+        for n, h in (("gezicht", 620), ("zijkop", 560), ("voor", 620), ("zij", 380), ("achter", 560), ("45", 560)):
+            src = friends if n == "45" else SHEET.crop(V[n]["crop"])
+            panel([("bron" if n != "45" else "bron (andere pose en licht)", src, L), ("vorige ronde", load(before, n)[0], L), ("nu", load(hi, n)[0], L), ("nu, GLB licht", load(small, n)[0], L)], h, f"{out}/ronde2-{n}.jpg")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:7])

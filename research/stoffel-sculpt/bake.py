@@ -18,7 +18,10 @@ import numpy as np
 import xatlas
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from PIL import Image, ImageDraw
+from scipy.ndimage import distance_transform_edt
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 import scene as S
@@ -209,6 +212,25 @@ def spread(a, good):
     return a[tuple(distance_transform_edt(~good, return_distances=False, return_indices=True))]
 
 
+def soften(a, f, uv, sigma=1.2):
+    """Blur occlusion inside each UV chart only, so a dark neighbour cannot bleed over a chart border."""
+    n = a.shape[0]
+    chart = connected_components(coo_matrix((np.ones(f.size), (f.ravel(), np.roll(f, 1, 1).ravel())), (len(uv),) * 2), False)[1]
+    im = Image.new("I", (n, n))
+    d = ImageDraw.Draw(im)
+    for t, c in zip(uv[f] * n, chart[f[:, 0]]):
+        d.polygon([tuple(x) for x in t.tolist()], fill=int(c) + 1)
+    lab = np.asarray(im)  # bottom row first, like Blender's pixels
+    acc, tot = np.zeros(a.shape), np.zeros(a.shape)
+    for y in range(-3, 4):
+        for x in range(-3, 4):
+            same = np.roll(lab, (y, x), (0, 1)) == lab
+            w = np.exp(-(x * x + y * y) / (2 * sigma**2)) * same
+            acc += w * np.roll(a, (y, x), (0, 1))
+            tot += w
+    return spread(acc / tot, lab > 0)
+
+
 def emissive(high, attr):
     """Temporarily show a vertex attribute as pure emission so it bakes without light."""
     undo = []
@@ -340,7 +362,7 @@ def main(src, out, level):
     done = []
     for o, size in zip(lows, L["tex"]):
         g, (nor, col, rgh) = o.name, maps[o.name]
-        ao = gaussian_filter(bake(o, [], "AO", size // 2, 32, 0, 0)[..., 0], 1.2)
+        ao = soften(bake(o, [], "AO", size // 2, 32, 0, 0)[..., 0], *flat[g][1:])
         orm = np.dstack([np.clip(ao, 0, 1), rgh, np.zeros_like(rgh)])
         done.append((o, [to_image(f"{g}-{k}", a, c, f"{out}/{level}-{g}-{k}.png", L["q"]) for k, a, c in (("kleur", col, True), ("normaal", nor, False), ("orm", orm, False))]))
     print(level, "ao", round(time.time() - t0), "s", flush=True)

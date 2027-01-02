@@ -39,7 +39,7 @@ def material(name, skin=False, eye=False):
         p.inputs["Subsurface Scale"].default_value = 0.06
         p.inputs["Subsurface Radius"].default_value = (1.0, 0.8, 0.2)
     if eye:
-        p.inputs["Specular IOR Level"].default_value = 0.08  # the drawn catch light is part of the iris paint
+        p.inputs["Specular IOR Level"].default_value = 0.05  # the drawn catch light is part of the iris paint
     return m
 
 
