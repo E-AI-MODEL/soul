@@ -1,5 +1,15 @@
 # SOUL Modelatelier
 
+## Actual browser preview
+
+![Mobile comparison](phone-review.jpg)
+
+![Desktop comparison](desktop-review.jpg)
+
+Both screenshots are real Chromium frames of the unapproved CPU mesh, not generated concept art.
+
+## Review
+
 Research review only; never offered as the reader-facing world. Four original references are embedded byte-for-byte after manifest SHA-256 verification. The local Otis crop is made by the existing build pipeline. The actual generated GLB, when supplied, is embedded in the resulting standalone HTML. Additional uncompressed embedded GLBs may be selected locally. No upload or internet calls; no user data leaves the browser.
 
 On phone: compare side-by-side, tap Groot model for the larger view, drag to rotate, pinch to zoom, switch the original source or open a new GLB. The button views are relative to the selected axis; they are not claims of automatically calibrated poses. On desktop: two larger panes. The current Otis model fails visual identity; never represent it as a finished character.
