@@ -1,0 +1,42 @@
+{
+  "vertices": 129260,
+  "faces": 258516,
+  "closed": true,
+  "connected_components": 1,
+  "feature_vertex_counts": {
+    "left brow": 463,
+    "right brow": 375,
+    "nose": 519,
+    "pebble": 601
+  },
+  "separate_eye_surfaces": [
+    {
+      "name": "left",
+      "vertices": 5281,
+      "triangles": 10440,
+      "source_point": [
+        305,
+        190
+      ],
+      "chart_angle_deg": -36,
+      "dome_depth_world": 0.06
+    },
+    {
+      "name": "right",
+      "vertices": 5281,
+      "triangles": 10440,
+      "source_point": [
+        416,
+        159
+      ],
+      "chart_angle_deg": 33,
+      "dome_depth_world": 0.06
+    }
+  ],
+  "geometry": "Taubin-smoothed registered volume, source-defined separate anatomical relief, two separate eye surfaces",
+  "relief_range_px": [
+    -6.956936865816762,
+    16.327514136624384
+  ],
+  "source": "same-pose derived illustration, not calibrated photography"
+}
