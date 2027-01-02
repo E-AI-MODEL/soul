@@ -109,7 +109,7 @@ Hans merkte op dat de bomen van het panorama niet op die van de kaart lijken. Da
 
 Het loof is in de wereld groener dan op beide bronnen. De nieuwe rotskleur komt dichter bij het panorama, maar verder van de kaart. Een deel van het bruin op de kaart is het oude papier en hoort niet op losse voorwerpen.
 
-**Advies:** de kaart leidend voor soorten, vormen en tint, zoals  de openingskaart voorschrijft; het panorama voor licht en diepte overdag. Voor de rots betekent dat: iets donkerder en warmer dan in deze proef. Die kleurwaarden staan op één plek in .
+**Advies:** de kaart leidend voor soorten, vormen en tint, zoals `AGENTS.md` de openingskaart voorschrijft; het panorama voor licht en diepte overdag. Voor de rots betekent dat: iets donkerder en warmer dan in deze proef. Die kleurwaarden staan op één plek in `patches.mjs`.
 
 ### Wat nog afwijkt
 
@@ -161,6 +161,6 @@ node research/world-quickwins/proof/meet.mjs /tmp/soul-proef 390 844 1 beeld
 python3 research/world-quickwins/meting/vergelijk.py /tmp/soul-proef
 ```
 
-Met `tijd` in plaats van `beeld` meet het script de rekentijd. Voor de zachte kruinen: geef aan `maak.mjs` als derde waarde `rots_en_vlakte,verte,gras,zacht` mee.
+Met `tijd` in plaats van `beeld` meet het script de rekentijd. Voor de zachte kruinen: geef aan `maak.mjs` als derde waarde `rots_en_vlakte,verte,gras,zacht` mee, in een tweede tijdelijke map, en noem die map als tweede waarde bij `vergelijk.py`.
 
 Gecontroleerd: beide builds slagen, typecontrole van de aangepaste versie geeft geen fouten, en 16 beelden per formaat geven geen pagina- of shaderfouten. Niet gedaan: de testreeks van de site, Safari, een echte telefoon en de combinatie met PR 19 in beeld.
