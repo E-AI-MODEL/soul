@@ -20,6 +20,13 @@ jobs:
           persist-credentials: false
       - name: Build unapproved research candidate (no publication)
         run: bash research/hf-image-to-3d/build_cpu.sh "$RUNNER_TEMP/soul-hf-build"
+      - name: Package model review (local browser; no publishing)
+        working-directory: research/hf-image-to-3d/modelatelier
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node build.mjs ../../../references "$RUNNER_TEMP/soul-hf-build/out/otis-triposr-baseline.glb" "$RUNNER_TEMP/soul-hf-build/out/modelatelier.html" "$RUNNER_TEMP/soul-hf-build/otis-front-original-crop.png"
+          cd "$RUNNER_TEMP/soul-hf-build/out"
+          sha256sum modelatelier.html >> SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: SOUL-Otis-research-unapproved
