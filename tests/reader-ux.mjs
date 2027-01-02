@@ -24,7 +24,7 @@ try {
   await at('wereld'); assert(await p.locator('#introfilm').isHidden());
   assert(await p.locator('#opnieuw').isVisible());
   const signs=await p.locator('#vlinders a:visible').evaluateAll(a=>a.map(e=>({label:e.getAttribute('aria-label'),opacity:getComputedStyle(e.querySelector('span')).opacity,rect:e.getBoundingClientRect().width})));
-  assert.equal(signs.length,3); assert.equal(await p.locator('#vlinders a').count(),20);
+  assert.equal(signs.length,3); assert.equal(await p.locator('#vlinders a').count(),13);
   await p.locator('#meer').click();assert.equal(await p.locator('#meer').getAttribute('aria-expanded'),'true');assert.equal(await p.locator('#plekken-links a:visible').count(),20,'all destinations in menu');await p.locator('#plekken-sluit').click();assert(await p.locator('#plekken-menu').isHidden());assert(signs.every(x=>x.label&&x.opacity==='0'&&x.rect>=44),JSON.stringify(signs));
   const controls=await p.evaluate(()=>{const a=document.querySelector('#terug').getBoundingClientRect(),b=document.querySelector('#opnieuw').getBoundingClientRect();return {backEnd:a.right,replayStart:b.left}});assert(controls.backEnd<=controls.replayStart,'Back and replay must never overlap '+JSON.stringify(controls));
   await p.waitForTimeout(700); await p.screenshot({path:out+'/ux-'+name+'-wereld.jpg',type:'jpeg'});
@@ -34,8 +34,8 @@ try {
   assert.deepEqual(errors,[]);await ctx.close();
   if(name==='chromium'){
    const q=await b.newPage({viewport:{width:390,height:844}});await q.goto(s.url+'/_kijk');await q.evaluate(()=>open3d(390,844,true,false));
-   const metrics=await q.evaluate(()=>{const ids=['kamp','spar','koningsboom','borealis','telios','berg-en-dal','runevaar','moeras','grus','sculptor','eloria','tualu'];const out=[];for(const id of ids)for(const [a,b] of [['wereld',id],[id,'wereld']]){const one=R.shot(a),two=R.shot(b),f=R.flight(one,two,a,b);const shots=Array.from({length:121},(_,i)=>f.at(i/120));let inversions=0;const sign=Math.sign(two.pos.y-one.pos.y);for(let i=1;i<shots.length;i++) if((shots[i].pos.y-shots[i-1].pos.y)*sign < -1e-6)inversions++;out.push({a,b,inversions,end:shots.at(-1).pos.distanceTo(two.pos),roll:Math.max(...shots.map(s=>Math.abs(s.roll)))});}return out;});
-   assert(metrics.every(x=>x.inversions===0&&x.end<1e-6&&x.roll===0),JSON.stringify(metrics));console.log('WORLD FLIGHTS: 24 monotonic altitude paths, exact endpoints, no roll');await q.close();
+   const metrics=await q.evaluate(()=>{const ids=['kamp','spar','heelal','koningsboom','borealis','telios','berg-en-dal','runevaar','moeras','grus','sculptor','eloria','tualu'];const out=[];for(const id of ids)for(const [a,b] of [['wereld',id],[id,'wereld']]){const one=R.shot(a),two=R.shot(b),f=R.flight(one,two,a,b);const shots=Array.from({length:121},(_,i)=>f.at(i/120));let inversions=0;const sign=Math.sign(two.pos.y-one.pos.y);for(let i=1;i<shots.length;i++) if((shots[i].pos.y-shots[i-1].pos.y)*sign < -1e-6)inversions++;out.push({a,b,inversions,end:shots.at(-1).pos.distanceTo(two.pos),roll:Math.max(...shots.map(s=>Math.abs(s.roll)))});}return out;});
+   assert(metrics.every(x=>x.inversions===0&&x.end<1e-6&&x.roll===0),JSON.stringify(metrics));console.log('WORLD FLIGHTS: 26 monotonic altitude paths, exact endpoints, no roll');await q.close();
   }
   await b.close();console.log('READER UX',name,'intro film/replay, skip, butterflies, book pass');
  }
