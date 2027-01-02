@@ -13,3 +13,5 @@ In the 3D world captions have a discrete dismiss control, with focus restored to
 ![Actual live-scene render frames in a software WebGL phone-sized test](intro-frames.jpg)
 
 [Camera/torch metrics](intro-metrics.json): the torch first looks elsewhere, then aligns with the camera at 5.6 and 6.6 seconds as measured by direction dot product, and daylight takes over by 7.8 seconds. The 22% early path component replaces 10%, making the perspective movement evident sooner. The rendered fallback film keeps the prior path and is not represented as the new live sequence. Chromium intentionally delayed source loading, simulated rejected autoplay, recovered on tap, and verified caption dismissal and subsequent world navigation.
+
+The subsequent [centered entrance and original map emergence](../opening-tour/README.md) supersedes the earlier entrance path and fallback film described above.

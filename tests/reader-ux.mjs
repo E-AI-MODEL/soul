@@ -24,6 +24,7 @@ try {
   await p.locator('#vlinders [data-naar="wereld"]').click();await at('wereld');
   const signs=await p.locator('#vlinders a').evaluateAll(a=>a.map(e=>({label:e.getAttribute('aria-label'),opacity:getComputedStyle(e.querySelector('span')).opacity,rect:e.getBoundingClientRect().width})));
   assert.equal(signs.length,12);assert(signs.every(x=>x.label&&x.opacity==='0'&&x.rect>=44),JSON.stringify(signs));
+  const controls=await p.evaluate(()=>{const a=document.querySelector('#terug').getBoundingClientRect(),b=document.querySelector('#opnieuw').getBoundingClientRect();return {backEnd:a.right,replayStart:b.left}});assert(controls.backEnd<=controls.replayStart,'Back and replay must never overlap '+JSON.stringify(controls));
   await p.waitForTimeout(700); await p.screenshot({path:out+'/ux-'+name+'-wereld.jpg',type:'jpeg'});
   await p.locator('#terug').click();await at('kamp');await p.locator('#opnieuw').click();
   await p.locator('#introfilm').waitFor({state:'visible'});await p.locator('#verder').click();await at('kamp');assert(await p.locator('#introfilm').isHidden());

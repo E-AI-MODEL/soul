@@ -10,7 +10,7 @@ declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Ent
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
-const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5]; // the map: look, lean in, rise
+const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5], OPENING_MAP = [.65, 1.1, 7.2]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
 const proef = Number(new URLSearchParams(location.search).get('proef')) || 0;
 const perfMode = new URLSearchParams(location.search).get('fps') === '1';
@@ -34,6 +34,7 @@ let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, int
 let flat = false;                       // true: pictures of the same places, with the same butterflies
 let lost = false;                       // true: no 3D on this device; otherwise the live scene takes over from the pictures once it is ready
 let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number]; plain: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
+let openingTour=false, openingLoad=false, openingGeneration=0;
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
 let cueKey = ''; const links = new Map<string,HTMLAnchorElement>();
 let filmRunning = false, filmTimer = 0, lastProgress = 0, introWatch = 0;
@@ -53,10 +54,10 @@ function say(id: string) {
   const b = document.createElement('strong'); b.textContent = s.name; caption(b, s.say);
 }
 function state() {
-  const moving = !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
+  const moving = openingTour || !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
   if(perfHud && flat) perfHud.textContent='Beeldmodus · geen 3D-framerate'; else if(perfHud&&filmRunning)perfHud.textContent='Film · 3D-vooraf gerenderd'; else if(perfHud&&!world)perfHud.textContent='Echte 3D laden…';
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
-  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; opnieuw.hidden = here !== 'kamp' || moving || !!goal; verder.hidden = !(t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
+  stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek' || openingTour; opnieuw.hidden = !['kamp','wereld'].includes(here) || moving || !!goal; verder.hidden = !(openingTour || t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
@@ -92,7 +93,7 @@ const most = () => here === 'wereld' ? 2 : 5;
 async function go(id: string, push = true) {
   if (id === (goal || here)) return; if (filmRunning) { stopFilm(); enter(id); return; } const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
   if (push) history.pushState(null, '', id === 'kamp' ? location.pathname + location.search : '#' + id);
-  if (t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
+  if (openingTour || t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
   if (here === 'boek') shut(); tekst.textContent = ''; goal = id; state();
   if (s.kind === 'boek') page();
   if (flat) { await picture(id); return; }
@@ -116,7 +117,19 @@ function arrive(id: string) {
 /** another view without a journey: for readers who prefer less motion, and for links straight to a place */
 async function jump(id: string) { const was = canvas.classList.contains('aan'); if (was) { canvas.style.opacity = '0'; await wait(260); } if (flat) return; route.look = { yaw: 0, pitch: 0, zoom: 0 }; arrive(id); canvas.classList.add('aan'); canvas.style.opacity = ''; }
 /** ends the entrance or the map right away */
-function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; if (id === 'wereld') history.replaceState(null, '', '#wereld'); arrive(id); }
+function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; openingTour=false; openingLoad=false; openingGeneration++; if (id === 'wereld') history.replaceState(null, '', '#wereld'); arrive(id); }
+/** One continuous first-visit/replay journey: the torch opens the camp,
+ *  then the reader approaches the real map and its terrain rises into view.
+ *  Never switch a still image into a fake 3D animation on the fallback path. */
+async function openMapAfterTorch() {
+  const w = world; if (!w || flat || calm.matches) { arrive('kamp'); return; }
+  const generation=++openingGeneration;openingTour=true;openingLoad=true;intro.at(window.SoulWereld!.Entrance.LENGTH);things.hang(w.torch.dir,w.torch.pos);
+  w.torch.on=false;w.night=0;w.emerge=1;w.paper=0;here='kamp';goal='kaart';t0=-1;sheet=-1;trip=null;nav.replaceChildren();links.clear();tekst.replaceChildren();cueKey='@hidden';things.butterflies([]);route.look={yaw:0,pitch:0,zoom:0};state();draw(0);run();
+  const ready=await Promise.race([Promise.all([things.show('kaart'),further()]).then(()=>true).catch(()=>false),wait(4500).then(()=>false)]);
+  if (generation!==openingGeneration || !openingTour || !world || flat) return;
+  if (!ready || !things.art.get('kaart')?.m.uniforms.uHas.value) { end(); return; }
+  const from=w.pose; openingLoad=false;trip={f:route.flight({pos:from.pos.clone(),tgt:from.tgt.clone(),fov:from.fov,roll:from.roll},route.shot('kaart'),'kamp','kaart'),t:0,from:'kamp',night:[0,0],dusk:[0,0],plain:[0,0]};state();run();
+}
 
 // ---- the picture book: the book itself opens, on top of the one that lies on the landing stage
 function page() {
@@ -174,6 +187,7 @@ function playFilm() {
   const play=()=>film.play().catch(()=>{if(filmRunning){filmStart.hidden=false;filmStart.focus({preventScroll:true});}});filmStart.onclick=()=>{void play();};void play();state();
 }
 function noWorld() {
+  if(openingTour){openingTour=false;openingLoad=false;openingGeneration++;goal='wereld';}
   if (lost) return; lost = true; if (filmRunning) { world = null; return; } if (here === 'nacht' && !flat && !goal && !calm.matches) { world = null; playFilm(); return; } if (flat) { world = null; return; } flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
   const id = goal || (here === 'nacht' ? fromUrl() : here); goal = ''; picture(id);
 }
@@ -199,19 +213,21 @@ async function start() {
     if (filmRunning) return; // Finish the film, then take over in exactly the camp.
     if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
     // the first frame of the entrance is the picture that is already on the screen
-    t0 = 0; if (!keepsUp()) throw new Error('te langzaam'); draw(0); tekst.textContent = ''; state(); canvas.classList.add('aan'); await wait(600); run();
+    t0 = 0; if (!keepsUp()) throw new Error('te langzaam'); draw(0); tekst.textContent = ''; state(); canvas.classList.add('aan'); void things.show('kaart').catch(()=>{}); await wait(600); run();
   } catch (e) { clearInterval(introWatch); console.warn('SOUL: zonder 3D verder.', e); noWorld(); }
 }
-function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio); route.shape(innerWidth / innerHeight); intro.shape(); if (!trip && t0 < 0 && here !== 'nacht') world.pose = route.shot(here); }
+function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio); route.shape(innerWidth / innerHeight); intro.shape(); if (!openingTour && !trip && t0 < 0 && sheet < 0 && here !== 'nacht') world.pose = route.shot(here); }
 
 function draw(dt: number) {
   const w = world; if (!w) return;
+  w.mapFocus=false;
   if (t0 >= 0) { intro.at(t0); things.hang(w.torch.dir, w.torch.pos); }
+  else if (openingLoad) { /* hold the exact final torch shot while the map assets arrive */ }
   else if (sheet >= 0) leaf(); else if (trip) { const k = clamp(trip.t / trip.f.time, 0, 1); w.pose = trip.f.at(k); w.night = trip.night[0] + (trip.night[1] - trip.night[0]) * ease(k * 1.25 - .2); w.dusk = trip.dusk[0] + (trip.dusk[1] - trip.dusk[0]) * ease(k * 1.25 - .2); w.plain = trip.plain[0] + (trip.plain[1] - trip.plain[0]) * ease(k * 1.25 - .2);
     for (const id of [trip.from, goal]) if (spot(id)?.kind === 'prent') things.art.get(id)!.m.uniforms.uShow.value = id === goal ? ease(k * 1.5 - .5) : 1 - ease(k * 2); if (goal === 'kaart') things.art.get('kaart')!.m.uniforms.uShow.value = ease(k * 1.5 - .5); things.near(w.pose.pos); }
   else if (here !== 'nacht') { w.pose = route.turned(route.shot(here)); things.near(w.pose.pos); if (w.torch.pos.lengthSq() < .01) { intro.at(7.95); w.torch.on = false; w.night = spot(here)!.night ?? 0; things.hang(w.torch.dir, w.torch.pos); w.pose = route.turned(route.shot(here)); } }
   const c = w.cam, p = w.pose; c.position.copy(p.pos); c.up.set(0, 1, 0); c.lookAt(p.tgt); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
-  if (t0 < 0 && sheet < 0 && !trip && here !== 'nacht') {
+  if (!openingLoad && t0 < 0 && sheet < 0 && !trip && here !== 'nacht') {
     // At rest the animated wing shader uses world clock, not new coordinates.
     // Reproject only after a camera, viewport, place or pointer-focus change.
     const key=[here,hot,innerWidth,innerHeight,p.pos.x,p.pos.y,p.pos.z,p.tgt.x,p.tgt.y,p.tgt.z,p.fov].join('|');
@@ -221,15 +237,15 @@ function draw(dt: number) {
 }
 /** the map: first the whole sheet, then closer until it fills the view, then the land rises out of it */
 function leaf() {
-  const w = world!, [a, b, c] = KAART, m = things.art.get('kaart')!.m.uniforms; m.uShow.value = 1;
-  if (sheet < a + b) { const k = ease((sheet - a) / b), p = things.face('kaart', route.aspect, 1), q = things.face('kaart', route.aspect, -1); w.pose = { pos: p.pos.lerp(q.pos, k), tgt: p.tgt, fov: p.fov, roll: 0 }; return; }
+  const w = world!, [a, b, c] = openingTour?OPENING_MAP:KAART, m = things.art.get('kaart')!.m.uniforms; m.uShow.value = 1;
+  if (sheet < a + b) { w.mapFocus=openingTour; const k = ease((sheet - a) / b), p = things.face('kaart', route.aspect, 1), q = things.face('kaart', route.aspect, -1); w.pose = { pos: p.pos.lerp(q.pos, k), tgt: p.tgt, fov: p.fov, roll: 0 }; return; }
   const s = clamp((sheet - a - b) / c, 0, 1), j = w.journey, t = Math.tan(17.5 * Math.PI / 180), close = 2 * Math.atan(Math.min(t, t * 1.5 / j.aspect)) * 180 / Math.PI; w.emerge = s; w.paper = s < .001 ? 1 : 0; w.pose = j.at(s); w.pose.fov = close + (w.pose.fov - close) * ease(s * 1.5);
 }
 function run() { if (!raf && world && !flat && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 function frame(now: number) {
   raf = 0; if (!world || flat) return; const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .07) * (proef || 1), step = paused ? 0 : proef ? dt : Math.min(real, .16); last = now;
-  if (t0 >= 0) { t0 += step; if (t0 >= window.SoulWereld!.Entrance.LENGTH) { route.look = { yaw: 0, pitch: 0, zoom: 0 }; arrive('kamp'); return; } }
-  else if (sheet >= 0) { sheet += step; if (sheet >= KAART[0] + KAART[1] + KAART[2]) { end(); return; } }
+  if (t0 >= 0) { t0 += step; if (t0>=5.2 && !rest && !calm.matches) void further(); if (t0 >= window.SoulWereld!.Entrance.LENGTH) { route.look = { yaw: 0, pitch: 0, zoom: 0 }; void openMapAfterTorch(); return; } }
+  else if (sheet >= 0) { sheet += step; const duration=openingTour?OPENING_MAP:KAART;if (sheet >= duration[0] + duration[1] + duration[2]) { end(); return; } }
   else if (trip) { trip.t += step; if (trip.t >= trip.f.time) { arrive(goal); return; } }
   else if (here !== 'nacht') {
     const l = route.look; if (swing.to) { const k = 1 - Math.exp(-dt * 5); l.yaw += (swing.to.yaw - l.yaw) * k; l.pitch += (swing.to.pitch - l.pitch) * k; if (Math.abs(swing.to.yaw - l.yaw) + Math.abs(swing.to.pitch - l.pitch) < .003) swing.to = null; }
@@ -244,7 +260,7 @@ function frame(now: number) {
 function tune(real: number, now: number) {
   if (real > 0) frames.push(real); const n = frames.length; if (n < 5 || now - judged < 900 || (n < 20 && frames.reduce((a, b) => a + b) < 2.5)) return;
   const ms = frames.sort((a, b) => a - b)[n >> 1] * 1000, was = ratio, least = ratio <= .6; frames = []; judged = now;
-  const q = tuneRenderScale(ratio,top,ms,!!trip || t0>=0 || sheet>=0 || held.size>0,slowWindows,fastWindows);
+  const q = tuneRenderScale(ratio,top,ms,openingTour || !!trip || t0>=0 || sheet>=0 || held.size>0,slowWindows,fastWindows);
   ratio=q.ratio;slowWindows=q.slow;fastWindows=q.fast;
   if(ms>55) ratio=measuredSlowScale(innerWidth,innerHeight,ratio,touch.matches||(navigator.hardwareConcurrency??8)<=4);
   if (Math.abs(was - ratio) > .03) world?.resize(innerWidth, innerHeight, ratio, false);
@@ -254,7 +270,7 @@ function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false');
 
 // ---- looking around: drag, pinch, wheel, arrows
 const held = new Map<number, [number, number]>(); let spread = 0, when = 0, tap: { x: number; y: number; t: number } | null = null; // tap: one finger, down and up on the same spot
-const still = () => !trip && t0 < 0 && sheet < 0 && here !== 'nacht' && !flat;
+const still = () => !openingTour && !trip && t0 < 0 && sheet < 0 && here !== 'nacht' && !flat;
 function bound() { const m = route.limits(here), l = route.look; l.yaw = clamp(l.yaw, -m.yaw, m.yaw); l.pitch = clamp(l.pitch, -m.pitch, m.pitch); l.zoom = clamp(l.zoom, 0, 1); }
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); tap = !held.size && e.button === 0 && still() && Math.abs(swing.y) + Math.abs(swing.p) < .05 ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null; held.set(e.pointerId, [e.clientX, e.clientY]); when = e.timeStamp; swing.y = swing.p = 0; swing.to = null; spread = 0; run(); });
 canvas.addEventListener('pointermove', e => {
@@ -278,11 +294,11 @@ addEventListener('keydown', e => {
 });
 
 // ---- buttons, history, the device
-function back() { if (filmRunning) { finishFilm(); return; } if (here === 'nacht' && !world) { enter(); return; } if (t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
-terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (filmRunning) finishFilm(); else if (t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
+function back() { if (filmRunning) { finishFilm(); return; } if (here === 'nacht' && !world) { enter(); return; } if (openingTour || t0 >= 0 || sheet >= 0) { end(); return; } const up = spot(goal || here)?.up; if (up) go(up); }
+terug.addEventListener('click', back); verder.addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); if (filmRunning) finishFilm(); else if (openingTour || t0 >= 0 || sheet >= 0) end(); else if (here === 'nacht') enter(); });
 stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true; stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
 addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
 let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (canvas.classList.contains('aan')) run(); });
-canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', () => { if (calm.matches && filmRunning) finishFilm(); state(); });
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', () => { if (calm.matches && filmRunning) finishFilm(); else if(calm.matches&&(openingTour||t0>=0))end();state(); });
 start();

@@ -49,20 +49,31 @@ for(const [n,engine,settings,launch] of [
   const light=[];
   for(const t of [.8,2.2,4.5,5.6,6.6,7.8]){
    light.push(await a.p.evaluate(t=>{const s=window.soulProef;s.at(t);const w=s.world,to=w.cam.position.clone().sub(w.torch.pos).normalize();
-    return {t,aim:to.dot(w.torch.dir),onEye:w.post.lamp.on?w.post.lamp.glare.x:0,night:w.night};},t));
+    const q=w.torch.pos.clone().project(w.cam);return {t,aim:to.dot(w.torch.dir),onEye:w.post.lamp.on?w.post.lamp.glare.x:0,night:w.night,center:[q.x,q.y]};},t));
    await a.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-'+t+'.jpg'});shown.push([n,t]);
   }
   console.log('ENTRANCE_LIGHT '+n+' '+JSON.stringify(light));
   assert(light[0].aim<.9&&light[0].night===1,'the torch first looks elsewhere, in the dark');
   assert(light[3].aim>.995&&light[4].aim>.995,'the torch points at the camera itself');
   assert(light[4].onEye>light[3].onEye&&light[3].onEye>light[2].onEye,'its light on the camera grows');
+  for(const v of [light[3],light[4]]) assert(Math.hypot(...v.center)<.03,'bright torch stays in the optical center '+JSON.stringify(v));
+  const sweep=await a.p.evaluate(()=>{const s=window.soulProef,w=s.world;let last=null,max=0;for(let i=0;i<=36;i++){const t=6.4+i*.05;s.intro.at(t);const v=w.pose.tgt.clone().sub(w.pose.pos).normalize();if(last)max=Math.max(max,last.angleTo(v)*180/Math.PI/.05);last=v;}return max;});
+  assert(sweep<30,'no sudden camera yaw as the reader passes the torch: '+sweep);
   assert(light[5].night<.2,'day has come');
  }
  assert.deepEqual(a.errors,[]);await a.ctx.close();
 
- // 2. Left alone, the entrance ends in the camp: five named butterflies, no menu, no page underneath.
+ // 2. The real first entrance unfolds the original map into the world. The film fallback still ends at camp.
  const b=await fresh(browser,settings);
- await b.p.goto(root+'/?proef=6');await at(b.p,'kamp');
+ await b.p.goto(root+'/?proef=6');
+ if(three){
+  await b.p.waitForFunction(()=>document.body.dataset.plek==='kaart'&&document.body.dataset.reis&&window.soulProef?.things.art.get('kaart').m.uniforms.uHas.value===1);
+  await b.p.waitForFunction(()=>window.soulProef?.world.emerge>0&&window.soulProef.world.emerge<1);
+  await at(b.p,'wereld');assert.equal(await b.p.locator('#vlinders a').count(),12);assert(b.p.url().endsWith('#wereld'));assert(await real(b.p));
+  await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-opening-world.jpg'});
+  await press(b.p,'#terug');
+ }
+ await at(b.p,'kamp');
  assert.equal(await b.p.locator('#vlinders a').count(),5);
  assert.equal(await b.p.locator('.soul-header,.soul-footer,.soul-nav').count(),0,'no web page around the world');
  assert(await b.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1),'the scene fills the screen');
@@ -79,6 +90,9 @@ for(const [n,engine,settings,launch] of [
   const c=await fresh(browser,settings);await c.p.goto(root+'/?proef=1');await c.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');await c.p.locator('#verder').waitFor({state:'visible'});
   if(phone)await c.p.locator('#verder').tap();else await c.p.keyboard.press('Escape');
   await at(c.p,'kamp');await c.ctx.close();
+  // A missing source illustration must never produce a blank/fake map rise.
+  const missingMap=await fresh(browser,settings,p=>p.route('**/assets/wereld/kaart.jpg',r=>r.abort()));
+  await missingMap.p.goto(root+'/?proef=6');await at(missingMap.p,'kamp');assert(await real(missingMap.p));assert.equal(await missingMap.p.locator('#vlinders a').count(),5);assert.deepEqual(missingMap.errors,[]);await missingMap.ctx.close();
  }
 
  // 4. Less motion, no JavaScript, no 3D, missing files: the same places, and the book, stay within reach.
@@ -96,7 +110,7 @@ for(const [n,engine,settings,launch] of [
  // 5. A finger on the things themselves, at 390 x 844: the book opens where it lies, the water beside it does nothing.
  if(three){
   const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
-  await h.p.goto(root+'/?proef=6');await at(h.p,'kamp');assert(await real(h.p),'the live scene');await h.p.waitForTimeout(1500);
+  await h.p.addInitScript(()=>sessionStorage.setItem('soul-binnen-v2','1'));await h.p.goto(root+'/?proef=6');await at(h.p,'kamp');assert(await real(h.p),'the live scene');await h.p.waitForTimeout(1500);
   const finger=async(x,y)=>{assert.equal(await h.p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,y]),'wereld','the scene itself is touched at '+x+', '+y);await h.p.touchscreen.tap(x,y);};
   await finger(90,630);await h.p.waitForTimeout(2500);
   assert.deepEqual(await h.p.evaluate(()=>[document.body.dataset.plek,document.body.dataset.reis??'',location.hash]),['kamp','',''],'open water opens nothing');
@@ -130,10 +144,10 @@ for(const [n,engine,settings,launch] of [
   assert.equal(await s.p.locator('#vlinders a').count(),5);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert(await real(s.p),'a live journey after the change');
   assert.deepEqual(s.errors,[]);await s.ctx.close();
   // the same wait, but the reader stays: the torch tells its whole story
-  const w=await fresh(browser,settings,late(4000));await w.p.goto(root+'/?proef=6',{waitUntil:'commit'});
+  const w=await fresh(browser,settings,late(1500));await w.p.goto(root+'/?proef=6',{waitUntil:'commit'});
   await w.p.locator('#tekst',{hasText:'Er schittert iets in het donker'}).waitFor();await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');
   cold.story={begins:await w.p.evaluate(()=>Math.round(performance.now()))};assert(await w.p.evaluate(()=>window.soulProef.world.night===1&&window.soulProef.world.torch.on),'it begins in the dark with the torch');
-  cold.story.camp=await camp(w.p);assert(await real(w.p));assert.deepEqual(w.errors,[]);await w.ctx.close();
+  cold.story.world=await at(w.p,'wereld').then(()=>w.p.evaluate(()=>Math.round(performance.now())));assert(await real(w.p));assert.deepEqual(w.errors,[]);await w.ctx.close();
  }
  for(const [what,prepare,path] of [
   ['stalled',p=>p.route(/terrain\.glb$/,()=>{}),'/?proef=6'],

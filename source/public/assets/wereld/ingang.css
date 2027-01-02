@@ -71,3 +71,8 @@ body[data-film] #tekst{visibility:hidden;}
 body[data-reis] #tekst .caption-close{pointer-events:none}
 #filmstart{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:6;width:auto;height:auto;min-height:48px;padding:.7rem 1.2rem;border:1px solid #ffe4ae70;border-radius:32px;background:#082324e8;color:#ffe4ae;font:600 1rem/1.3 system-ui,sans-serif;pointer-events:auto;}
 #filmstart[hidden]{display:none}
+
+/* The first visit now ends in the world. The replay control must not cover Back. */
+body[data-plek=wereld] #opnieuw{left:calc(max(14px,env(safe-area-inset-left)) + 64px);width:52px;height:52px;padding:0;justify-content:center}
+body[data-plek=wereld] #opnieuw span{display:none}
+@media (max-width:600px){body[data-plek=wereld] #opnieuw{left:calc(max(14px,env(safe-area-inset-left)) + 56px);width:44px;height:44px}}
