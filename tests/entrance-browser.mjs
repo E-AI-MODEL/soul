@@ -31,7 +31,11 @@ const real=p=>p.evaluate(()=>document.getElementById('wereld').classList.contain
 const picture=p=>p.waitForFunction(()=>{const i=document.querySelector('#beeld img');return i?.complete&&i.naturalWidth>0;});
 
 for(const [n,engine,settings,launch] of [
- ['chromium-desktop',chromium,{viewport:{width:960,height:600}},{args:software}],
+ // The CPU-only runner renders the same 8:5 camera in a compact surface.
+ // This keeps the actual geometry, textures, shader passes and interaction
+ // checks intact; full-resolution images remain in the reader/visual suite.
+ // Never infer phone/desktop framerate from this artificially forced GPU.
+ ['chromium-desktop',chromium,{viewport:{width:640,height:400},deviceScaleFactor:.75},{args:software,...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{})}],
  ['webkit-phone',webkit,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true},{}]
 ]){
  if(only&&!only.includes(n.split('-')[0]))continue;
@@ -63,21 +67,31 @@ for(const [n,engine,settings,launch] of [
  }
  assert.deepEqual(a.errors,[]);await a.ctx.close();
 
- // 2. The real first entrance unfolds the original map into the world. The film fallback still ends at camp.
- const b=await fresh(browser,settings);
- await b.p.goto(root+'/?proef=6');
+ // 2. The real first entrance unfolds the original map into the world. The film fallback includes the original map and the same genuine terrain emergence.
+ const b=await fresh(browser,settings,p=>p.addInitScript(()=>{
+  window.openingTrace=[];const track=()=>{const q=window.soulProef,w=q?.world,d=document.body?.dataset;
+   if(w&&d){const x={place:d.plek,journey:d.reis||'',mapFocus:w.mapFocus,emerge:w.emerge,foliage:w.flock.group.visible,source:q.things.art.get('kaart').m.uniforms.uHas.value};if(JSON.stringify(x)!==JSON.stringify(window.openingTrace.at(-1)))window.openingTrace.push(x);}
+   requestAnimationFrame(track);};requestAnimationFrame(track);
+ }));
+ await b.p.goto(root+'/?proef=10');
  if(three){
-  await b.p.waitForFunction(()=>document.body.dataset.plek==='kaart'&&document.body.dataset.reis&&window.soulProef?.things.art.get('kaart').m.uniforms.uHas.value===1);
-  await b.p.waitForFunction(()=>window.soulProef?.world.emerge>0&&window.soulProef.world.emerge<1);
+  // Capture the real app's transitions on its own animation frames rather than
+  // race separate polling calls against software-rendered browser animation.
+  await b.p.waitForFunction(()=>['wereld','kamp'].includes(document.body.dataset.plek)&&!document.body.dataset.reis).catch(async e=>{throw new Error('Opening trace timeout '+JSON.stringify(await b.p.evaluate(()=>({state:document.body.dataset.plek,journey:document.body.dataset.reis,trace:window.openingTrace}))),{cause:e});});
+  const trace=await b.p.evaluate(()=>window.openingTrace);console.log('OPENING_TRACE '+n+' '+JSON.stringify(trace));console.log('CINEMATIC_SURFACE '+n+' '+JSON.stringify(await b.p.evaluate(()=>({css:[innerWidth,innerHeight],pixels:[window.soulProef.world.post.main.width,window.soulProef.world.post.main.height],dpr:devicePixelRatio}))));
+  assert(trace.some(x=>x.place==='kaart'&&x.mapFocus&&!x.foliage&&x.source===1),'original map with all foliage clear');
+  const phases=trace.filter(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1&&x.foliage).map(x=>x.emerge);
+  assert(phases.length>=5&&phases.every((x,i)=>i===0||x>=phases[i-1])&&phases.some(x=>x<.25)&&phases.some(x=>x>.75),'actual terrain rises monotonically through multiple real rendered phases and all foliage returns '+JSON.stringify(phases));
   await at(b.p,'wereld');assert.equal(await b.p.locator('#vlinders a').count(),12);assert(b.p.url().endsWith('#wereld'));assert(await real(b.p));
   await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-opening-world.jpg'});
   await press(b.p,'#terug');
  }
+ if(!three){await at(b.p,'wereld');await press(b.p,'#terug');}
  await at(b.p,'kamp');
  assert.equal(await b.p.locator('#vlinders a').count(),5);
  assert.equal(await b.p.locator('.soul-header,.soul-footer,.soul-nav').count(),0,'no web page around the world');
  assert(await b.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1),'the scene fills the screen');
- for(const box of await b.p.locator('#vlinders a').evaluateAll(e=>e.map(x=>x.getBoundingClientRect().toJSON())))assert(box.width>=44&&box.height>=44,'generous tap target');
+ for(const box of await b.p.locator('#vlinders a:visible').evaluateAll(e=>e.map(x=>x.getBoundingClientRect().toJSON())))assert(box.width>=44&&box.height>=44,'generous tap target');
  await b.p.waitForTimeout(500);await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-kamp.jpg'});
  // A second visit in the same tab goes straight to the camp.
  await b.p.goto(root+'/404.html');await b.p.goto(root+'/?proef=6');
@@ -101,7 +115,7 @@ for(const [n,engine,settings,launch] of [
  const e=await fresh(browser,{...settings,javaScriptEnabled:false});
  await e.p.goto(root+'/');await press(e.p,'#vlinders a[href="/verhalen/"]');await e.p.waitForURL(root+'/verhalen/');await e.ctx.close();
  for(const [what,prepare] of [['no 3D here',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};})],['world files missing',p=>p.route(/\.glb$/,r=>r.abort())]]){
-  const f=await fresh(browser,settings,prepare);await f.p.goto(root+'/?proef=6');await at(f.p,'kamp');assert.equal(await real(f.p),false,what+': pictures');await picture(f.p);
+  const f=await fresh(browser,settings,prepare);await f.p.goto(root+'/?proef=6');await at(f.p,'wereld');await press(f.p,'#terug');await at(f.p,'kamp');assert.equal(await real(f.p),false,what+': pictures');await picture(f.p);
   await press(f.p,'[data-naar="boek"]');await at(f.p,'boek');
   await f.p.frameLocator('#boek iframe').locator('#readingNext').click();
   await f.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 7'}).waitFor();
@@ -109,7 +123,7 @@ for(const [n,engine,settings,launch] of [
  }
  // 5. A finger on the things themselves, at 390 x 844: the book opens where it lies, the water beside it does nothing.
  if(three){
-  const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const h=await fresh(browser,{viewport:{width:390,height:844},deviceScaleFactor:.75,isMobile:true,hasTouch:true});
   await h.p.addInitScript(()=>sessionStorage.setItem('soul-binnen-v2','1'));await h.p.goto(root+'/?proef=6');await at(h.p,'kamp');assert(await real(h.p),'the live scene');await h.p.waitForTimeout(1500);
   const finger=async(x,y)=>{assert.equal(await h.p.evaluate(([x,y])=>document.elementFromPoint(x,y).id,[x,y]),'wereld','the scene itself is touched at '+x+', '+y);await h.p.touchscreen.tap(x,y);};
   await finger(90,630);await h.p.waitForTimeout(2500);
@@ -144,10 +158,15 @@ for(const [n,engine,settings,launch] of [
   assert.equal(await s.p.locator('#vlinders a').count(),5);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert(await real(s.p),'a live journey after the change');
   assert.deepEqual(s.errors,[]);await s.ctx.close();
   // the same wait, but the reader stays: the torch tells its whole story
-  const w=await fresh(browser,settings,late(1500));await w.p.goto(root+'/?proef=6',{waitUntil:'commit'});
+  // The same proof-clock as the successful full entrance: the software
+  // renderer's frame time is not the user's elapsed-time benchmark.
+  const w=await fresh(browser,settings,async p=>{await late(1500)(p);await p.addInitScript(()=>{window.coldTrace=[];const track=()=>{const q=window.soulProef,d=document.body?.dataset,v=document.querySelector('#introfilm');if(q&&d){const x={place:d.plek,journey:d.reis||'',mapFocus:q.world.mapFocus,emerge:q.world.emerge,source:q.things.art.get('kaart').m.uniforms.uHas.value,film:!v?.hidden&&v?.currentTime>=(v?.currentSrc.includes('/kaart-') ? .9 : 10.2)};if(JSON.stringify(x)!==JSON.stringify(window.coldTrace.at(-1)))window.coldTrace.push(x);}requestAnimationFrame(track);};requestAnimationFrame(track);});});await w.p.goto(root+'/?proef=10',{waitUntil:'commit'});
   await w.p.locator('#tekst',{hasText:'Er schittert iets in het donker'}).waitFor();await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');
   cold.story={begins:await w.p.evaluate(()=>Math.round(performance.now()))};assert(await w.p.evaluate(()=>window.soulProef.world.night===1&&window.soulProef.world.torch.on),'it begins in the dark with the torch');
-  cold.story.world=await at(w.p,'wereld').then(()=>w.p.evaluate(()=>Math.round(performance.now())));assert(await real(w.p));assert.deepEqual(w.errors,[]);await w.ctx.close();
+  cold.story.world=await at(w.p,'wereld').then(()=>w.p.evaluate(()=>Math.round(performance.now()))).catch(async e=>{throw new Error('Delayed entrance trace '+JSON.stringify(await w.p.evaluate(()=>window.coldTrace)),{cause:e});});
+  const data=await w.p.evaluate(()=>window.coldTrace);console.log('DELAYED_OPENING_TRACE '+n+' '+JSON.stringify(data));
+  assert(data.some(x=>x.place==='kaart'&&x.mapFocus&&x.source===1)&&data.some(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1)||data.some(x=>x.film),'the delayed entrance shows the original map and actual terrain or the genuine recorded map journey');
+  await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan'));assert(await real(w.p),'live world takes over after delayed assets');assert.deepEqual(w.errors,[]);await w.ctx.close();
  }
  for(const [what,prepare,path] of [
   ['stalled',p=>p.route(/terrain\.glb$/,()=>{}),'/?proef=6'],
@@ -155,13 +174,13 @@ for(const [n,engine,settings,launch] of [
   ['no3d',p=>p.addInitScript(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...r){return /webgl/.test(k)?null:g.call(this,k,...r);};}),'/']]){
   const s=await fresh(browser,settings,prepare);await s.p.goto(root+path,{waitUntil:'commit'});cold[what]={};
   if(what!=='no3d'){cold[what].choice=await usable(s.p);const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold[what].camp=Math.round(await camp(s.p)-t);if(what==='missing')await s.p.waitForTimeout(3500);}
-  else cold[what].camp=await camp(s.p);
+  else {cold[what].camp=await at(s.p,'wereld').then(()=>s.p.evaluate(()=>Math.round(performance.now())));await press(s.p,'#terug');await at(s.p,'kamp');}
   assert.equal(await real(s.p),false,what+': pictures');await picture(s.p);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert.equal(await s.p.locator('#vlinders a').count(),12);
   assert.deepEqual(s.errors,[]);await s.ctx.close();
  }
  // No graphics chip, and a browser that does not tell (WebKit never does): one timed frame shows it, and nobody has to choose.
  const k=await fresh(browser,settings,phone?undefined:p=>p.addInitScript(()=>{const g=WebGL2RenderingContext.prototype.getParameter;WebGL2RenderingContext.prototype.getParameter=function(n){return n===37446?'Apple GPU':g.call(this,n);};}));
- k.p.setDefaultTimeout(60000);await k.p.goto(root+'/',{waitUntil:'commit'});cold.hiddenchip={choice:await usable(k.p),camp:await camp(k.p)};
+ k.p.setDefaultTimeout(60000);await k.p.goto(root+'/',{waitUntil:'commit'});cold.hiddenchip={choice:await usable(k.p),camp:await at(k.p,'wereld').then(()=>k.p.evaluate(()=>Math.round(performance.now())))};await press(k.p,'#terug');await at(k.p,'kamp');
  assert(await k.p.evaluate(()=>document.getElementById('vlinders').classList.contains('plat')),'pictures');await picture(k.p);
  await press(k.p,'[data-naar="wereld"]');await at(k.p,'wereld');assert.deepEqual(k.errors,[]);await k.ctx.close();
  console.log('COLD_START '+n+' ms '+JSON.stringify(cold));

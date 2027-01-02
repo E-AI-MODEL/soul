@@ -543,8 +543,22 @@ export function butterflyMaterial(sh: Shared, tex: THREE.Texture) {
       vP = w; vU = uv; vS = i1.z; vE = i1.w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
     }`, /* glsl */ `
     uniform sampler2D uTex; varying vec2 vU; varying float vS, vE; varying vec3 vP;
-    void main(){ float a = texture2D(uTex, vU).r; if (a < .06) discard; float l = smoothstep(.45, .95, a);
-      gl_FragColor = vec4(mix(mix(vec3(1.9, .62, .02), vec3(2.6, .92, .06), uNight), mix(vec3(3.8, 2.0, .18), vec3(5.2, 3.7, 1.15), uNight), l) * (1. + .6 * vE), smoothstep(.05, .28, a) * mix(.90, 1., l) * vS); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    void main(){ float a = texture2D(uTex, vU).r; if (vS < .001) discard; float l = smoothstep(.45, .95, a);
+      vec3 gold = mix(mix(vec3(1.9, .62, .02), vec3(2.6, .92, .06), uNight), mix(vec3(3.8, 2.0, .18), vec3(5.2, 3.7, 1.15), uNight), l) * (1. + .6 * vE);
+      float alpha=smoothstep(.05,.28,a)*mix(.90,1.,l)*vS;
+      if(vS < .999){
+        // A handful of soft, tiny stars inside the wing envelope, held in world space.
+        vec2 grid=vU*vec2(12.,9.), cell=floor(grid), q=fract(grid)-.5;
+        float r=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5);
+        float pulse=4.*vS*(1.-vS), small=.07+.06*r;
+        float core=exp(-dot(q,q)/(small*small))*step(.74,r);
+        float rays=exp(-abs(q.x)*27.-abs(q.y)*10.)+exp(-abs(q.y)*27.-abs(q.x)*10.);
+        float sparkle=pulse*min(1.,core+.22*rays*step(.74,r))*.62;
+        alpha*=smoothstep(r-.18,r+.16,vS);
+        gold=mix(gold,vec3(3.2,2.1,1.0),sparkle);
+        alpha=max(alpha,sparkle*max(.25,smoothstep(.02,.22,a)));
+      }
+      if(alpha<.014)discard; gl_FragColor=vec4(gold,alpha); }`, { transparent: true, depthWrite: false, side: THREE.DoubleSide });
 }
 
 /** dark, still water between the dead trees */

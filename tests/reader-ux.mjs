@@ -19,11 +19,12 @@ try {
   await p.locator('#introfilm').waitFor({state:'visible'});
   await p.waitForFunction(()=>document.querySelector('#introfilm').currentTime>.25);
   await p.screenshot({path:out+'/ux-'+name+'-intro.jpg',type:'jpeg'});
-  await at('kamp'); assert(await p.locator('#introfilm').isHidden());
+  await p.waitForFunction(()=>document.querySelector('#introfilm').currentTime>10.2&&document.querySelector('#introfilm').classList.contains('kaartfilm'));
+  await at('wereld'); assert(await p.locator('#introfilm').isHidden());
   assert(await p.locator('#opnieuw').isVisible());
-  await p.locator('#vlinders [data-naar="wereld"]').click();await at('wereld');
-  const signs=await p.locator('#vlinders a').evaluateAll(a=>a.map(e=>({label:e.getAttribute('aria-label'),opacity:getComputedStyle(e.querySelector('span')).opacity,rect:e.getBoundingClientRect().width})));
-  assert.equal(signs.length,12);assert(signs.every(x=>x.label&&x.opacity==='0'&&x.rect>=44),JSON.stringify(signs));
+  const signs=await p.locator('#vlinders a:visible').evaluateAll(a=>a.map(e=>({label:e.getAttribute('aria-label'),opacity:getComputedStyle(e.querySelector('span')).opacity,rect:e.getBoundingClientRect().width})));
+  assert.equal(signs.length,3); assert.equal(await p.locator('#vlinders a').count(),12);
+  const destinations=new Set();for(let i=0;i<4;i++){const links=await p.locator('#vlinders a:visible').evaluateAll(x=>x.map(e=>e.dataset.naar));assert(links.length<=3);links.forEach(x=>destinations.add(x));await p.locator('#meer').click();}assert.equal(destinations.size,12,'all twelve places remain accessible');assert(signs.every(x=>x.label&&x.opacity==='0'&&x.rect>=44),JSON.stringify(signs));
   const controls=await p.evaluate(()=>{const a=document.querySelector('#terug').getBoundingClientRect(),b=document.querySelector('#opnieuw').getBoundingClientRect();return {backEnd:a.right,replayStart:b.left}});assert(controls.backEnd<=controls.replayStart,'Back and replay must never overlap '+JSON.stringify(controls));
   await p.waitForTimeout(700); await p.screenshot({path:out+'/ux-'+name+'-wereld.jpg',type:'jpeg'});
   await p.locator('#terug').click();await at('kamp');await p.locator('#opnieuw').click();

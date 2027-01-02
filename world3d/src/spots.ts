@@ -5,7 +5,7 @@ const plek = (id: string, name: string, say: string, eye: number[], aim: number[
 const prent = (id: string, name: string, up: string, say: string): Spot => ({ id, name, say, up, kind: 'prent', to: [] });
 /** eye and aim: where one stands and looks; fly: where the butterfly of this place hovers, seen from above, and how far the place reaches around it */
 export const SPOTS: Spot[] = [
-  { id: 'kamp', name: 'Kamp Otterstroom', say: 'Hoor je het bruisende water? Misschien duikt Otis zo tussen de rotsen op.', kind: 'plek', to: ['boek', 'vrienden', 'otis', 'kaart', 'wereld'], fly: [-25, 8.5, 22, 9] },
+  { id: 'kamp', name: 'Kamp Otterstroom', say: 'Hoor je het bruisende water? Misschien duikt Otis zo tussen de rotsen op.', kind: 'plek', to: ['boek', 'otis', 'wereld', 'vrienden', 'kaart'], fly: [-25, 8.5, 22, 9] },
   { id: 'wereld', name: 'De hele wereld', say: 'Achter elke gouden vlinder wacht een nieuwe plek. Welke volg jij?', up: 'kamp', kind: 'plek', to: PLACES },
   plek('spar', 'Spar van Uliya', 'Tussen de takken gloeit een warm licht. Kijk omhoog, daar woont Uliya.', [-5, 6, 15.5], [-16, 6.6, 1.7], [-16.3, 21, 1.8, 6], { close: true }, ['uliya']),
   plek('koningsboom', 'Koningsboom', 'Onder de brede kroon van de Koningsboom is het even stil. Kijk eens hoe ver de takken reiken.', [6.4, 4.7, 15], [9.3, 4.1, -6], [11.4, 14, -5.7, 7], { close: true }, ['lio']),

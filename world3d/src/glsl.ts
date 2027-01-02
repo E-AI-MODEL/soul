@@ -43,6 +43,18 @@ float back(float u){ float s = .9, v = u - 1.; return u <= 0. ? 0. : 1. + (s + 1
 // painting does: every place at its own bearing, in its own order, but low along the horizon.
 float sinkK(vec2 p){ return mix(1., .36, uPlain * smoothstep(27., 44., distance(p, cameraPosition.xz))); }
 vec4 sink(vec4 w){ w.y = mix(min(w.y, 1.3), w.y, sinkK(w.xz)); return w; }
+float skyPoints(vec2 g){
+  vec2 id = floor(g), q = fract(g) - .5; float r = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
+  q += (vec2(fract(r * 57.), fract(r * 91.)) - .5) * .6;
+  return step(.80, r) * (1. - smoothstep(0., .10, length(q))) * (.3 + 1.6 * fract(r * 13.));
+}
+vec3 skyStars(vec2 s, float band, float core, float tier){
+  vec2 j = floor(s), o = fract(s) - .5;
+  float h1 = fract(sin(dot(j, vec2(127.1, 311.7))) * 43758.5), h2 = fract(h1 * 57.3), h3 = fract(h1 * 91.7);
+  o += (vec2(h2, h3) - .5) * .7;
+  float on = step(.90 - (.24 * band + .30 * core) * (.5 + tier * .5), h1), r = .075 + .10 * h3 * h3;
+  return mix(vec3(.55, .72, 1.), vec3(1., .90, .80), step(.8, h2)) * on * (1. - smoothstep(0., r, length(o))) * (.35 + 2.4 * pow(h3, 5.) + band * .5);
+}
 vec3 sky(vec3 d){
   float h = max(d.y, 0.), s = max(dot(d, uSun), 0.);
   vec2 f = d.xz / max(length(d.xz), 1e-4); float side = dot(f, normalize(uSun.xz)) * .5 + .5;
@@ -59,8 +71,13 @@ vec3 sky(vec3 d){
   float evs = pow(s, 90.) * .55 + pow(s, 700.) * .8; c += mix(vec3(1.5, .95, .45) * (pow(s, 7.) * .28 + pow(s, 60.) * .7), vec3(1.5, 1.0, .10) * evs * .6 + vec3(9., 7.5, 4.) * smoothstep(.99958, .99970, s), uDusk);
   if (uNight > .001) { // the deep teal night of the four friends, with a few large stars
     vec3 n = mix(vec3(.012, .070, .115), vec3(.004, .020, .052), smoothstep(0., .55, h));
-    vec2 g = vec2(atan(d.x, -d.z) * 22., d.y * 26.), id = floor(g), q = fract(g) - .5; float r = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
-    q += (vec2(fract(r * 57.), fract(r * 91.)) - .5) * .6; n += vec3(.75, .88, 1.) * step(.80, r) * smoothstep(.10, .0, length(q)) * (.3 + 1.6 * fract(r * 13.)) * smoothstep(.05, .3, h);
+    // Azimuth is undefined at the zenith. A stereographic polar chart is smooth there,
+    // with an overlap that preserves the illustrated lower sky and has no hard seam.
+    float polar = smoothstep(.60, .76, h);
+    float points = 0.;
+    if(polar < 1.) points += (1. - polar) * skyPoints(vec2(atan(d.x, -d.z) * 22., d.y * 26.));
+    if(polar > 0.) points += polar * skyPoints(d.xz * 44. / (1. + h));
+    n += vec3(.75, .88, 1.) * points * smoothstep(.05, .3, h);
     // away from the trees: the last light lies along the horizon and the Milky Way stands above it, as in the picture of the plains
     n = mix(n, mix(vec3(.50, .17, .085), vec3(.085, .045, .15), smoothstep(.0, .13, h)), smoothstep(.30, .0, h) * (1. - uIn));
     vec3 ax = normalize(vec3(.62, .52, .59)); float mw = dot(d, ax), al = atan(dot(d, normalize(cross(ax, vec3(0., 1., 0.)))), dot(d, cross(ax, normalize(cross(ax, vec3(0., 1., 0.))))));
@@ -81,8 +98,14 @@ vec3 sky(vec3 d){
       for (int i = 0; i < 7; i++) { vec2 k = vec2(t, w) - KN[i].xy; float r2 = dot(k, k) * (1. + 1.2 * (q3.g - .5)); KNOTS += KN[i].z * (mix(vec3(.30, .48, 1.5), vec3(.85, .34, 1.15), KN[i].w) * exp(-r2 * 1700.) * .24 + vec3(1.3, 1.15, 1.7) * (exp(-r2 * 30000.) * .7 + exp(-r2 * 160000.) * 3.)); }
       float cl1 = texture2D(uNoise, vec2(t * 3.3, w * 4.7 + .4)).r, cl2 = texture2D(uNoise, vec2(t * 8.3, w * 9.1)).g, clump = smoothstep(.40, .74, cl1 * .58 + cl2 * .48), sp = exp(-pow(w * 24. + (q1.b - .5) * 2.0, 2.)) * smoothstep(.08, .34, t) * (.55 + 1.1 * smoothstep(.2, .5, t));
       float rise = smoothstep(.10, .30, e); p += rise * (band2 * vec3(.006, .030, .15) * (.1 + q1.r) + smoothstep(.02, .30, t) * core * mix(vec3(.10, .22, .85), vec3(.46, .20, .74), smoothstep(.44, .60, q3.b * .5 + q1.g * .5)) * .30 * (.35 + 1.5 * clump) + sp * clump * clump * mix(vec3(.26, .42, 1.35), vec3(.90, .50, 1.15), smoothstep(.46, .66, cl2)) * .40 + KNOTS) * (1. - .6 * dark);
-      for (int i = 0; i < 3; i++) { float k = 74. + 62. * float(i); vec2 s = vec2(az * k, asin(clamp(e, -1., 1.)) * k) + float(i) * 7.3, j = floor(s), o = fract(s) - .5; float h1 = fract(sin(dot(j, vec2(127.1, 311.7))) * 43758.5), h2 = fract(h1 * 57.3), h3 = fract(h1 * 91.7);
-        o += (vec2(h2, h3) - .5) * .7; float on = step(.90 - (.24 * band2 + .30 * core) * (.5 + float(i) * .5), h1), r = .075 + .10 * h3 * h3; p += mix(vec3(.55, .72, 1.), vec3(1., .90, .80), step(.8, h2)) * on * smoothstep(r, .0, length(o)) * (.35 + 2.4 * pow(h3, 5.) + band2 * .5) * smoothstep(.06, .22, e); }
+      // The former asin(clamp(e)) flattened all latitudes above 51.4 degrees into one row.
+      // Keep the illustrated low sky, then crossfade to a true polar chart before that point.
+      for (int i = 0; i < 3; i++) {
+        float k = 74. + 62. * float(i), tier = float(i); vec3 stars = vec3(0.);
+        if (polar < 1.) stars += (1. - polar) * skyStars(vec2(az, asin(clamp(e, -1., 1.))) * k + tier * 7.3, band2, core, tier);
+        if (polar > 0.) stars += polar * skyStars(2. * d.xz * k / (1. + h) + tier * 7.3, band2, core, tier);
+        p += stars * smoothstep(.06, .22, e);
+      }
       n = mix(n, p, uPlain);
     }
     c = mix(c, n, uNight);

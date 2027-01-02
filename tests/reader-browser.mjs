@@ -15,11 +15,11 @@ for (const [name,engine,settings] of [
  // What the page itself says, so that a wait that fails tells where it stood.
  const state=()=>page.evaluate(()=>{const g=document.createElement('canvas').getContext('webgl2'),i=g?.getExtension('WEBGL_debug_renderer_info');return JSON.stringify({place:document.body.dataset.plek,journey:document.body.dataset.reis??'',live3d:document.getElementById('wereld')?.classList.contains('aan'),pictures:document.getElementById('vlinders')?.classList.contains('plat'),code:!!window.SoulWereld,chip:i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):null,seconds:Math.round(performance.now()/100)/10});});
  const at=place=>page.waitForFunction(x=>document.body.dataset.plek===x&&!document.body.dataset.reis,place).catch(async e=>{throw new Error('waiting for '+place+', the page says '+await state().catch(String)+' | '+errors.join(' | '),{cause:e});});
- const follow=async to=>{const a=page.locator('#vlinders [data-naar="'+to+'"]');if(settings.hasTouch)await a.tap();else await a.click();await at(to);};
+ const follow=async to=>{const a=page.locator('#vlinders [data-naar="'+to+'"]');for(let i=0;i<4&&!(await a.isVisible());i++)await page.locator('#meer').click();if(settings.hasTouch)await a.tap();else await a.click();await at(to);};
  // GitHub's machines have no graphics chip. Chromium says so and gets pictures of the scene at once. WebKit calls every chip
  // "Apple GPU": there the entrance starts in 3D, and the page has to notice by itself that it cannot keep up.
  await page.goto(root+'/');
- assert.equal(await page.locator('h1').innerText(),'SOUL');
+ assert.equal(await page.locator('h1').getAttribute('aria-label'),'SOUL');
  await page.waitForFunction(()=>['kamp','wereld'].includes(document.body.dataset.plek)&&!document.body.dataset.reis);
  if(await page.evaluate(()=>document.body.dataset.plek)==='wereld'){await page.locator('#terug').click();}
  await at('kamp');

@@ -76,3 +76,25 @@ body[data-reis] #tekst .caption-close{pointer-events:none}
 body[data-plek=wereld] #opnieuw{left:calc(max(14px,env(safe-area-inset-left)) + 64px);width:52px;height:52px;padding:0;justify-content:center}
 body[data-plek=wereld] #opnieuw span{display:none}
 @media (max-width:600px){body[data-plek=wereld] #opnieuw{left:calc(max(14px,env(safe-area-inset-left)) + 56px);width:44px;height:44px}}
+
+/* A quiet three-dot control changes the group, not the viewpoint. */
+#meer{position:fixed;top:max(14px,env(safe-area-inset-top));right:calc(max(14px,env(safe-area-inset-right)) + 64px);width:52px;height:52px;padding:13px;border-radius:50%;z-index:5;color:#fff4d8;background:#08252b9c;border:1px solid #fff4}
+#meer:hover,#meer:focus-visible{background:#ffe4ae;color:#102328}
+@media (max-width:600px){#meer{width:44px;height:44px;padding:10px;right:calc(max(14px,env(safe-area-inset-right)) + 56px)}}
+
+#vlinders.plat a::before{opacity:var(--cue-alpha,1);transition:opacity .15s linear}
+#vlinders.plat a::after{content:"";position:absolute;inset:9px;pointer-events:none;opacity:var(--cue-spark,0);background:radial-gradient(circle at 23% 29%,#ffe4a8 0 1px,transparent 2.5px),radial-gradient(circle at 65% 18%,#fff5dc 0 1px,transparent 3px),radial-gradient(circle at 77% 52%,#ffe4a8 0 .8px,transparent 2.5px),radial-gradient(circle at 42% 74%,#fff5dc 0 1px,transparent 2.5px),radial-gradient(circle at 17% 62%,#ffe4a8 0 .8px,transparent 2px);transition:opacity .18s linear;filter:drop-shadow(0 0 3px #ffd58a80)}
+
+/* Four names become SOUL. The brand is a brief scene, not persistent UI. */
+#naam{top:26%;height:4em;left:0;right:0;font:500 clamp(2.5rem,8vmin,4.6rem)/1 Georgia,"Times New Roman",serif;letter-spacing:0;text-indent:0;text-shadow:0 0 .30em #f7bd4c33;color:#ffe4b2;pointer-events:none;transition:none}
+#naam .soul-names{position:absolute;left:50%;top:50%;width:0;height:0}
+#naam .soul-name{position:absolute;left:-.38em;top:-.5em;opacity:0;white-space:nowrap;will-change:opacity,transform;transform:translate(-1.4em,0)}
+#naam .soul-name b{font-weight:500;display:inline-block;width:1em;text-align:center;text-shadow:0 0 .35em #eac57c4d}
+#naam .soul-name i{font-style:normal;font-size:.44em;vertical-align:baseline;opacity:var(--tail,1);letter-spacing:.04em;margin-left:-.09em}
+body[data-film] #naam{opacity:1}
+#introfilm.kaartfilm{object-fit:contain;background:#21180e}
+@media (prefers-reduced-motion:reduce){#naam{visibility:hidden}}
+
+#naam .soul-name b{opacity:var(--brand-alpha,1)}
+#naam .soul-name i{opacity:calc(var(--brand-alpha,1)*var(--tail,1))}
+#naam .soul-name::after{content:"";position:absolute;inset:-.14em -.1em -.08em;width:1.2em;pointer-events:none;opacity:var(--brand-spark,0);background:radial-gradient(circle at 23% 29%,#ffe4a8 0 1px,transparent 2.5px),radial-gradient(circle at 65% 18%,#fff5dc 0 1px,transparent 3px),radial-gradient(circle at 77% 52%,#ffe4a8 0 .8px,transparent 2.5px),radial-gradient(circle at 42% 74%,#fff5dc 0 1px,transparent 2.5px),radial-gradient(circle at 17% 62%,#ffe4a8 0 .8px,transparent 2px);filter:drop-shadow(0 0 3px #ffd58a80)}
