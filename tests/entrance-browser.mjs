@@ -70,13 +70,13 @@ for(const [n,engine,settings,launch] of [
  await b.p.waitForTimeout(500);await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-kamp.jpg'});
  // A second visit in the same tab goes straight to the camp.
  await b.p.goto(root+'/404.html');await b.p.goto(root+'/?proef=6');
- await b.p.waitForFunction(()=>document.body.dataset.plek==='kamp'||!document.getElementById('verder').hidden);
+ await b.p.waitForFunction(()=>!!document.body.dataset.plek);
  assert.equal(await b.p.evaluate(()=>document.body.dataset.plek),'kamp','no entrance on return');
  assert.deepEqual(b.errors,[]);await b.ctx.close();
 
  // 3. It can be skipped, by touch and by keyboard.
  if(three){
-  const c=await fresh(browser,settings);await c.p.goto(root+'/?proef=1');await c.p.locator('#verder').waitFor({state:'visible'});
+  const c=await fresh(browser,settings);await c.p.goto(root+'/?proef=1');await c.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');await c.p.locator('#verder').waitFor({state:'visible'});
   if(phone)await c.p.locator('#verder').tap();else await c.p.keyboard.press('Escape');
   await at(c.p,'kamp');await c.ctx.close();
  }
@@ -104,10 +104,15 @@ for(const [n,engine,settings,launch] of [
   await h.p.frameLocator('#boek iframe').locator('#readingNext').tap();
   await h.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
   await h.p.goBack();await at(h.p,'kamp');await h.p.waitForTimeout(1500);
+  // Swipe and pinch after the book. Playwright has no touch moves for WebKit, so these are pointer events made by the test; the Chromium part in world3d/test uses real touch input.
+  const hands=await h.p.evaluate(()=>{const c=document.getElementById('wereld'),l=()=>({...window.soulProef.route.look}),keep=c.setPointerCapture;c.setPointerCapture=()=>{};const f=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===71,button:type==='pointermove'?-1:0,buttons:1,clientX:x,clientY:y,bubbles:true}));
+   const a=l();f('pointerdown',71,300,430);for(let x=280;x>90;x-=38)f('pointermove',71,x,430);f('pointerup',71,110,430);const b=l();
+   f('pointerdown',71,180,430);f('pointerdown',72,210,430);for(let q=10;q<=90;q+=20){f('pointermove',71,180-q,430);f('pointermove',72,210+q,430);}f('pointerup',71,90,430);f('pointerup',72,300,430);const z=l();c.setPointerCapture=keep;Object.assign(window.soulProef.route.look,a);return {yaw:b.yaw-a.yaw,zoom:z.zoom-b.zoom};});
+  assert(Math.abs(hands.yaw)>.05&&hands.zoom>.1,'swipe and pinch work after the book '+JSON.stringify(hands));await h.p.waitForTimeout(900);
   const spot=await h.p.locator('#vlinders [data-naar="wereld"]').evaluate(e=>{const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,free:e.contains(document.elementFromPoint(x,y))};});
   assert(spot.free,'the closed book lets go of the scene');await h.p.touchscreen.tap(spot.x,spot.y);await at(h.p,'wereld');
   assert.deepEqual(h.errors,[]);await h.ctx.close();
-  console.log('ENTRANCE_TOUCH '+n+': water 90,630 nothing; book 89,765 opens; butterfly after the book');
+  console.log('ENTRANCE_TOUCH '+n+': water 90,630 nothing; book 89,765 opens; swipe '+hands.yaw.toFixed(2)+' and pinch '+hands.zoom.toFixed(2)+' after it; butterfly after the book');
  }
  // 6. Cold start. What the reader can do first must not wait for the 3D scene, whatever happens to its files.
  const camp=p=>at(p,'kamp').then(()=>p.evaluate(()=>Math.round(performance.now())));

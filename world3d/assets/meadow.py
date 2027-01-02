@@ -53,7 +53,7 @@ def spray(seed):
         dr.line([(x - S * .05, S * (.33 + .10 * math.sin(q * 3 + seed))), (x, y)], fill=(92, 66, 40, 255), width=8); at.append((x, y, math.pi / 2 - (q - .5) * 1.5 + rng.normal(0, .45)))
     at = [at[k] for k in rng.permutation(len(at))]; at.sort(key=lambda p: -p[1] + rng.normal(0, 60))
     for i, (x, y, a) in sorted(enumerate(at), key=lambda q: -q[0]):   # outer leaves behind, inner ones on top
-        palmate(dr, rng, x, y, a, S * rng.uniform(.12, .17), .34 + .52 * (1 - i / 24))
+        palmate(dr, rng, x, y, a, S * rng.uniform(.12, .17), .50 + .50 * (1 - i / 24))
     return im
 
 
@@ -82,7 +82,7 @@ def grass(seed, yellow=0):
     """a stand of fine blades that bend to all sides, the front ones lighter"""
     rng = np.random.default_rng(seed); im = Image.new("RGBA", (S, S), (0, 0, 0, 0)); dr = ImageDraw.Draw(im); n = 210
     for i in range(n):
-        q = i / n; x = S * rng.uniform(.03, .97); b = rng.normal(0, .42); h = S * rng.uniform(.38, .96) * (1 - .35 * q) * (1 - 1.1 * abs(x / S - .5) ** 2); w = rng.uniform(5, 11); l = .30 + .58 * q + rng.uniform(-.08, .10)
+        q = i / n; x = S * rng.uniform(.03, .97); b = rng.normal(0, .42); h = S * rng.uniform(.38, .96) * (1 - .35 * q) * (1 - .80 * abs(x / S * 2 - 1) ** 2.2); w = rng.uniform(5, 11); l = .30 + .58 * q + rng.uniform(-.08, .10)
         t = np.linspace(0, 1, 9); p = [(x + b * h * .6 * k ** 1.8, S - h * k * (1 - .16 * abs(b) * k)) for k in t]
         for k in range(8):
             s = l * (.45 + .68 * t[k]); c = tuple(int(255 * min(1, s * f)) for f in (.97, 1, .62)) + (255,)
@@ -109,11 +109,11 @@ def quv(cell, u, v):
 SOLID = (.75, .985)   # a spot of the grass cell that is always covered
 
 
-def blades(seed, n=17, wide=.42, segs=3):
+def blades(seed, n=17, wide=.42, segs=3, fat=1.0):
     rng = np.random.default_rng(seed); m = Mesh()
     for i in range(n):
         a, d = rng.uniform(0, 6.28), wide * math.sqrt(rng.random()); b = np.array([math.cos(a) * d, 0, math.sin(a) * d]); t = rng.uniform(0, 6.28); out = np.array([math.cos(t), 0, math.sin(t)]); side = np.array([-out[2], 0, out[0]])
-        h = rng.uniform(.55, 1.05); w = rng.uniform(.016, .030); bend = rng.uniform(.10, .42); P, N, C = [], [], []
+        h = rng.uniform(.55, 1.05); w = rng.uniform(.016, .030) * fat; bend = rng.uniform(.10, .42); P, N, C = [], [], []
         for s in range(segs + 1):
             q = s / segs; c = b + out * bend * h * q ** 1.9 + np.array([0, h * q * (1 - .22 * bend * q) - .04 * (s == 0), 0]); k = w * (1 - q ** 1.6)
             for e in ((-1, 1) if s < segs else (0,)):
@@ -192,9 +192,9 @@ def great_tree(seed=6):
                 b = np.array(b, float); q3 = at + (b[:, [0]] * M[:, 0] + b[:, [2]] * M[:, 1] + b[:, [1]] * M[:, 2]) / hi * ln
                 if not all(free(x) for x in q3[::2]):
                     continue
-                tube(wood, q3[::2] if len(q3) > 4 else q3, np.maximum(b[:, 3][::2] if len(q3) > 4 else b[:, 3], .0) / hi * ln * 1.0 + .006, 4, (.6, 0, .2, 1), 1.2, 1); tips.append((q3[-1], n)); tips.append((q3[len(q3) // 2], n))
+                tube(wood, q3[::2] if len(q3) > 4 else q3, np.maximum(b[:, 3][::2] if len(q3) > 4 else b[:, 3], .0) / hi * ln * 1.0 + .006, 3, (.6, 0, .2, 1), 1.2, 1); tips.append((q3[-1], n)); tips.append((q3[len(q3) // 2], n))
     hand = []
-    for (x, y, d) in ((300, 48, -1.7), (322, 62, -1.7), (286, 40, -1.6), (262, 44, -1.5), (272, 112, .7), (290, 104, .7), (254, 90, .6), (236, 84, .5), (284, 118, .7), (374, 18, 3.0), (396, 30, 3.0), (414, 36, 3.1), (350, 18, 2.8), (388, 56, 3.0), (330, 30, 2.7), (306, 12, 2.5), (200, 22, 1.5), (230, 14, 2.0), (262, 20, 2.1), (284, 26, 2.3), (170, 34, 1.2), (215, 36, 1.3), (246, 32, -1.3), (276, 60, -1.6), (222, 78, .4), (262, 104, .6)):
+    for (x, y, d) in ((300, 48, -1.7), (322, 62, -1.7), (286, 40, -1.6), (262, 44, -1.5), (272, 112, .7), (290, 104, .7), (254, 90, .6), (236, 84, .5), (284, 118, .7), (374, 18, 3.0), (396, 30, 3.0), (414, 36, 3.1), (350, 18, 2.8), (388, 56, 3.0), (330, 30, 2.7), (306, 12, 2.5), (200, 22, 1.5), (230, 14, 2.0), (262, 20, 2.1), (284, 26, 2.3), (170, 34, 1.2), (215, 36, 1.3), (246, 32, -1.3), (276, 60, -1.6), (222, 78, .4), (262, 104, .6), (320, 44, -1.6), (338, 52, -1.5), (344, 24, 2.7), (362, 38, 2.9), (378, 44, 3.0), (306, 58, -1.7), (322, 20, 2.6), (366, 60, 3.0)):
         hand += [] if x > 385 else [(painted((x + rng.uniform(-7, 7)) / 768, (y + rng.uniform(-5, 5)) / 512, Z + d + o), 9) for o in (-.2, .1)]
     ends = np.concatenate([P[len(P) // 2:] for P, _ in lines[:3]])
     for c, _ in hand[::2]:   # every spray hangs on a twig of a painted limb
@@ -224,7 +224,7 @@ def records(x, z, size, rng, turn=None):
 def sow():
     rng = np.random.default_rng(11); river, _ = L.river3(L.RIVER)[:, [0, 2]], 0; swamp = L.SWAMP; out = {}
     def dry(x, z):
-        d, _ = polyline_dist(x[None], z[None], river); return (d[0] > 1.25) & (ground(x, z) > .55) & (ground(x, z) < 3.4) & (np.hypot(x - KING[0], z - KING[1]) > .9) & (np.hypot((x - swamp[0]) / 1.9, z - swamp[1]) > 8)
+        d, _ = polyline_dist(x[None], z[None], river); return (d[0] > 1.25) & (ground(x, z) > .55) & (ground(x, z) < 3.4) & (np.hypot(x - KING[0], z - KING[1]) > .9) & (np.hypot((x - swamp[0]) / 1.9, z - swamp[1]) > 17)
     def ring(c, r0, r1, n, pw=.5):
         r = r0 + (r1 - r0) * rng.random(n) ** pw; a = rng.uniform(0, 2 * np.pi, n); x, z = c[0] + np.cos(a) * r, c[1] + np.sin(a) * r; k = dry(x, z); return x[k], z[k]
     day = np.array([6.4, 15.0]); TALL = EYE - F * 3
@@ -252,4 +252,4 @@ def sow():
 
 if __name__ == "__main__":
     atlas(); sow()
-    lf, wd = great_tree(); save_meshes("meadow", {"gras.leaf": blades(1, 13), "halm.leaf": stand("grass", 2, .4, 1.5), "halmL.leaf": stand("grass", 1, .4, 1.7), "viool.leaf": stand("violet", 3, .2), "lelie.leaf": strap(2), "nacht.leaf": lf, "nacht.wood": wd})
+    lf, wd = great_tree(); save_meshes("meadow", {"gras.leaf": blades(1, 13, segs=2), "grasL.leaf": blades(4, 7, segs=2, fat=1.6), "halm.leaf": stand("grass", 2, .4, 1.5), "halmL.leaf": stand("grass", 1, .4, 1.7), "viool.leaf": stand("violet", 3, .2), "lelie.leaf": strap(2), "nacht.leaf": lf, "nacht.wood": wd})

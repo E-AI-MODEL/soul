@@ -47,6 +47,9 @@ export function landMaterial(sh: Shared, own: Shared) {
       alb *= 1. + ((g1 - .5) * 1.0 + (g2 - .5) * 1.5 * near) * (.35 + .65 * near);
       // bare rock gets its own grain on steep faces, where a texture from above would smear
       vec3 gn = normalize(cross(dFdx(vP), dFdy(vP))); float st = smoothstep(.86, .60, abs(gn.y)) * smoothstep(1.2, 3., vP.y);
+      // the ground close by is earth and short growth, not a colour: small hollows that take light and shade, blades and grit in them
+      float cl = smoothstep(22., 5., d) * (1. - st), fine = 0., hollow = 0.; if (cl > .01) { vec2 q = vP.xz, s = uSun.xz * .035; fine = texture2D(uGround, q * .93).r; float f2 = texture2D(uGround, q.yx * 2.7).g; hollow = (fine - texture2D(uGround, (q + s) * .93).r) * 3.2 + (f2 - texture2D(uGround, (q.yx + s.yx * .4) * 2.7).g) * 1.6;
+        float green = smoothstep(.50, .66, texture2D(uNoise, q * .17).r * .55 + fine * .45); alb *= 1. + cl * (clamp(hollow, -.5, .5) + (f2 - .5) * .5); alb = mix(alb, alb * vec3(.62, .96, .60), cl * green * .55); }
       vec3 tw = pow(abs(gn), vec3(3.)); tw /= tw.x + tw.y + tw.z;
       vec3 e1 = uSun * .30; vec3 pe = vP + e1;
       float rk = texture2D(uRock, vP.zy * .085).r * tw.x + texture2D(uRock, vP.xz * .085).r * tw.y + texture2D(uRock, vP.xy * .085).r * tw.z;
@@ -179,7 +182,7 @@ export function meadowMaterial(sh: Shared, tex: THREE.Texture, land: THREE.IUnif
       float solid = step(.99, vC.a) * step(abs(vU.x - .75) + abs(vU.y - .985), .004), tip = vC.r, l = mix(dot(t.rgb, vec3(.35, .5, .15)) * 1.15, mix(.50, .95, vC.b), solid), petal = smoothstep(.02, .14, t.b - t.g) * (1. - solid);
       vec3 N = normalize(vN), Vw = normalize(cameraPosition - vP), day = lin(vG) * mix(.45, 1.5, tip * l) * mix(vec3(.86, 1.06, .80), vec3(1.10, 1.02, .9), vI.x), night = mix(vec3(.022, .036, .008), mix(vec3(.19, .215, .022), vec3(.34, .27, .035), vI.x * .7 + .3 * vC.b), tip * l);
       ${kind === 'strap' ? 'day = mix(lin(vec3(.20, .36, .08)), lin(vec3(.52, .62, .16)), tip * vC.b); night = mix(vec3(.020, .045, .010), vec3(.20, .24, .020), tip * (.35 + .65 * vC.b));' : ''}
-      vec3 flo = lin(t.rgb) * vec3(.64, .74, .88), c = mix(day, flo, petal) * (SUNC * (.30 + .70 * sat(dot(N, uSun))) * vI.z + amb(.7)) * mix(.55, 1., tip);
+      vec3 flo = lin(t.rgb) * vec3(.62, .56, .92), c = mix(day, flo, petal) * (SUNC * (.30 + .70 * sat(dot(N, uSun))) * vI.z + amb(.7)) * mix(.55, 1., tip);
       if (uPlain > .001) { float p = pool(vP), d = distance(vP, cameraPosition), side = .5 + .5 * sat(dot(N, uLast)); vec3 al = mix(mix(night, vec3(.115, .115, .100), .6 * smoothstep(7., 18., d)), flo * 1.25, petal), lit = al * (amb(.8) * 1.7 + vec3(.62, .58, .80) * smoothstep(6., 18., d)) * tip + al * mix(vec3(3.6, 2.15, .62), vec3(1.9, 1.5, 1.7), petal) * (.055 + 1.45 * p) * (.25 + .75 * tip) * side * smoothstep(36., 8., d) + al * vec3(1.6, 1.1, .12) * pow(sat(dot(-Vw, normalize(uGlow + vec3(0., .25, 0.)))), 3.) * tip * tip * (.20 + 1.1 * p) + flo * petal * vec3(.34, .20, .40) * .55;
         c = mix(c, lit, uPlain); }
       c += torch(vP, N, day);

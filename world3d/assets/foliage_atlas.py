@@ -26,8 +26,14 @@ def leaf(dr, x, y, a, ln, wd, lum, warm=0.0, curl=0.0, vein=True):
         l = max(0, min(1.15, l))
         return tuple(int(max(0, min(255, 255 * v))) for v in (l * (0.93 + 0.16 * warm), l, l * (0.80 - 0.22 * warm)))
     light = 0.10 * (1 if sa * 0.6 - ca * 0.2 < 0 else -1)
-    dr.polygon(up + mid[::-1], fill=c(lum + light) + (255,))
-    dr.polygon(lo + mid[::-1], fill=c(lum - light) + (255,))
+    # brushed from the stalk to the tip: deep where it starts, light along the edge that catches the sun
+    dr.polygon(up + lo[::-1], fill=c(lum - .05) + (255,))
+    for k in range(10):
+        g = -.15 + .27 * (k / 9) ** .8
+        for e, s in ((up, light), (lo, -light)):
+            dr.polygon([mid[k], mid[k + 1], e[k + 1], e[k]], fill=c(lum + s + g) + (255,))
+            if vein and wd > 14 and k % 2 and k < 9:
+                dr.line([mid[k], tuple(.25 * a + .75 * b for a, b in zip(mid[k + 1], e[k + 1]))], fill=c(lum + s + g + .09) + (255,), width=3)
     if vein:
         dr.line(mid, fill=c(lum + 0.16) + (255,), width=max(2, int(wd * 0.10)))
 
@@ -133,7 +139,7 @@ def tuft():
     return im
 
 
-CELLS = [cluster(3, 190, 150, .30), cluster(8, 150, 185, .34), conifer(), frond(3, True), frond(4, False), cluster(15, 420, 74, .32, .42), flowers(), tuft()]
+CELLS = [cluster(3, 290, 118, .31), cluster(8, 230, 140, .33), conifer(), frond(3, True), frond(4, False), cluster(15, 420, 74, .32, .42), flowers(), tuft()]
 
 
 def main():

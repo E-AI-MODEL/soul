@@ -25,7 +25,7 @@ def curve(a, b, sag, n=6, wob=0.0, seed=0):
     return p
 
 
-def crown(leaf, wood, clumps, cell, cards, size, seed, center, hull=True, branch_from=None, br=.012, tint=(.2, .8), sub=0):
+def crown(leaf, wood, clumps, cell, cards, size, seed, center, hull=True, branch_from=None, br=.012, tint=(.2, .8), sub=0, core=.74):
     """leaf masses on branches. The dark hull inside each mass keeps the sky from shining through."""
     rng = np.random.default_rng(seed)
     center = np.asarray(center, float)
@@ -46,8 +46,8 @@ def crown(leaf, wood, clumps, cell, cards, size, seed, center, hull=True, branch
             tube(wood, curve(b0, c, (0, -.10 * np.linalg.norm(c - b0), 0), 4), np.linspace(br * 1.6, br * .5, 4), 5, (.45, 0, 0, .5), 3, 1)
         if hull:
             V, F = ico(sub)
-            P = c + V * r * .74 * np.array([1, .88, 1])
-            leaf.add(P, [nrm(p) for p in P], cuv(cell, .5 + .15 * V[:, 0], .5 + .15 * V[:, 2]), [(ao(p) * .55, .35, tn, 1) for p in P], F)
+            P = c + V * r * core * np.array([1, .88, 1])
+            leaf.add(P, [nrm(p) for p in P], cuv(cell, .5 + (.27 if core < .7 else .15) * V[:, 0], .5 + (.27 if core < .7 else .15) * V[:, 2]), [(ao(p) * (.34 if core < .7 else .55), .35, tn, 1) for p in P], F)
         for i in range(cards):
             y = 1 - (i + .5) / cards * 1.62
             a = i * 2.39996 + rng.uniform(-.4, .4)
@@ -74,7 +74,7 @@ def broad(hi, seed=1, wide=False, cell="leafA"):
         q = (i + .5) / (n - 1); y = .80 - 1.45 * q; a = i * 2.39996 + seed + rng.uniform(-.3, .3)
         s = math.sqrt(max(.08, 1 - y * y)) * rng.uniform(.70, 1.20)
         cl.append(((math.cos(a) * R * s, cy + y * H * (1 if y > 0 else .60) + rng.uniform(-.03, .03), math.sin(a) * R * s), rng.uniform(.085, .15) * (1.0 if not wide else 1.06)))
-    crown(leaf, wood, cl, cell, 14 if hi else 6, 1.42 if hi else 1.75, seed, (0, cy - .14, 0), branch_from=(lambda c: (lean[0] * .5, h0 + .12 * (c[1] - .4), lean[1] * .5)) if hi else None, br=.014, sub=1 if hi else 0)
+    crown(leaf, wood, cl, cell, 23 if hi else 6, 1.16 if hi else 1.75, seed, (0, cy - .14, 0), branch_from=(lambda c: (lean[0] * .5, h0 + .12 * (c[1] - .4), lean[1] * .5)) if hi else None, br=.014, sub=1 if hi else 0, core=.63 if hi else .74)
     return leaf, wood
 
 
@@ -82,7 +82,7 @@ def shrub(hi, seed, cell="leafB"):
     rng = np.random.default_rng(seed)
     leaf = Mesh()
     cl = [((0, .52, 0), .44)] + [((math.cos(a) * .46, .32 + rng.uniform(-.05, .1), math.sin(a) * .46), rng.uniform(.28, .40)) for a in (seed, seed + 2.2, seed + 4.1)]
-    crown(leaf, None, cl if hi else cl[:3], cell, 15 if hi else 5, 1.4, seed, (0, .1, 0), sub=1 if hi else 0)
+    crown(leaf, None, cl if hi else cl[:3], cell, 26 if hi else 6, 1.02 if hi else 1.3, seed, (0, .1, 0), sub=1 if hi else 0, core=.60 if hi else .74)
     return leaf
 
 

@@ -111,9 +111,9 @@ export class World {
   private meadow(lot: Lot, leaf: THREE.Texture, all: Uint16Array, o: Sown) {
     const sh = this.sh, bark = this.tex.get('schors.webp')!, land = { value: this.tex.get('land-kleur.webp')! }; for (const [k, v] of [['uGlow', o.glow], ['uWay', o.way], ['uAlong', o.along], ['uLast', o.last], ['uPool', o.pool]] as const) (sh[k].value as THREE.Vector3).set(...(v as [number, number, number])); this.pool.set(...(o.pool as [number, number, number]));
     const form = (n: string, material: THREE.ShaderMaterial): Form => { const p = lot.get(n)!; material.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return { geometry: p.geometry, matrix: p.node.matrixWorld, material }; }, rec = (k: string) => all.subarray(o.plants[k][0] * 8, (o.plants[k][0] + o.plants[k][1]) * 8), M_ = (k: 'grass' | 'flower' | 'strap') => M.meadowMaterial(sh, leaf, land, this.uB, k);
-    this.flock.add(rec('gras'), [{ from: 0, name: 'gras', forms: [form('gras.leaf', M_('grass'))] }], 95); this.flock.add(rec('halm'), [{ from: 0, name: 'halm', forms: [form('halm.leaf', M_('grass'))] }, { from: 60, name: 'halmL', forms: [form('halmL.leaf', M_('grass'))] }], 190);
+    this.flock.add(rec('gras'), [{ from: 0, name: 'gras', forms: [form('gras.leaf', M_('grass'))] }, { from: 13, name: 'grasL', forms: [form('grasL.leaf', M_('grass'))] }], 95); this.flock.add(rec('halm'), [{ from: 0, name: 'halm', forms: [form('halm.leaf', M_('grass'))] }, { from: 60, name: 'halmL', forms: [form('halmL.leaf', M_('grass'))] }], 190);
     this.flock.add(rec('viool'), [{ from: 0, name: 'viool', forms: [form('viool.leaf', M_('flower'))] }], 160); this.flock.add(rec('lelie'), [{ from: 0, name: 'lelie', forms: [form('lelie.leaf', M_('strap'))] }], 60);
-    this.flock.add(rec('nacht'), [{ from: 0, name: 'nacht', forms: [form('nacht.leaf', M.leafMaterial(sh, leaf, [.25, .26, .07], [.74, .66, .18], { hour: 2 })), form('nacht.wood', M.barkMaterial(sh, bark, [.25, .20, .18], [.68, .55, .46], 1.1, 2))] }]);
+    this.flock.add(rec('nacht'), [{ from: 0, name: 'nacht', forms: [form('nacht.leaf', M.leafMaterial(sh, leaf, [.30, .26, .07], [.84, .68, .18], { hour: 2 })), form('nacht.wood', M.barkMaterial(sh, bark, [.25, .20, .18], [.68, .55, .46], 1.1, 2))] }]);
   }
 
   /** the camp arrives later, while the reader is still looking at the land */
