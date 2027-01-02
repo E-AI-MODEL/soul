@@ -30,6 +30,7 @@ function perfSample(real:number,now:number) {
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), ease = (x: number) => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); }, wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const store = { get: () => { try { return sessionStorage.getItem('soul-binnen-v2'); } catch { return null; } }, set: () => { try { sessionStorage.setItem('soul-binnen-v2', '1'); } catch { /* private window */ } } };
 const fromUrl = () => { const id = location.hash.slice(1); return spot(id) ? id : 'kamp'; };
+const bestemming=(id:string)=>spot(id)?.kind==='ruimte'?'/sterrenwereld/?van=heelal':'#'+id;
 
 let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, intro: EntranceClass, rest: Promise<void> | null = null;
 let flat = false;                       // true: pictures of the same places, with the same butterflies
@@ -77,8 +78,8 @@ function state() {
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
   const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat); links.clear(); cueKey = ''; cuePage = 0; hot=''; cueSince=performance.now(); cueFade=0; cueAlphaKey='';
-  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.setAttribute('aria-label', n.textContent); a.append(n); links.set(to,a);
-    a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); }; a.onpointerenter = () => { hot = to; run(); }; a.onpointerleave = a.onblur = () => { if (hot === to) hot = ''; run(); };
+  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = bestemming(to); a.dataset.naar = to; n.textContent = spot(to)!.name; a.setAttribute('aria-label', n.textContent); a.append(n); links.set(to,a);
+    a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey || spot(to)?.kind==='ruimte') return; e.preventDefault(); go(to); }; a.onpointerenter = () => { hot = to; run(); }; a.onpointerleave = a.onblur = () => { if (hot === to) hot = ''; run(); };
     a.onfocus = () => { hot = to; if (!flat && a.matches(':focus-visible')) { swing.to = route.toward(to, here); run(); } }; return a; }));
   chooseCues(); updateCueOpacity(0);
   if (had) verhaal.focus({ preventScroll: true });
@@ -108,8 +109,8 @@ function closePlaces(restore=true){if(plekkenMenu.hidden)return;const had=plekke
 function openPlaces(){
   if(meer.hidden)return;
   vlinderWissel.hidden=(spot(here)?.to.length??0)<=CUE_LIMIT;
-  plekkenLinks.replaceChildren(...menuPlaces(here).map(id=>{const a=document.createElement('a');a.href='#'+id;a.dataset.naar=id;a.textContent=spot(id)!.name;
-    a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();closePlaces(false);go(id);};return a;}));
+  plekkenLinks.replaceChildren(...menuPlaces(here).map(id=>{const a=document.createElement('a');a.href=bestemming(id);a.dataset.naar=id;a.textContent=spot(id)!.name;
+    a.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||spot(id)?.kind==='ruimte')return;e.preventDefault();closePlaces(false);go(id);};return a;}));
   plekkenMenu.hidden=false;meer.setAttribute('aria-expanded','true');meer.setAttribute('aria-label','Andere plekken sluiten');
   updateCueOpacity(1);if(flat)lay();else{draw(0);run();}
   plekkenLinks.querySelector('a')?.focus({preventScroll:true});
@@ -153,6 +154,7 @@ const most = () => 3;
 // ---- getting somewhere
 async function go(id: string, push = true) {
   closePlaces(false);
+  if(spot(id)?.kind==='ruimte'){location.assign(bestemming(id));return;}
   // During a map film, Back must be able to cancel the flight even when the
   // underlying camp is still the current place. History traversal never pushes.
   if (filmRunning) { if(id===goal)return; stopFilm();filmMapOnly=false;if(push)history.pushState(null,'',id==='kamp'?location.pathname+location.search:'#'+id);if(flat){goal=id;state();await picture(id);}else enter(id);return; }
@@ -227,7 +229,7 @@ async function picture(id: string) {
 const ART: Record<string, string> = { vrienden: '/assets/reader/four-friends-landscape-1536.webp', otis: '/assets/camp.webp', uliya: '/assets/owlscene.webp', lio: '/assets/lionstars.webp', stoffel:'/assets/allfour.webp' };
 function lay() {
   if (!flat) return; const k = upright.matches ? 'staand' : 'liggend', [w, h] = upright.matches ? [750, 1400] : [1500, 1000], m = Math.max(innerWidth / w, innerHeight / h), all = spots?.[here]?.[k] ?? [];
-  const visible = chooseCues(); const pins=(spot(here)?.to ?? []).filter(id=>visible.has(id)).map((id, i) => { const q = all.find(c => c.id === id) ?? { x: .5, y: .2 + i * .12 }; return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; });
+  const visible = chooseCues(); const pins=(spot(here)?.to ?? []).filter(id=>visible.has(id)).map((id, i) => { const q = all.find(c => c.id === id) ?? (here==='heelal'?id==='zonnestelsel'?{x:.59,y:.38}:{x:.4,y:.64}:{ x: .5, y: .2 + i * .12 }); return { id, x: clamp(((q.x - .5) * w * m + innerWidth / 2) / innerWidth, .10, .90), y: clamp(((q.y - .5) * h * m + innerHeight / 2) / innerHeight, .12, .80) }; });
   place(here==='wereld'?separate(pins,innerWidth,innerHeight):pins);
 }
 /** the reader goes in while the 3D scene is still on its way: pictures at once, the live scene later */
@@ -282,6 +284,7 @@ function noWorld() {
 
 // ---- 3D
 async function start() {
+  if(spot(fromUrl())?.kind==='ruimte'){location.replace(bestemming(fromUrl()));return;}
   const first = fromUrl(), replay = new URLSearchParams(location.search).get('intro') === '1', straight = first !== 'kamp' || (!replay && !!store.get()) || calm.matches; if (replay) { const u = new URL(location.href); u.searchParams.delete('intro'); history.replaceState(null, '', u.pathname + u.search + u.hash); } state();
   if (straight && !proef) enter(calm.matches && first === 'kaart' ? 'wereld' : first); // no entrance this time: nothing to wait for
   else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat && !filmRunning) caption('Er schittert iets in het donker…'); }, 800);
@@ -389,6 +392,7 @@ terug.addEventListener('click', back); introSkip.addEventListener('click', e => 
 stil.addEventListener('click', () => { if (paused) unpause(); else { paused = true;updateCueOpacity(1); stil.setAttribute('aria-pressed', 'true'); stil.lastElementChild!.textContent = 'Ga verder'; } run(); });
 addEventListener('popstate', () => go(fromUrl(), false)); addEventListener('hashchange', () => go(fromUrl(), false));
 let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = window.setTimeout(() => { fit(); if (flat) lay(); else if (world) { draw(0); run(); } }, 60); });
+addEventListener('pagehide',()=>{cancelAnimationFrame(raf);raf=0;});
 document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (canvas.classList.contains('aan')) run(); });
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); noWorld(); }); calm.addEventListener('change', () => { if (calm.matches && filmRunning) finishFilm(); else if(calm.matches&&(openingTour||t0>=0))end();state(); });
 setInterval(()=>{if(flat)tickCues();},120);

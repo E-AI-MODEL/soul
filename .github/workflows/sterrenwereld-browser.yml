@@ -1,0 +1,32 @@
+name: SOUL space route browsers
+on:
+  pull_request:
+    paths:
+      - 'world3d/src/sterren.mjs'
+      - 'world3d/src/space-*.mjs'
+      - 'world3d/src/spots.ts'
+      - 'world3d/src/app.ts'
+      - 'source/public/sterrenwereld/**'
+      - 'tests/sterrenwereld*'
+      - '.github/workflows/sterrenwereld-browser.yml'
+permissions:
+  contents: read
+jobs:
+  space:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 scripts/build.py && python3 scripts/validate.py
+      - run: node --test tests/sterrenwereld.test.mjs
+      - run: npm install --no-save --ignore-scripts playwright@1.58.2
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node tests/sterrenwereld-browser.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: SOUL-sterrenwereld-frames
+          path: sterrenwereld-screenshots/
+          if-no-files-found: warn
+          retention-days: 30

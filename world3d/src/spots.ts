@@ -1,5 +1,5 @@
 /** The places a reader can be and what can be reached from there. Plain data: the pictures for devices without 3D use it too. */
-export interface Spot { id: string; name: string; say: string; up?: string; kind: 'plek' | 'prent' | 'kaart' | 'boek'; to: string[]; eye?: number[]; aim?: number[]; fly?: number[]; fov?: number; night?: number; dusk?: number; plain?: number; close?: boolean; /** for a tall screen */ tall?: { eye: number[]; aim: number[]; fov: number } }
+export interface Spot { id: string; name: string; say: string; up?: string; kind: 'plek' | 'prent' | 'kaart' | 'boek' | 'ruimte'; to: string[]; eye?: number[]; aim?: number[]; fly?: number[]; fov?: number; night?: number; dusk?: number; plain?: number; close?: boolean; /** for a tall screen */ tall?: { eye: number[]; aim: number[]; fov: number } }
 const PLACES = ['kamp', 'spar', 'heelal', 'koningsboom', 'borealis', 'telios', 'berg-en-dal', 'runevaar', 'moeras', 'grus', 'sculptor', 'eloria', 'tualu'];
 const plek = (id: string, name: string, say: string, eye: number[], aim: number[], fly: number[], hour: { night?: number; dusk?: number; plain?: number; close?: boolean; tall?: Spot['tall'] } = {}, to: string[] = [], fov = 50): Spot => ({ id, name, say, up: 'wereld', kind: 'plek', eye, aim, fly, to, fov, ...hour });
 const prent = (id: string, name: string, up: string, say: string): Spot => ({ id, name, say, up, kind: 'prent', to: [] });
@@ -10,7 +10,8 @@ export const SPOTS: Spot[] = [
   plek('spar', 'Spar van Uliya', 'Tussen de takken gloeit een warm licht. Kijk omhoog, daar woont Uliya.', [-5, 6, 15.5], [-16, 6.6, 1.7], [-16.3, 21, 1.8, 6], { close: true }, ['uliya']),
   plek('koningsboom', 'Koningsboom', 'Onder de brede kroon van de Koningsboom is het even stil. Kijk eens hoe ver de takken reiken.', [6.4, 4.7, 15], [9.3, 4.1, -6], [11.4, 14, -5.7, 7], { close: true }, ['lio']),
   plek('borealis', 'Vlaktes van Borealis', 'De laatste zonnestralen raken het gras terwijl de sterren verschijnen. Kun jij de Melkweg vinden?', [17.621, 1.921, 1.641], [12.746, 4.532, -38.06], [17, 5, -18, 9], { night: 1, plain: 1, close: true, tall: { eye: [17.18, 1.95, 2.11], aim: [7.2, 6.0, -36.8], fov: 64 } }, ['heelal'], 50),
-  {...plek('heelal','Het heelal','Kijk tussen de sterren. Draai rustig om je heen en volg de lichte band van de Melkweg.',[17.621,2.4,1.641],[14.5,35,-20],[17,70,-18,0],{night:1,plain:1,close:true},[],64),up:'borealis',to:['borealis']},
+  {...plek('heelal','Het heelal','Kijk tussen de sterren. Draai rustig om je heen en volg de lichte band van de Melkweg.',[17.621,2.4,1.641],[14.5,35,-20],[17,70,-18,0],{night:1,plain:1,close:true},[],64),up:'borealis',to:['zonnestelsel','borealis']},
+  {id:'zonnestelsel',name:'Het zonnestelsel',say:'',up:'heelal',kind:'ruimte',to:[]},
   plek('telios', 'Telios', 'De aarde gloeit rood aan de voet van Telios. Blijf op afstand en volg de stroom van lava met je ogen.', [32, 15, 44], [48, 7, 17], [48.6, 17, 16.8, 15]),
   plek('berg-en-dal', 'Berg en Dal', 'Hoog tussen de bergen schittert het water. Waar zal het naartoe stromen?', [52, 20, -12], [68, 10, -50], [66, 23, -38, 20]),
   plek('runevaar', 'Runevaar', 'Tussen de rode rotswanden klinkt de stilte. Boven het ravijn lichten de eerste sterren op.', [13, 9, -36], [18, 5, -62], [18, 12, -61, 20], { night: .84 }),
