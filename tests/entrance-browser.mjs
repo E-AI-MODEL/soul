@@ -70,7 +70,7 @@ for(const [n,engine,settings,launch] of [
  await b.p.waitForTimeout(500);await b.p.screenshot({type:'jpeg',quality:60,path:'entrance-frames/'+n+'-kamp.jpg'});
  // A second visit in the same tab goes straight to the camp.
  await b.p.goto(root+'/404.html');await b.p.goto(root+'/?proef=6');
- await b.p.waitForFunction(()=>!!document.body.dataset.plek);
+ await b.p.waitForFunction(()=>document.body.dataset.plek==='kamp'||document.body.dataset.plek==='nacht'&&document.getElementById('wereld').classList.contains('aan')); // the camp, or an entrance that has really begun
  assert.equal(await b.p.evaluate(()=>document.body.dataset.plek),'kamp','no entrance on return');
  assert.deepEqual(b.errors,[]);await b.ctx.close();
 

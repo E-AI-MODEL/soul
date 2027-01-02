@@ -11,7 +11,7 @@
 5. **The map** is a real sheet in a crate. Tapped, it fills the view as the exact supplied illustration, and the land rises out of it. It is a choice, never a step on the way.
 6. **The book** is the existing book, loaded from `/verhalen/` in a frame on top of the one in the scene. Its code is untouched.
 
-Drag, swipe, pinch, wheel and arrow keys look around. *Meteen naar binnen* or Escape skips the entrance; a second visit in the same tab goes straight to the camp. Every place has an address (`/#tualu`). Browser Back works. Less motion: no entrance, no flights, a still scene. No 3D, lost graphics or missing files: pictures of the same places with the same butterflies.
+Drag, swipe, pinch, wheel and arrow keys look around. *Meteen naar binnen* or Escape skips the entrance; both work from the first moment, before the live scene has loaded. The reader then enters pictures of the same places, and the live scene takes over at the same spot when it is ready. A second visit in the same tab goes straight to the camp. Every place has an address (`/#tualu`). Browser Back works. Less motion: no entrance, no flights, a still scene. No 3D, lost graphics or missing files: pictures of the same places with the same butterflies.
 
 ## How it is built
 
@@ -29,6 +29,18 @@ Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> asset
 - `plants.py` bends those branches to outlines measured in the illustrations and adds our own bark and leaves. Each has a near and a far form.
 - **The Koningsboom** follows the outline in the map: a low, wide dome of round masses on a few great limbs. It is also smaller than before, because its crown is now as wide as painted.
 - **Borealis** is seen from beside the Koningsboom, as the night illustration shows a great tree at the left. That this is the same tree is inferred; no tree was added to the map.
+
+## Borealis, built from the night illustration
+
+`assets/meadow.py` reads positions off the lower right picture of `four-landscapes.jpg` and sets them in the world through one fixed eye, so trunk, limbs, flower drifts and leaves stand where they are painted from that place.
+
+- **Ground:** real blades of grass close by, a lighter form farther off, violet flower drifts at the painted patches, long leaves in the lower corners, a pool of gold light. The red earth stays by day and on the map; at night this plain turns olive. Shrubs that earlier work had placed on this open plain are removed.
+- **The great tree** has two forms on one foot. By day it keeps the dome of the map. At night it has the leaning, grooved trunk, the limbs and the palmate leaves of the illustration. On the journey one form dissolves into the other.
+- **Sky:** orange, rose, violet and deep blue above each other, and the Milky Way with its three bright places along the painted line.
+- **Upright screens** have their own viewpoint, three steps farther back, so that the tree and the last light both fit.
+- `assets/borealis_evidence.py` compares fourteen regions, fixed on the painting before tuning. Evidence: [bron-voor-na.jpg](borealis/bron-voor-na.jpg).
+
+
 - The Spar van Uliya, the firs and the palms are unchanged. They already have their own forms, made from the illustrations.
 - CozyWater is not used: it needs three.js 0.187, and a second renderer would double the code readers download.
 
@@ -61,12 +73,12 @@ Glacier and Berg en Dal have sharper faces. The Rotsbogen are separate cut block
 
 ## Visual identity gate: not passed yet
 
-1. **Borealis** misses the grass with purple flowers and the strong orange horizon; its ground is too red. The leaves of the great tree are darker than painted.
+1. **Borealis** has the meadow, horizon and tree, but is not the painting yet. The orange band is narrower and partly hidden: on the map Telios and two umbrella trees stand in that direction, where the painting has low hills. The grooves of the trunk are too regular and its shaded side is too brown (ΔE 19). The leaves are darker (ΔE 33), and the limbs divide less finely. The Milky Way has less glow. The grass shows clumps, and a river crosses the far right. The yellow flowers in the corner and the mossy mound at the foot of the tree are missing.
 2. **Tualu** misses the beach with shells and hibiscus that the source looks out from. On the map it is still too large (1.25 × 1.43).
 3. **Glacier and Berg en Dal** are still softer than the painted rock.
 4. **Camp.** The supplied scenes have the slide left of the fall, the map has it right of it; the world follows the map. From the map's own camera the fall is 27 px (1.8 %) from its painted place and 1.6 times too wide, and the slides about a third of the painted width.
 5. **Koningsboom:** the limbs show less than in the map, and the crown is 1.68 heights wide where 1.83 is painted. **Swamp trees** stand straighter and closer together than painted. **Eloria** is too yellow (ΔE 9).
-6. Near shrubs look faceted when the camera passes close by.
+6. Near bushes now have finer, shaded leaves and no smooth gaps, but very close by the leaf sprays still show as flat pieces. Trees in the middle distance are unchanged.
 7. **Friends.** Otis, Uliya, Lio and the four together appear in the supplied artwork on boards, not as 3D characters. Stoffel has no place of his own yet. The Otis and Stoffel models are made on their own branches and are not touched here.
 
 ## Derived, inferred, invented

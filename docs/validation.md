@@ -127,3 +127,51 @@ GitHub's reader test failed in WebKit on `3fd4f24`: 60 seconds after the first p
 The part `pace` plays the clock of the frames: 1.2 s and 0.4 s per frame lead to pictures; 0.07 s per frame, and a fluent device with one pause of 4 s, keep the live scene. On the old build the first two fail. `tests/entrance-browser.mjs` checks the change to pictures without `?proef` in both engines. `tests/reader-browser.mjs` keeps every step and limit, and now says where the page stood when a wait fails.
 
 The state of the failed run on GitHub was not recorded, so its cause is concluded from the reproduction here and from the timing of the earlier runs. The same code is in the previous change, the entrance, which passed its own run.
+
+# One candidate: cold start and Borealis, 2 Jan 2027
+
+Branch `claude/soul-kandidaat`, against `main`. It contains the entrance, the world as the page, the trees and the slow-device repair. Chromium here draws in software; times are of this machine and say nothing about a phone.
+
+**Cold start.** *Meteen naar binnen* is a link in the page itself. Each case is measured apart from the 3D load, by `tests/entrance-browser.mjs`. "Usable" means that the middle of the button can be hit and the first picture is drawn. Limits: 3 s to the choice, 3 s from the choice to the camp.
+
+| case | choice usable | camp after the choice | live scene |
+| --- | --- | --- | --- |
+| every model 9 s late | 33 ms | 635 ms, pictures; the book opens and turns a page | takes over at 28 s, same place; an open book is left alone |
+| the same, 4 s late, reader waits | | | the whole story plays, from the dark to the reader to the camp |
+| one model never answers | 34 ms | 908 ms, pictures | stays with pictures |
+| one model missing (404) | 28 ms | 359 ms, pictures | stays with pictures |
+| no 3D on the device | not needed | camp 343 ms after opening | none |
+| no graphics chip, and the browser hides it | 44 ms | nobody has to choose: camp 8.2 s after opening | replaced by pictures |
+
+**Touch.** At 390 × 844, real touch input in Chromium: water at 90, 630 does nothing, the book at 89, 765 opens. After closing the book a swipe turns the view (0.27 rad) and two fingers bring it closer (0.57). The browser test repeats this in both engines; its swipe and pinch are pointer events made by the test, because Playwright has no touch moves for WebKit.
+
+**Budgets, same limits as before.**
+
+| | limit | phone-sized, light version | 1280 × 800 |
+| --- | --- | --- | --- |
+| thousand triangles, Borealis | 350 / 450 | 328 | 418 |
+| thousand triangles, highest of 13 places | 350 / 450 | 328 (Borealis) | 438 (whole world) |
+| thousand triangles in the entrance | 500 / 900 | 366 | 539 |
+| draw calls, highest | 200 | 165 | 198 |
+| entrance and camp, compressed | 3072 KiB | 2983 KiB (was 2925) | the same |
+| rest of the world, after arrival | none | 2530 KiB (was 1664) | the same |
+
+The first meadow went over (490 and 617 thousand). The grass got a lighter far form.
+
+**Borealis beside its source.** Same size, fourteen regions fixed on the painting before tuning, colour difference in Lab. Mean 41.1 before, 14.2 now. It is a check on colour, not on likeness.
+
+| region | before | now | | region | before | now |
+| --- | --- | --- | --- | --- | --- | --- |
+| sky, top | 31 | 6 | | front grass | 36 | 11 |
+| sky | 62 | 13 | | dusk grass | 18 | 12 |
+| Milky Way | 36 | 12 | | bark, shaded | 18 | 19 |
+| violet band | 73 | 23 | | bark, lit | 50 | 8 |
+| last light | 76 | 32 | | leaves | 58 | 33 |
+| far grass | 21 | 8 | | flowers, left | 22 | 9 |
+| lit grass | 43 | 5 | | flowers, right | 32 | 10 |
+
+The remaining differences are in [world3d.md](world3d.md). The gate is not passed.
+
+**The part `pace` was miscounting.** Playwright looked at the page on every frame, and the test counted those looks as frames of the scene. It now looks by timer. Devices at 1.2 and 0.4 s per frame get the pictures after 11 and 15 frames. With the protection taken out, both cases fail as they should.
+
+**Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; a real slow network; a screen reader; a reader test with a child.

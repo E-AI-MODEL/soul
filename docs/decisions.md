@@ -29,3 +29,11 @@
 - EZ-Tree is an authoring tool here. It grows branches; the illustrations decide the outline. Its ready-made trees are not used.
 - The reader's place for Borealis moved to the foot of the Koningsboom, instead of adding a tree the map does not show.
 - Water stays as it is until a separate proof of a newer three.js passes the same tests and budgets. No character work here.
+
+## Borealis and the cold start, 2 Jan 2027
+
+- The way in is a real link in the page itself. It does not wait for a script or the scene. No limit was raised.
+- Pictures first, live scene after, at the same place. An open book, picture or map is never interrupted.
+- The night illustration and the map draw the great tree differently. Each form is shown where its own source shows it, instead of one tree that matches neither.
+- The view looks along the line where the map has the fewest things in the way, but Telios stays. Removing a named place to match one painting would break the map.
+- The meadow first went over the triangle limit. The grass got a lighter far form; the limit stayed.
