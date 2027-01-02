@@ -1,0 +1,10 @@
+import {quietSkip,keyboardSkip} from './intro-skip.mjs';
+import {createRequire} from 'node:module';
+import path from 'node:path'; import {serve} from '../world3d/test/server.mjs';
+const {chromium}=createRequire('/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules/')('playwright');
+const s=await serve(path.resolve('dist'),0); const b=await chromium.launch({executablePath:'/tmp/chromium',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true}),p=await ctx.newPage();
+await p.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...args){return /webgl/.test(kind)?null:orig.call(this,kind,...args)};});
+await p.goto(s.url+'/');await p.locator('#introfilm').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#introfilm').currentTime>4.5);await p.screenshot({path:'reader-screenshots/ux-phone-intro.jpg',type:'jpeg'});await keyboardSkip(p);await p.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);
+await p.locator('#vlinders [data-naar="wereld"]').tap();await p.waitForFunction(()=>document.body.dataset.plek==='wereld'&&!document.body.dataset.reis);await p.waitForTimeout(800);
+await p.screenshot({path:'reader-screenshots/ux-phone-wereld.jpg',type:'jpeg'});console.log(await p.locator('#vlinders a').evaluateAll(a=>a.map(e=>({label:e.getAttribute('aria-label'),visible:getComputedStyle(e.querySelector('span')).opacity,rect:e.getBoundingClientRect().toJSON()}))));await ctx.close();await b.close();s.close();
