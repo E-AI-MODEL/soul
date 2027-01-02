@@ -7,3 +7,9 @@
 - The four-friend storyboard is a design document; no unfinished animal model is part of production. See [storyboard](../character-storyboard.md).
 
 [Zenith comparison](zenith-before-after.jpg) · [Landscape map frames](map-liggend.jpg) · [Portrait map frames](map-staand.jpg)
+
+## Review and slow loading
+
+The camp-to-world film now records its own history entry before playback. Browser Back cancels the map film while playing, or returns to the camp after it ends, without pushing a new entry during history traversal. When a reader pauses the live world, manually selecting another group keeps every butterfly in that group visible and clickable. Actual browser regressions exercise both cases. The final torch shot holds without repeatedly drawing identical 3D frames while the remaining scene decodes. If readiness times out before the original map texture is decoded, the reader gets the genuine recorded map journey rather than silently losing it.
+
+The delayed-opening test uses the same accelerated proof clock as the normal cinematic test, records the actual source texture/terrain phases (or actual map film), and requires the live world to take over. Its time limit is unchanged; this is a software-renderer correctness test, not a physical device timing measurement.

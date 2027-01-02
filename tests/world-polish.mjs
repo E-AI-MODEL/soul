@@ -24,12 +24,20 @@ try {
    assert(fading,'the actual page reveals and dissolves a cue group');assert.notEqual((await links()).map(x=>x.id).join(','),initial,'another group follows automatically');
    const groups=new Set();for(let i=0;i<4;i++){for(const a of await links())groups.add(a.id);await p.locator('#meer').click();}assert.equal(groups.size,12,'all places reachable');
    await p.screenshot({path:`reader-screenshots/polish-${name}-three.png`});assert.deepEqual(errors,[]);await p.close();
+   // First map-only excursion is a genuine history entry, even in the image/film route.
+   const h=await b.newPage(settings);await h.addInitScript(()=>{const orig=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,...a){return /webgl/.test(k)?null:orig.call(this,k,...a)}});
+   await h.goto(s.url+'/?proef=10');await h.locator('#introfilm').waitFor({state:'visible'});await h.locator('#verder').click();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);
+   const campUrl=h.url();await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>!document.querySelector('#introfilm').hidden&&document.querySelector('#introfilm').classList.contains('kaartfilm'));assert(h.url().endsWith('#wereld'));
+   await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis&&document.querySelector('#introfilm').hidden);assert.equal(h.url(),campUrl);
+   await h.locator('[data-naar="wereld"]').click();await h.waitForFunction(()=>document.body.dataset.plek==='wereld'&&!document.body.dataset.reis);await h.goBack();await h.waitForFunction(()=>document.body.dataset.plek==='kamp'&&!document.body.dataset.reis);assert.equal(h.url(),campUrl);await h.close();
   }finally{await b.close();}
   console.log('WORLD_POLISH',name,'SOUL names, complete film, three cues, sparkle fade, twelve destinations pass');
  }
  if(!allowed||allowed.includes('chromium')){
   const b=await chromium.launch({...(process.env.CHROMIUM?{executablePath:process.env.CHROMIUM}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-  try{const p=await b.newPage({viewport:{width:640,height:540}});await p.goto(s.url+'/_kijk');await p.evaluate(()=>open3d(640,540));const stats=await p.evaluate(async()=>{
+  try{const c=await b.newPage({viewport:{width:640,height:540}});await c.addInitScript(()=>sessionStorage.setItem('soul-binnen-v2','1'));await c.goto(s.url+'/?proef=10');await c.waitForFunction(()=>document.body.dataset.plek==='kamp'&&document.querySelector('#wereld').classList.contains('aan'));await c.locator('#stil').click();assert.equal(await c.locator('#stil').getAttribute('aria-pressed'),'true');
+   await c.locator('#meer').click();const selected=await c.locator('#vlinders a:not([hidden])').evaluateAll(a=>a.map(e=>({id:e.dataset.naar,alpha:+e.style.getPropertyValue('--cue-alpha'),events:e.style.pointerEvents})));assert.equal(selected.length,2);assert(selected.every(x=>x.alpha===1&&x.events!=='none'),'manual cue group remains active during pause '+JSON.stringify(selected));await c.close();
+   const p=await b.newPage({viewport:{width:640,height:540}});await p.goto(s.url+'/_kijk');await p.evaluate(()=>open3d(640,540));const stats=await p.evaluate(async()=>{
    window.noFlies=true;const data=await shot('plek=borealis,0,1.45','image/png');const im=new Image();im.src=data;await im.decode();const w=640,h=300,cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.drawImage(im,0,0);const a=c.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h);for(let i=0;i<mask.length;i++)mask[i]=(a[i*4]+a[i*4+1]+a[i*4+2])/3>140?1:0;
    let span=0,stars=0;for(let i=0;i<mask.length;i++)if(mask[i]){stars++;mask[i]=0;const q=[i];let minX=i%w,maxX=minX,minY=Math.floor(i/w),maxY=minY;while(q.length){const j=q.pop(),x=j%w,y=Math.floor(j/w);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy,k=yy*w+xx;if(xx>=0&&xx<w&&yy>=0&&yy<h&&mask[k]){mask[k]=0;q.push(k);}}}span=Math.max(span,maxX-minX,maxY-minY);}
    const pitch=Math.asin(W.pose.tgt.clone().sub(W.pose.pos).normalize().y);return {span,stars,pitch};});

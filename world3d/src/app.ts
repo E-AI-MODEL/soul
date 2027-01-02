@@ -93,16 +93,16 @@ function chooseCues() {
   return visible;
 }
 function cueStrength(index:number) {
-  if(cueFade>=1 || calm.matches || hot || nav.contains(document.activeElement) || meer.matches(':focus-visible')) return 1;
+  if(paused || cueFade>=1 || calm.matches || hot || nav.contains(document.activeElement) || meer.matches(':focus-visible')) return 1;
   const stagger=index*.20, p=clamp(cueFade*(1+stagger)-stagger,0,1);
   return ease(p);
 }
 function updateCueOpacity(fade:number) {
   if(cueFade!==fade)worldCueKey='';
-  cueFade=fade; const key=[cuePage,fade,hot,nav.contains(document.activeElement),calm.matches].join('|');if(key===cueAlphaKey)return;cueAlphaKey=key;let index=0;
+  cueFade=fade; const key=[cuePage,fade,hot,nav.contains(document.activeElement),calm.matches,paused].join('|');if(key===cueAlphaKey)return;cueAlphaKey=key;let index=0;
   for(const a of links.values()) if(!a.hidden){const alpha=cueStrength(index++);a.style.setProperty('--cue-alpha', String(alpha));a.style.setProperty('--cue-spark', String(4*alpha*(1-alpha)));a.style.pointerEvents=alpha<.15?'none':'';}
 }
-function advanceCues(redraw=true) {cuePage++;cueSince=performance.now();cueFade=0;chooseCues();cueKey='';hot='';updateCueOpacity(0);if(flat)lay();else if(redraw){draw(0);run();}}
+function advanceCues(redraw=true) {cuePage++;cueSince=performance.now();cueFade=0;chooseCues();cueKey='';hot='';updateCueOpacity(paused?1:0);if(flat)lay();else if(redraw){draw(0);run();}}
 meer.onclick = () => { if(meer.hidden)return;advanceCues(); };
 function tickCues(){
   if(document.hidden||openingTour||trip||goal||t0>=0||sheet>=0||here==='nacht'||here==='boek'||paused)return;
@@ -138,8 +138,11 @@ const most = () => 3;
 
 // ---- getting somewhere
 async function go(id: string, push = true) {
-  if (id === (goal || here)) return; if (filmRunning) { stopFilm(); if(flat){goal=id;await picture(id);}else enter(id); return; }
-  if(id==='wereld'&&here==='kamp'&&!mapSeen&&!calm.matches){if(flat){playFilm(true);return;}id='kaart';}
+  // During a map film, Back must be able to cancel the flight even when the
+  // underlying camp is still the current place. History traversal never pushes.
+  if (filmRunning) { if(id===goal)return; stopFilm();filmMapOnly=false;if(push)history.pushState(null,'',id==='kamp'?location.pathname+location.search:'#'+id);if(flat){goal=id;state();await picture(id);}else enter(id);return; }
+  if (id === (goal || here)) return;
+  if(id==='wereld'&&here==='kamp'&&!mapSeen&&!calm.matches){if(flat){if(push)history.pushState(null,'','#wereld');playFilm(true);return;}id='kaart';}
   const s = spot(id)!; if (here === 'nacht' && !world) { enter(id); return; }
   if (push) history.pushState(null, '', id === 'kamp' ? location.pathname + location.search : '#' + id);
   if (openingTour || t0 >= 0 || sheet >= 0) { end(); if (id === here) { arrive(here); return; } }
@@ -173,11 +176,17 @@ function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; if(id==='wereld')map
 async function openMapAfterTorch() {
   const w = world; if (!w || flat || calm.matches) { arrive('kamp'); return; }
   const generation=++openingGeneration;openingTour=true;openingLoad=true;intro.at(window.SoulWereld!.Entrance.LENGTH);things.hang(w.torch.dir,w.torch.pos);
-  w.torch.on=false;w.night=0;w.emerge=1;w.paper=0;here='kamp';goal='kaart';t0=-1;sheet=-1;trip=null;nav.replaceChildren();links.clear();tekst.replaceChildren();cueKey='@hidden';things.butterflies([]);route.look={yaw:0,pitch:0,zoom:0};state();draw(0);run();
+  w.torch.on=false;w.night=0;w.emerge=1;w.paper=0;here='kamp';goal='kaart';t0=-1;sheet=-1;trip=null;nav.replaceChildren();links.clear();tekst.replaceChildren();cueKey='@hidden';things.butterflies([]);route.look={yaw:0,pitch:0,zoom:0};state();draw(0);
+  // Keep the finishing shot on screen, but do not render identical heavy
+  // frames while textures and distant geometry are being decoded.
+  cancelAnimationFrame(raf);raf=0;
   const ready=await Promise.race([Promise.all([things.show('kaart'),further()]).then(()=>true).catch(()=>false),wait(15000).then(()=>false)]);
   if (generation!==openingGeneration || !openingTour || !world || flat) return;
-  if(!things.art.get('kaart')?.m.uniforms.uHas.value){end();return;}
+  // The timeout can occur before even the map texture has decoded. Use the
+  // real prerecorded journey in that case; only a confirmed missing source
+  // after loading completes returns to camp. Do not lose the map on slow Wi-Fi.
   if(!ready){openingTour=false;openingLoad=false;openingGeneration++;flat=true;goal='';playFilm(true);return;}
+  if(!things.art.get('kaart')?.m.uniforms.uHas.value){end();return;}
   const from=w.pose; openingLoad=false;trip={f:route.flight({pos:from.pos.clone(),tgt:from.tgt.clone(),fov:from.fov,roll:from.roll},route.shot('kaart'),'kamp','kaart'),t:0,from:'kamp',night:[0,0],dusk:[0,0],plain:[0,0]};state();run();
 }
 
@@ -293,7 +302,7 @@ function leaf() {
   if (sheet < a + b) { w.mapFocus=openingTour; const k = ease((sheet - a) / b), p = things.face('kaart', route.aspect, 1), q = things.face('kaart', route.aspect, -1); w.pose = { pos: p.pos.lerp(q.pos, k), tgt: p.tgt, fov: p.fov, roll: 0 }; return; }
   const s = clamp((sheet - a - b) / c, 0, 1), j = w.journey, t = Math.tan(17.5 * Math.PI / 180), close = 2 * Math.atan(Math.min(t, t * 1.5 / j.aspect)) * 180 / Math.PI; w.emerge = s; w.paper = s < .001 ? 1 : 0; w.pose = j.at(s); w.pose.fov = close + (w.pose.fov - close) * ease(s * 1.5);
 }
-function run() { if (!raf && world && !flat && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
+function run() { if (!raf && world && !flat && !openingLoad && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); } }
 function frame(now: number) {
   if(!flat)tickCues();
   raf = 0; if (!world || flat) return; const real = last ? (now - last) / 1000 : 0, dt = Math.min(real, .07) * (proef || 1), step = paused ? 0 : proef ? dt : Math.min(real, .16); last = now;

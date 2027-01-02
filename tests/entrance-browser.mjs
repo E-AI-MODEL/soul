@@ -153,10 +153,15 @@ for(const [n,engine,settings,launch] of [
   assert.equal(await s.p.locator('#vlinders a').count(),5);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert(await real(s.p),'a live journey after the change');
   assert.deepEqual(s.errors,[]);await s.ctx.close();
   // the same wait, but the reader stays: the torch tells its whole story
-  const w=await fresh(browser,settings,late(1500));await w.p.goto(root+'/?proef=6',{waitUntil:'commit'});
+  // The same proof-clock as the successful full entrance: the software
+  // renderer's frame time is not the user's elapsed-time benchmark.
+  const w=await fresh(browser,settings,async p=>{await late(1500)(p);await p.addInitScript(()=>{window.coldTrace=[];const track=()=>{const q=window.soulProef,d=document.body?.dataset,v=document.querySelector('#introfilm');if(q&&d){const x={place:d.plek,journey:d.reis||'',mapFocus:q.world.mapFocus,emerge:q.world.emerge,source:q.things.art.get('kaart').m.uniforms.uHas.value,film:!v?.hidden&&v?.currentTime>=10.2};if(JSON.stringify(x)!==JSON.stringify(window.coldTrace.at(-1)))window.coldTrace.push(x);}requestAnimationFrame(track);};requestAnimationFrame(track);});});await w.p.goto(root+'/?proef=10',{waitUntil:'commit'});
   await w.p.locator('#tekst',{hasText:'Er schittert iets in het donker'}).waitFor();await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan')&&document.body.dataset.plek==='nacht');
   cold.story={begins:await w.p.evaluate(()=>Math.round(performance.now()))};assert(await w.p.evaluate(()=>window.soulProef.world.night===1&&window.soulProef.world.torch.on),'it begins in the dark with the torch');
-  cold.story.world=await at(w.p,'wereld').then(()=>w.p.evaluate(()=>Math.round(performance.now())));assert(await real(w.p));assert.deepEqual(w.errors,[]);await w.ctx.close();
+  cold.story.world=await at(w.p,'wereld').then(()=>w.p.evaluate(()=>Math.round(performance.now()))).catch(async e=>{throw new Error('Delayed entrance trace '+JSON.stringify(await w.p.evaluate(()=>window.coldTrace)),{cause:e});});
+  const data=await w.p.evaluate(()=>window.coldTrace);console.log('DELAYED_OPENING_TRACE '+n+' '+JSON.stringify(data));
+  assert(data.some(x=>x.place==='kaart'&&x.mapFocus&&x.source===1)&&data.some(x=>x.place==='kaart'&&x.emerge>0&&x.emerge<1)||data.some(x=>x.film),'the delayed entrance shows the original map and actual terrain or the genuine recorded map journey');
+  await w.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan'));assert(await real(w.p),'live world takes over after delayed assets');assert.deepEqual(w.errors,[]);await w.ctx.close();
  }
  for(const [what,prepare,path] of [
   ['stalled',p=>p.route(/terrain\.glb$/,()=>{}),'/?proef=6'],
