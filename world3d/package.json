@@ -1,0 +1,22 @@
+{
+  "name": "soul-world3d",
+  "private": true,
+  "type": "module",
+  "description": "Authoring source of the SOUL 3D world. The built files are committed in source/public/voorproef.",
+  "scripts": {
+    "assets": "node assets/pack.mjs",
+    "build": "node build.mjs",
+    "check": "tsc --noEmit -p .",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "meshoptimizer": "1.3.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/alegreya-sans": "^0.4.2",
+    "@types/three": "0.180.0",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

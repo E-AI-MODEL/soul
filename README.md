@@ -24,6 +24,7 @@ Open http://localhost:8000. Python 3.11+ and Node.js are sufficient for the pres
 | `scripts/` | Build, validation and release tools |
 | `docs/` | Design decisions, validation, publication |
 | `references/` | 15 original illustrations, character designs and source brief |
+| `world3d/` | Source of the 3D world that is the home page; see [docs/world3d.md](docs/world3d.md) |
 | `research/` | Previous HTML experiments and original Blender model archived for learning |
 
 All 15 distinct supplied illustrations (including the four new references) and the original supplied series description are in the public repository with source hashes, as authorized by the owner. Reference sheets and archived experiments remain outside the website distribution. Public assets retain their existing rights; this repository does not grant a new licence to the artwork.

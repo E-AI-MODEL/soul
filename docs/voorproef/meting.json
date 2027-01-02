@@ -1,0 +1,235 @@
+{
+ "landmarks": {
+  "waterval van het kamp": {
+   "offset_px": 27.4,
+   "offset_pct_of_width": 1.79,
+   "width_ratio": 1.62,
+   "height_ratio": 1.28,
+   "iou": 0.27
+  },
+  "glijbaan van het kamp": {
+   "offset_px": 17.5,
+   "offset_pct_of_width": 1.14,
+   "width_ratio": 0.36,
+   "height_ratio": 1.22,
+   "iou": 0.33
+  },
+  "Gletsjer van Sculptor": {
+   "offset_px": 10.3,
+   "offset_pct_of_width": 0.67,
+   "width_ratio": 1.0,
+   "height_ratio": 1.04,
+   "iou": 0.92
+  },
+  "Runevaar": {
+   "offset_px": 14.0,
+   "offset_pct_of_width": 0.91,
+   "width_ratio": 0.95,
+   "height_ratio": 0.98,
+   "iou": 0.85
+  },
+  "Telios": {
+   "offset_px": 7.9,
+   "offset_pct_of_width": 0.51,
+   "width_ratio": 1.13,
+   "height_ratio": 0.95,
+   "iou": 0.84
+  },
+  "Rotsbogen van Grus": {
+   "offset_px": 11.3,
+   "offset_pct_of_width": 0.73,
+   "width_ratio": 1.01,
+   "height_ratio": 1.07,
+   "iou": 0.76
+  },
+  "Koningsboom": {
+   "offset_px": 5.5,
+   "offset_pct_of_width": 0.35,
+   "width_ratio": 1.24,
+   "height_ratio": 1.02,
+   "iou": 0.76
+  },
+  "walvis": {
+   "offset_px": 9.3,
+   "offset_pct_of_width": 0.61,
+   "width_ratio": 1.07,
+   "height_ratio": 0.89,
+   "iou": 0.73
+  },
+  "bovenste meer": {
+   "offset_px": 0.8,
+   "offset_pct_of_width": 0.05,
+   "width_ratio": 1.06,
+   "height_ratio": 1.03,
+   "iou": 0.9
+  },
+  "onderste meer": {
+   "offset_px": 7.8,
+   "offset_pct_of_width": 0.51,
+   "width_ratio": 1.03,
+   "height_ratio": 0.99,
+   "iou": 0.83
+  },
+  "Tualu": {
+   "offset_px": 7.0,
+   "offset_pct_of_width": 0.46,
+   "width_ratio": 1.25,
+   "height_ratio": 1.43,
+   "iou": 0.56
+  }
+ },
+ "coast": {
+  "median_px": 0.8,
+  "p90_px": 1.5,
+  "max_px": 7.2
+ },
+ "colour": {
+  "zee": {
+   "ref_Lab": [
+    48.0,
+    -23.0,
+    -9.0
+   ],
+   "render_Lab": [
+    47.0,
+    -19.0,
+    -12.0
+   ],
+   "dE": 5.5,
+   "contrast_ref": 13.8,
+   "contrast_render": 12.4
+  },
+  "vlakte": {
+   "ref_Lab": [
+    67.0,
+    7.0,
+    62.0
+   ],
+   "render_Lab": [
+    69.0,
+    4.0,
+    62.0
+   ],
+   "dE": 3.8,
+   "contrast_ref": 17.0,
+   "contrast_render": 21.1
+  },
+  "sparren": {
+   "ref_Lab": [
+    38.0,
+    -14.0,
+    30.0
+   ],
+   "render_Lab": [
+    38.0,
+    -15.0,
+    29.0
+   ],
+   "dE": 1.5,
+   "contrast_ref": 21.8,
+   "contrast_render": 26.3
+  },
+  "zuiderbos": {
+   "ref_Lab": [
+    40.0,
+    -11.0,
+    29.0
+   ],
+   "render_Lab": [
+    39.0,
+    -15.0,
+    30.0
+   ],
+   "dE": 4.0,
+   "contrast_ref": 22.2,
+   "contrast_render": 25.5
+  },
+  "Eloria": {
+   "ref_Lab": [
+    40.0,
+    -12.0,
+    19.0
+   ],
+   "render_Lab": [
+    38.0,
+    -16.0,
+    29.0
+   ],
+   "dE": 11.0,
+   "contrast_ref": 18.5,
+   "contrast_render": 19.0
+  },
+  "Runevaar": {
+   "ref_Lab": [
+    46.0,
+    16.0,
+    21.0
+   ],
+   "render_Lab": [
+    43.0,
+    15.0,
+    28.0
+   ],
+   "dE": 8.0,
+   "contrast_ref": 17.0,
+   "contrast_render": 22.1
+  },
+  "Gletsjer": {
+   "ref_Lab": [
+    54.0,
+    1.0,
+    4.0
+   ],
+   "render_Lab": [
+    52.0,
+    -1.0,
+    10.0
+   ],
+   "dE": 7.0,
+   "contrast_ref": 22.8,
+   "contrast_render": 25.4
+  },
+  "Berg en Dal": {
+   "ref_Lab": [
+    47.0,
+    -5.0,
+    23.0
+   ],
+   "render_Lab": [
+    40.0,
+    -6.0,
+    19.0
+   ],
+   "dE": 7.6,
+   "contrast_ref": 20.6,
+   "contrast_render": 21.2
+  },
+  "Telios": {
+   "ref_Lab": [
+    34.0,
+    15.0,
+    10.0
+   ],
+   "render_Lab": [
+    30.0,
+    11.0,
+    13.0
+   ],
+   "dE": 6.3,
+   "contrast_ref": 16.9,
+   "contrast_render": 22.1
+  }
+ },
+ "tone": {
+  "ref_p5_50_95": [
+   17.0,
+   48.0,
+   87.0
+  ],
+  "render_p5_50_95": [
+   11.0,
+   53.0,
+   86.0
+  ]
+ }
+}
