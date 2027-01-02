@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08122e">
+<title>Stoffels sterrenwereld · SOUL</title>
+<meta name="description" content="Ontdek het zonnestelsel en de Melkweg vanaf het schild van Stoffel.">
+<link rel="stylesheet" href="sterren.css">
+</head>
+<body>
+<main id="wereld" aria-label="Stoffels sterrenwereld">
+  <div id="flits" aria-hidden="true"></div>
+  <canvas id="ruimte" aria-label="Driedimensionale ruimte. Sleep om rond te kijken en tik op een planeet."></canvas>
+
+  <header class="titel" id="titel">
+    <h1>Stoffels sterrenwereld</h1>
+    <p id="hint">Sleep om Stoffel heen · tik op zijn schild</p>
+  </header>
+
+  <section class="kaart" id="kaart" hidden aria-live="polite">
+    <h2 id="kaartNaam"></h2>
+    <p id="kaartTekst"></p>
+    <p class="schaal" id="kaartSchaal"></p>
+  </section>
+
+  <nav class="acties" aria-label="Reis">
+    <button id="knopVerder" type="button" hidden>Verder, de Melkweg in ✦</button>
+    <button id="knopTerug" type="button" hidden>Terug naar Stoffel 🐢</button>
+    <button id="knopPlaneten" type="button" hidden>Alle planeten</button>
+  </nav>
+
+  <p class="bron">Een schematisch model: afstanden en groottes zijn verkleind om alles te kunnen zien.
+    <a href="bronnen.html">Voor grote mensen: bronnen</a></p>
+
+  <div class="terugval" id="terugval" hidden>
+    <h2>De sterren slapen even</h2>
+    <p>Op dit apparaat lukt het driedimensionale beeld niet. De acht planeten, van dichtbij de zon naar ver weg:
+    Mercurius, Venus, Aarde, Mars, Jupiter, Saturnus, Uranus en Neptunus. Samen reizen ze met de zon door de Melkweg.</p>
+  </div>
+  <p class="alleen-lezen" id="status" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="sterren.js"></script>
+</body>
+</html>
