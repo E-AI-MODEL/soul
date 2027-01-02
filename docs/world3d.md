@@ -21,7 +21,7 @@ Drag, swipe, pinch, wheel and arrow keys look around. *Meteen naar binnen* or Es
 - **Detail on demand.** `flock.ts` draws only the plants in view, each in one of up to three forms by distance. The land is cut into squares with a fine and a coarse form. What lies beyond the camp loads after arrival.
 - **Registration** is as in the previous change: painted positions from the map, one fixed camera, comparison renders without any map pixels in them.
 
-Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> assets/all.sh`, `node build.mjs`, `node stills.mjs`. `evidence.sh` makes the pictures below.
+Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> assets/all.sh`, `node build.mjs`, `node stills.mjs`, then `node entrance-film.mjs` and right after it `node opening-map-film.mjs` (they need Chromium and ffmpeg). Pictures and films show the same scene as the 3D, so any visible change to the world needs all of them again. `evidence.sh` makes the pictures below.
 
 ## Trees grown to the illustrations
 
@@ -29,6 +29,17 @@ Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> asset
 - `plants.py` bends those branches to outlines measured in the illustrations and adds our own bark and leaves. Each has a near and a far form.
 - **The Koningsboom** follows the outline in the map: a low, wide dome of round masses on a few great limbs. It is also smaller than before, because its crown is now as wide as painted.
 - **Borealis** is seen from beside the Koningsboom, as the night illustration shows a great tree at the left. That this is the same tree is inferred; no tree was added to the map.
+
+## The world in the shapes and colours of the map
+
+`references/world-map.jpg` decides shape, outline and colour; `world-panorama.jpg` decides the direction and warmth of the light and the depth. Pictures and measurements: [wereld-naar-de-kaart](wereld-naar-de-kaart/README.md).
+
+- **Trees, shrubs and firs** (`assets/map_trees.py`). One tuft is one square that the vertex shader turns to the eye and lights as a ball; one fir bough is one strip that turns around its own axis. So crowns are round without extra triangles. Leaves are drawn by the script (`pluk.webp`). Umbrella trees, swamp trees, palms, Uliya's spruce and the wood at the camp keep their forms.
+- **Rock** on steep ground, and the far ranges, get strokes and facets from `klif.webp` (ambientCG Rock023, CC0). Runevaar stays red, Telios dark.
+- **The plain** has dry tufts (`vlakte.bin`, `assets/plain_grass.mjs`).
+- **Far ranges** are dark blue below, with a little of the panorama's gold where a high flank faces the sun. Not at night or at Tualu.
+- **If one of these files fails to load** the world still opens: plain round tufts, the older rock, no extra grass.
+- **Drawing order:** plants near to far, then the land, the far country and the sky. The land skips texture reads that end up behind the new rock or on flat ground.
 
 ## Borealis, built from the night illustration
 
@@ -90,10 +101,10 @@ Glacier and Berg en Dal have sharper faces. The Rotsbogen are separate cut block
 
 1. **Borealis** is now recognisably the painted place, but not yet the painting. The shaded side of the trunk is too brown (ΔE 14), the last light too yellow (ΔE 21). The Milky Way is narrower than painted (3.3 % of the width, painted 5.2 %) and about four degrees steeper. Violet flowers cover 8 % of the meadow where 3 % is painted, and only partly in the same blocks (correlation 0.59). The left umbrella tree sits a little low. The grass is more even, and the limbs divide less finely.
 2. **Tualu** has the painted composition, with differences. The island carries the palms of the map, where the painting has a bare wooded ridge; it is nearer, and its highest point lies more to the left. It shows a rim of sand. The palm trunk is redder and smoother, its rings are coarser. Hibiscus petals are smooth, without the painted veins. The shells are simpler. The sea has less clear wave crests. The large cloud is paler and the others are fewer. Leaves cover more of the picture than painted. On the map the island is still too large (1.25 × 1.43).
-3. **Glacier:** crests and snow now follow the map, but the snow is heavier and its edges rounder than the fine painted lines. **Berg en Dal** is still softer than the painted rock.
+3. **Glacier:** crests and snow now follow the map, but the snow is heavier and its edges rounder than the fine painted lines.
 4. **Camp.** The supplied scenes have the slide left of the fall, the map has it right of it; the world follows the map. From the map's own camera the fall is 27 px (1.8 %) from its painted place and 1.6 times too wide, and the slides about a third of the painted width.
 5. **Koningsboom:** the limbs show less than in the map, and the crown is 1.68 heights wide where 1.83 is painted. **Swamp trees** stand straighter and closer together than painted. **Eloria** is too yellow (ΔE 9).
-6. Near bushes now have finer, shaded leaves and no smooth gaps, but very close by the leaf sprays still show as flat pieces. Trees in the middle distance are unchanged.
+6. **Trees and shrubs** now have the round tufts of the map. Very close by, shrubs are too much a pile of balls. Around the camp and behind Uliya's spruce older leaf forms still stand beside the new ones. **Berg en Dal** has painted rock now, but its land forms are still too smooth and round.
 7. **Friends.** Otis, Uliya, Lio and the four together appear in the supplied artwork on boards, not as 3D characters. Stoffel has no place of his own yet. The Otis and Stoffel models are made on their own branches and are not touched here.
 
 ## Derived, inferred, invented

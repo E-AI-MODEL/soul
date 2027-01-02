@@ -79,18 +79,18 @@ vec3 sky(vec3 d){
     if(polar > 0.) points += polar * skyPoints(d.xz * 44. / (1. + h));
     n += vec3(.75, .88, 1.) * points * smoothstep(.05, .3, h);
     // away from the trees: the last light lies along the horizon and the Milky Way stands above it, as in the picture of the plains
-    n = mix(n, mix(vec3(.50, .17, .085), vec3(.085, .045, .15), smoothstep(.0, .13, h)), smoothstep(.30, .0, h) * (1. - uIn));
+    n = mix(n, mix(vec3(.50, .17, .085), vec3(.085, .045, .15), smoothstep(.0, .13, h)), (1. - smoothstep(.0, .30, h)) * (1. - uIn));
     vec3 ax = normalize(vec3(.62, .52, .59)); float mw = dot(d, ax), al = atan(dot(d, normalize(cross(ax, vec3(0., 1., 0.)))), dot(d, cross(ax, normalize(cross(ax, vec3(0., 1., 0.))))));
     vec4 dust = texture2D(uNoise, vec2(al * .32, mw * .8)); float band = exp(-mw * mw * 46.) * (.35 + 1.1 * smoothstep(.35, .75, dust.r)) * (1. - .75 * exp(-pow(mw * 16. + (dust.g - .5) * 2.4, 2.)) * smoothstep(.35, .6, dust.b));
     vec2 g2 = vec2(al * 70., mw * 70.), i2 = floor(g2), q2 = fract(g2) - .5; float r2 = fract(sin(dot(i2, vec2(127.1, 311.7))) * 43758.5); q2 += (vec2(fract(r2 * 57.), fract(r2 * 91.)) - .5) * .6;
-    n += (1. - uIn) * smoothstep(.06, .35, h) * (band * mix(vec3(.10, .10, .34), vec3(.42, .22, .50), smoothstep(.45, .7, dust.g)) + vec3(.8, .85, 1.) * smoothstep(.17, .03, length(q2)) * step(.80 - .35 * band, r2) * (.25 + 1.1 * fract(r2 * 13.)));
+    n += (1. - uIn) * smoothstep(.06, .35, h) * (band * mix(vec3(.10, .10, .34), vec3(.42, .22, .50), smoothstep(.45, .7, dust.g)) + vec3(.8, .85, 1.) * (1. - smoothstep(.03, .17, length(q2))) * step(.80 - .35 * band, r2) * (.25 + 1.1 * fract(r2 * 13.)));
     if (uPlain > .001) { // the sky of the painting: orange on the horizon, rose, violet, then deep blue, and the Milky Way rising to the right
       float gl = exp(-pow(acos(clamp(dot(f, normalize(uGlow.xz)), -1., 1.)) * 3.0, 2.)), e = d.y * 1.28;
       vec3 p = mix(vec3(.50, .31, .56), vec3(1.0, .57, .30), gl); p = mix(p, mix(vec3(.50, .31, .62), vec3(.95, .47, .36), gl), smoothstep(.012, .052, e)); p = mix(p, vec3(.53, .33, .80), smoothstep(.040, .082, e));
       p = mix(p, vec3(.33, .27, .64), smoothstep(.062, .125, e)); p = mix(p, vec3(.075, .175, .47), smoothstep(.10, .19, e)); p = mix(p, vec3(.026, .130, .36), smoothstep(.17, .29, e)); p = ungrade(lin(mix(p, vec3(.018, .078, .255), smoothstep(.28, .48, e))));
       p += vec3(1.5, .40, .05) * exp(-pow(max(e - .006, 0.) * 30., 2.)) * pow(gl, 3.);
       // long thin clouds, lit from below
-      float az = atan(d.x, -d.z); float st = texture2D(uNoise, vec2(az * .55, e * 7.5 + .2)).r * .65 + texture2D(uNoise, vec2(az * 1.3, e * 17.)).g * .35; p = mix(p, mix(vec3(.42, .11, .26), vec3(1.25, .34, .22), gl * smoothstep(.13, .01, e)), smoothstep(.54, .70, st) * smoothstep(.012, .035, e) * smoothstep(.13, .06, e) * .7);
+      float az = atan(d.x, -d.z); float st = texture2D(uNoise, vec2(az * .55, e * 7.5 + .2)).r * .65 + texture2D(uNoise, vec2(az * 1.3, e * 17.)).g * .35; p = mix(p, mix(vec3(.42, .11, .26), vec3(1.25, .34, .22), gl * (1. - smoothstep(.01, .13, e))), smoothstep(.54, .70, st) * smoothstep(.012, .035, e) * (1. - smoothstep(.06, .13, e)) * .7);
       float w = dot(d, uWay), t = atan(dot(d, normalize(cross(uWay, uAlong))), dot(d, uAlong)); vec4 q1 = texture2D(uNoise, vec2(t * .55, w * 1.1 + .3)), q3 = texture2D(uNoise, vec2(t * 1.9, w * 3.1));
       float band2 = exp(-pow(w * (7.5 + 3. * q1.r) + (q1.g - .5) * .9, 2.)), core = exp(-pow(w * 17. + (q1.b - .5) * 1.6, 2.)) * smoothstep(.34, .62, q3.r * .6 + q1.r * .5), dark = smoothstep(.50, .66, q3.g * .6 + q1.b * .45) * exp(-pow(w * 13. + .25, 2.));
       // along its spine the painting has a chain of bright clouds, white at heart, rose and violet around it, and a few great stars
@@ -117,7 +117,7 @@ vec3 haze(vec3 c, vec3 wp, float amt){
   // These branches have exactly zero contribution in the original equation,
   // and do not touch any texture reads or derivative-sensitive operations.
   if(uPlain > 0.) {
-    vec3 at = mix(vec3(.050, .045, .125), vec3(.17, .085, .15), exp(-pow(acos(clamp(dot(normalize(v.xz), normalize(uGlow.xz)), -1., 1.)) * 1.5, 2.)) * smoothstep(9., 0., wp.y));
+    vec3 at = mix(vec3(.050, .045, .125), vec3(.17, .085, .15), exp(-pow(acos(clamp(dot(normalize(v.xz), normalize(uGlow.xz)), -1., 1.)) * 1.5, 2.)) * (1. - smoothstep(0., 9., wp.y)));
     c = mix(c, at, uPlain * (1. - exp(-max(d - 15., 0.) * .024)) * .90);
     if(uPlain >= 1.) return c;
   }
@@ -132,7 +132,7 @@ vec3 haze(vec3 c, vec3 wp, float amt){
 vec3 amb(float up){ return mix(mix(mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5), mix(vec3(.004, .012, .020), vec3(.012, .040, .075), up * .5 + .5) + (1. - uIn) * mix(vec3(.050, .030, .030), vec3(.055, .050, .125), up * .5 + .5), uNight), mix(vec3(.030, .026, .040), vec3(.050, .060, .145), up * .5 + .5), uPlain); }
 // ---- the last light over the plain: warm, low, from the right; n toward it, k how freely it passes
 vec3 last(vec3 p, vec3 n, vec3 alb, float k){ // k: how freely it passes
-  if(uPlain < .001) return vec3(0.); k *= smoothstep(20., 9., distance(p, cameraPosition)); return alb * vec3(3.2, 1.72, .62) * uPlain * pow(sat(dot(n, uLast) * .80 + .20), 2.2) * k; }
+  if(uPlain < .001) return vec3(0.); k *= (1. - smoothstep(9., 20., distance(p, cameraPosition))); return alb * vec3(3.2, 1.72, .62) * uPlain * pow(sat(dot(n, uLast) * .80 + .20), 2.2) * k; }
 float pool(vec3 p){ vec2 q = (p.xz - uPool.xy) * vec2(.62, 1.25) / uPool.z; return exp(-dot(q, q)); }
 // ---- the torch: one real spot light with a shadow map. What it shines on and what hangs in the air use the same function.
 float torchSeen(vec3 p){

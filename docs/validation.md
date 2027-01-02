@@ -273,3 +273,26 @@ On the way two places went over the limit on the wide screen (camp 482, Borealis
 - The results on GitHub for the exact commit are in the pull request.
 
 **Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; a real slow network; a screen reader; a reader test with a child. The visual identity gate is not passed; see [world3d.md](world3d.md).
+
+# The world in the shapes and colours of the map, 2 Jan 2027
+
+Pictures, colour and time: [wereld-naar-de-kaart](wereld-naar-de-kaart/README.md). Base: main `1df4827`.
+
+| | limit | phone-sized, light version | 1280 × 800 |
+| --- | --- | --- | --- |
+| thousand triangles, highest of 13 places | 350 / 450 | 284 (was 308) | 409 (was 447) |
+| thousand triangles at the start of the unfolding map | none | 368 (was 408) | 407 (was 451) |
+| draw calls, highest | 200 | 134 | 147 |
+| plant files and code for the entrance, gzip | | 439 kB (was 425) | the same |
+| extra files after arrival, gzip | | 386 kB (was 365) | the same |
+| stills and films together | | 3.9 MB smaller | the same |
+
+- **Map:** the 3D land starts exactly on the illustration (mean difference 1.73 of 255, limit 2.5).
+- **Film to 3D:** the last film picture before compression equals the 3D picture (0.0). After video compression 9.0 and 8.1 of 255, nearly all of it colour detail; with the old films it would have been 20.8 and 17.2.
+- **Stills and films:** all 30 stills and all eight films were rendered again, the sky over Borealis included. `plekken.json` now also has the sky and Stoffel, which the routes already had.
+- **Missing, broken or unanswered new files:** the world opens and draws in all cases.
+- **Looking round:** 78 views on 13 places, none filled by one leaf or colour.
+- **Chromium, real WebGL in software, and the pictures without 3D:** `reader-browser`, `reader-ux`, `intro-mode`, `places-menu`, `free-journey`, `world-polish`, `entrance-browser`. The butterfly counts are those of pull request 26, now part of main and of this branch.
+- **`world3d/test/run.mjs`:** `files`, `places` and `calm` pass. `light` has two failures with the same numbers as main. `desktop`, `phone`, `touch`, `turned`, `things`, `speed`, `pace` and `nogl` stop in the script itself: they look for a button that the page no longer has, or wait for a state it no longer reaches. Checked on main for five of these, with the same result. Not repaired here; CI does not run this file.
+
+**Not verified:** any physical phone, tablet or graphics chip, so no claim about frame rate; Safari itself. The visual identity gate is not passed.

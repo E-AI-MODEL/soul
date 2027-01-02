@@ -57,27 +57,6 @@ def crown(leaf, wood, clumps, cell, cards, size, seed, center, hull=True, branch
             card(leaf, c + d * r * .74, face, size * r * rng.uniform(.88, 1.16), cell, rng.uniform(0, 6.28), nrm, ao, 1, float(np.clip(tn + rng.uniform(-.15, .15), 0, 1)))
 
 
-def broad(hi, seed=1, wide=False, cell="leafA"):
-    rng = np.random.default_rng(seed); fine = cell == "fine"
-    leaf, wood = Mesh(), Mesh()
-    h0 = .30 if not wide else .26
-    lean = rng.uniform(-.03, .03, 2)
-    trunk(wood, curve((0, -.04, 0), (lean[0], .56, lean[1]), (.03, 0, .02), 6 if hi else 4), .046 if not wide else .056, .020, 9 if hi else 5)
-    n = (11 if not wide else 13) if hi else (7 if not wide else 8)
-    R, H = (.27, .30) if not wide else (.40, .20)
-    if fine:
-        R, H = .25, .33
-    cy = .66 if not wide else .68
-    n = (19 if not wide else 22) if hi else (12 if not wide else 14)
-    cl = [((lean[0] + rng.uniform(-.05, .05), cy + H * .74, lean[1]), .13)]
-    for i in range(n - 1):   # layered shelves of leaves, large below and outside, small on top
-        q = (i + .5) / (n - 1); y = .80 - 1.45 * q; a = i * 2.39996 + seed + rng.uniform(-.3, .3)
-        s = math.sqrt(max(.08, 1 - y * y)) * rng.uniform(.70, 1.20)
-        cl.append(((math.cos(a) * R * s, cy + y * H * (1 if y > 0 else .60) + rng.uniform(-.03, .03), math.sin(a) * R * s), rng.uniform(.085, .15) * (1.0 if not wide else 1.06)))
-    crown(leaf, wood, cl, cell, 23 if hi else 6, 1.16 if hi else 1.75, seed, (0, cy - .14, 0), branch_from=(lambda c: (lean[0] * .5, h0 + .12 * (c[1] - .4), lean[1] * .5)) if hi else None, br=.014, sub=1 if hi else 0, core=.63 if hi else .74)
-    return leaf, wood
-
-
 def shrub(hi, seed, cell="leafB"):
     rng = np.random.default_rng(seed)
     leaf = Mesh()
@@ -326,25 +305,26 @@ def far(seed, cell, R, H, cy, n, r, cards=3, h0=.5, tr=.05):
 
 
 def main():
+    import map_trees as T   # the broadleaf trees, shrubs, firs and the crown of the Koningsboom as the map draws them
     out = {}
     def put(k, pair):
         out[k + ".leaf"] = pair[0]
         if pair[1] is not None:
             out[k + ".wood"] = pair[1]
-    put("broad", broad(False, 1)); put("wide", broad(False, 4, True, "leafB")); put("conifer", conifer(False, 2)); put("round", broad(False, 11, False, "fine"))
-    put("acacia", acacia("acacia", 3)); put("acaciaB", acacia("acaciaB", 8)); put("acaciaL", acacia("acacia", 3, True)); put("acaciaBL", acacia("acaciaB", 8, True)); put("palm", palm(False, 2)); put("blossom", broad(False, 7, False, "flower"))
-    out["shrub.leaf"] = shrub(False, 2); out["dead.wood"] = dead("dead", 4); out["deadB.wood"] = dead("deadB", 9); out["deadL.wood"] = dead("dead", 4, True); out["deadBL.wood"] = dead("deadB", 9, True); out["rock.stone"] = rock(3, 1)
-    put("king", king()); put("kingL", king(far=True)); put("spar", spar())
-    put("broadL", far(1, "leafA", .25, .28, .66, 6, .175)); put("wideL", far(4, "leafB", .37, .18, .68, 7, .185)); put("roundL", far(11, "fine", .25, .28, .66, 6, .175)); put("blossomL", far(7, "flower", .25, .28, .66, 6, .175))
-    put("tallL", far(3, "leafA", .22, .20, .80, 7, .125, 4, .72, .030)); put("coniferL", conifer(False, 2, 6, 6))
-    lf, _ = far(5, "leafB", .30, .16, .44, 2, .40, 5); out["shrubL.leaf"] = lf
+    put("broad", T.leaf_tree(1, 1)); put("wide", T.leaf_tree(1, 4, True)); put("conifer", T.fir(1)); put("round", T.leaf_tree(1, 11))
+    put("acacia", acacia("acacia", 3)); put("acaciaB", acacia("acaciaB", 8)); put("acaciaL", acacia("acacia", 3, True)); put("acaciaBL", acacia("acaciaB", 8, True)); put("palm", palm(False, 2)); put("blossom", T.leaf_tree(1, 7, cell="bloesem"))
+    out["shrub.leaf"] = T.bush(1); out["dead.wood"] = dead("dead", 4); out["deadB.wood"] = dead("deadB", 9); out["deadL.wood"] = dead("dead", 4, True); out["deadBL.wood"] = dead("deadB", 9, True); out["rock.stone"] = rock(3, 1)
+    put("king", T.king()); put("kingL", T.king(True)); put("spar", T.spar())
+    put("broadL", T.leaf_tree(2, 1)); put("wideL", T.leaf_tree(2, 4, True)); put("roundL", T.leaf_tree(2, 11)); put("blossomL", T.leaf_tree(2, 7, cell="bloesem"))
+    put("tallL", T.tall(1)); put("coniferL", T.fir(2))
+    out["shrubL.leaf"] = T.bush(2)
     save_meshes("plants", out)
     near = {}
     def putn(k, pair):
         near[k + ".leaf"], near[k + ".wood"] = pair
-    putn("broadN", broad(True, 1)); putn("wideN", broad(True, 4, True, "leafB")); putn("coniferN", conifer(True, 2))
-    putn("tall", tall(3)); putn("twig", twig(2))
-    near["shrubN.leaf"] = shrub(True, 2); near["fern.leaf"] = fern(1); near["tuft.leaf"] = tuft(1); near["bloomN.leaf"] = shrub(True, 5, "flower")
+    putn("broadN", T.leaf_tree(0, 1)); putn("wideN", T.leaf_tree(0, 4, True)); putn("coniferN", T.fir(0))
+    putn("tall", T.tall(0)); putn("twig", twig(2))
+    near["shrubN.leaf"] = T.bush(0); near["fern.leaf"] = fern(1); near["tuft.leaf"] = tuft(1); near["bloomN.leaf"] = shrub(True, 5, "flower")
     save_meshes("plants_near", near)
 
 

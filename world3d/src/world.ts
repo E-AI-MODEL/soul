@@ -6,8 +6,10 @@ import { Flock, type Form, type Level } from './flock';
 import * as M from './materials';
 import { Post } from './post';
 
+const ROND = (n: string): 1 | 2 | undefined => /^(broad|wide|round|blossom|shrub|king|tall)/.test(n) ? 1 : /^(conifer|spar)/.test(n) ? 2 : undefined; // plants in the map's own shape
 interface Sown { plants: Record<string, [number, number]>; eye: number[]; aim: number[]; glow: number[]; way: number[]; along: number[]; last: number[]; pool: number[] }
 interface Info { hero: { pos: number[]; pitch: number; vfov: number; aspect: number }; sun: number[]; bounds: number[]; lava: [number, number, number]; plants: Record<string, [number, number]>; camp: number[]; places: Record<string, number[]> }
+const veilig = <T,>(p: Promise<T>, ms: number): Promise<T | undefined> => Promise.race([p.catch(e => { console.info("extra niet geladen", e); return undefined; }), new Promise<undefined>(r => setTimeout(r, ms))]);
 type Lot = Map<string, { geometry: THREE.BufferGeometry; node: THREE.Mesh }>;
 
 export class World {
@@ -33,6 +35,7 @@ export class World {
   }
 
   async load(step: (f: number) => void) {
+    const pluk = this.texture('pluk.webp', { top: true }); pluk.catch(() => {}); // asked for along with the rest; without it a tuft is a plain round ball
     let done = 0; const all = 15, tick = <T,>(p: Promise<T>) => p.then(x => { step(++done / all); return x; });
     const [info, buf, alb, sun, lit, lava, noise, leaf, ground, rock, bark, land, plants, water, near] = await Promise.all([
       tick(fetch(this.base + 'wereld.json').then(r => r.json() as Promise<Info>)), tick(fetch(this.base + 'planten.bin').then(r => r.arrayBuffer())),
@@ -43,15 +46,16 @@ export class World {
     const hero = new THREE.PerspectiveCamera(info.hero.vfov, info.hero.aspect, 1, 2000); hero.position.set(...(info.hero.pos as [number, number, number])); hero.rotation.x = -info.hero.pitch * Math.PI / 180; hero.updateMatrixWorld();
     const sunDir = new THREE.Vector3(...(info.sun as [number, number, number]));
     this.noon.copy(sunDir);
-    this.sh = { uTime: { value: 0 }, uE: { value: 0 }, uSky: { value: 0 }, uHero: { value: hero.projectionMatrix.clone().multiply(hero.matrixWorldInverse) }, uMap: { value: this.blank }, uNoise: { value: noise }, uSun: { value: sunDir }, uCamp: { value: new THREE.Vector3(...(info.camp as [number, number, number])) }, uLamp: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) }, uIn: { value: 0 }, uWet: { value: 1 }, uSunC: { value: new THREE.Vector3(3.55, 2.50, 1.28) }, uNight: { value: 0 }, uPass: { value: 0 }, uDusk: { value: 0 }, uTP: { value: this.torch.pos }, uTD: { value: this.torch.dir }, uTI: { value: 0 }, uTM: { value: new THREE.Matrix4() }, uTS: { value: this.blank }, uPlain: { value: 0 }, uGlow: { value: new THREE.Vector3(1, 0, 0) }, uWay: { value: new THREE.Vector3(0, 0, 1) }, uAlong: { value: new THREE.Vector3(1, 0, 0) }, uLast: { value: new THREE.Vector3(0, 1, 0) }, uPool: { value: new THREE.Vector3(0, 0, 1) } };
+    this.sh = { uTime: { value: 0 }, uKlif: { value: this.blank }, uKlifAan: { value: 0 }, uKlifFijn: { value: 1 }, uE: { value: 0 }, uPluk: { value: this.blank }, uPlukAan: { value: 0 }, uSky: { value: 0 }, uHero: { value: hero.projectionMatrix.clone().multiply(hero.matrixWorldInverse) }, uMap: { value: this.blank }, uNoise: { value: noise }, uSun: { value: sunDir }, uCamp: { value: new THREE.Vector3(...(info.camp as [number, number, number])) }, uLamp: { value: Array.from({ length: 4 }, () => new THREE.Vector3(0, -99, 0)) }, uIn: { value: 0 }, uWet: { value: 1 }, uSunC: { value: new THREE.Vector3(3.55, 2.50, 1.28) }, uNight: { value: 0 }, uPass: { value: 0 }, uDusk: { value: 0 }, uTP: { value: this.torch.pos }, uTD: { value: this.torch.dir }, uTI: { value: 0 }, uTM: { value: new THREE.Matrix4() }, uTS: { value: this.blank }, uPlain: { value: 0 }, uGlow: { value: new THREE.Vector3(1, 0, 0) }, uWay: { value: new THREE.Vector3(0, 0, 1) }, uAlong: { value: new THREE.Vector3(1, 0, 0) }, uLast: { value: new THREE.Vector3(0, 1, 0) }, uPool: { value: new THREE.Vector3(0, 0, 1) } };
+    await veilig(pluk.then(t => { this.sh.uPluk.value = t; this.sh.uPlukAan.value = 1; }), 1500);
     const sh = this.sh, uB = { value: new THREE.Vector4(...(info.bounds as [number, number, number, number])) };
     const put = this.put; this.uB = uB;
 
     const landM = M.landMaterial(sh, { uAlb: { value: alb }, uSunT: { value: sun }, uLit: { value: lit }, uGround: { value: ground }, uRock: { value: rock }, uLava: { value: lava }, uLB: { value: new THREE.Vector3(...info.lava) }, uB });
     this.landM = landM; this.squares(land);
     put(new THREE.PlaneGeometry(5200, 5200).rotateX(-Math.PI / 2), M.seaMaterial(sh, { uLit: { value: lit }, uB, uWhale: { value: new THREE.Vector2(info.places.whale[0], info.places.whale[1]) } }), undefined, 1);
-    put(new THREE.SphereGeometry(1500, 32, 16), M.skyMaterial(sh), undefined, -1);
-    put(this.horizon(), M.farMaterial(sh));
+    put(new THREE.SphereGeometry(1500, 32, 16), M.skyMaterial(sh), undefined, .6); // near things first, then the land, the far country and last the sky: what stands behind something is not worked out
+    put(this.horizon(), M.farMaterial(sh), undefined, .5);
     for (const [k, p] of water) { const m = k === 'fall' ? M.fallMaterial(sh) : M.streamMaterial(sh); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; put(p.geometry, m, p.node, k === 'fall' ? 3 : 2); }
 
     const all16 = new Uint16Array(buf);
@@ -63,7 +67,7 @@ export class World {
   private uB!: THREE.IUniform; private landM!: THREE.Material; private tiles = new Map<string, { b: THREE.Box3; fine?: THREE.Mesh; coarse?: THREE.Mesh }>(); // the land in squares, each in a fine and a coarse form
   private squares(lot: Lot) {
     for (const [k, p] of lot) {
-      const o = this.put(p.geometry, this.landM, p.node); o.frustumCulled = true; if (k === 'terrain.camp') { o.layers.enable(1); continue; }
+      const o = this.put(p.geometry, this.landM, p.node, .4); o.frustumCulled = true; if (k === 'terrain.camp') { o.layers.enable(1); continue; }
       const id = k.split('.')[1], t = this.tiles.get(id) ?? { b: new THREE.Box3() }; this.tiles.set(id, t); t.b.union(new THREE.Box3().setFromBufferAttribute(p.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(p.node.matrixWorld)); t[k.endsWith('.ver') ? 'coarse' : 'fine'] = o;
     }
   }
@@ -74,13 +78,13 @@ export class World {
   private grow(kind: string, rec: Uint16Array) {
     const sh = this.sh, tex = (n: string) => this.tex.get(n)!;
     // [dark, light] greens per kind
-    const green: Record<string, [number[], number[]]> = { king: [[.22, .33, .12], [.60, .60, .18]], spar: [[.18, .32, .14], [.56, .60, .23]], broad: [[.17, .33, .11], [.58, .61, .17]], wide: [[.13, .29, .13], [.47, .55, .17]], round: [[.10, .26, .15], [.37, .48, .18]], conifer: [[.08, .23, .15], [.26, .41, .18]], acacia: [[.28, .38, .12], [.60, .62, .20]], palm: [[.28, .50, .14], [.62, .76, .24]], blossom: [[.30, .44, .16], [.52, .62, .22]], shrub: [[.28, .43, .13], [.66, .70, .22]],
-      tall: [[.10, .25, .12], [.40, .52, .15]], fern: [[.20, .42, .12], [.52, .68, .20]], shrubN: [[.17, .36, .12], [.50, .62, .18]], bloomN: [[.24, .42, .14], [.48, .60, .22]], tuft: [[.30, .44, .12], [.68, .70, .22]], twig: [[.12, .25, .07], [.30, .44, .12]] };
+    const green: Record<string, [number[], number[]]> = { king: [[.235, .29, .075], [.64, .61, .15]], spar: [[.19, .25, .085], [.54, .54, .16]], broad: [[.235, .285, .070], [.645, .615, .145]], wide: [[.205, .26, .072], [.57, .56, .145]], round: [[.175, .235, .078], [.48, .50, .145]], conifer: [[.17, .225, .085], [.43, .465, .15]], acacia: [[.28, .36, .11], [.58, .62, .19]], palm: [[.28, .50, .14], [.62, .76, .24]], blossom: [[.30, .36, .14], [.54, .56, .20]], shrub: [[.255, .30, .075], [.64, .61, .155]],
+      tall: [[.15, .235, .085], [.47, .52, .145]], fern: [[.20, .36, .10], [.52, .63, .18]], shrubN: [[.19, .29, .085], [.53, .59, .155]], bloomN: [[.24, .36, .12], [.50, .58, .19]], tuft: [[.30, .44, .12], [.68, .70, .22]], twig: [[.14, .24, .065], [.33, .43, .115]] };
     const camp = ['tall', 'fern', 'shrubN', 'bloomN', 'tuft', 'twig'].includes(kind);
     const forms = (name: string): Form[] => (['leaf', 'wood', 'stone'] as const).flatMap(part => {
       const p = this.plants.get(`${name}.${part}`) ?? this.wide?.get(`${name}.${part}`) ?? this.near.get(`${name}.${part}`); if (!p) return [];
-      const m = part === 'leaf' ? M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? { gloss: kind === 'twig' ? .10 : .06 } : kind === 'king' ? { hour: 1 } : {}) : part === 'stone' ? M.rockMaterial(sh, tex('steen.webp')) : camp ? M.barkMaterial(sh, tex('schors.webp'), [.19, .125, .08], [.60, .44, .28]) : M.barkMaterial(sh, tex('schors.webp'), kind === 'dead' ? [.20, .135, .09] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : [.56, .41, .27], 1.1, kind === 'king' ? 1 : 0);
-      m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];
+      const m = part === 'leaf' ? M.leafMaterial(sh, tex('blad.webp'), ...green[kind], ROND(name) ? { rond: ROND(name), gloss: .02, hour: kind === 'king' ? 1 : undefined } : camp ? { gloss: kind === 'twig' ? .10 : .06 } : kind === 'king' ? { hour: 1 } : {}) : part === 'stone' ? M.rockMaterial(sh, tex('steen.webp')) : camp ? M.barkMaterial(sh, tex('schors.webp'), [.19, .125, .08], [.60, .44, .28]) : M.barkMaterial(sh, tex('schors.webp'), kind === 'dead' ? [.20, .135, .09] : ROND(name) ? [.17, .095, .05] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : ROND(name) ? [.50, .295, .155] : [.56, .41, .27], 1.1, kind === 'king' ? 1 : 0);
+      if (part === 'leaf' && ROND(name)) m.uniforms.uLeaf = sh.uPluk; m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];
     });
     const plan: Record<string, [[number, string][], number?]> = {
       king: [[[0, 'king'], [7, 'kingL']]], broad: [[[0, 'broadN'], [3.2, 'broad'], [13, 'broadL']]], wide: [[[0, 'wideN'], [3.2, 'wide'], [13, 'wideL']]], conifer: [[[0, 'coniferN'], [3.2, 'conifer'], [14, 'coniferL']]], round: [[[0, 'round'], [13, 'roundL']]], blossom: [[[0, 'blossom'], [13, 'blossomL']]],
@@ -91,6 +95,8 @@ export class World {
 
   /** what lies beyond the camp: fetched while the reader is still at the water */
   async loadRest() {
+    const klif = veilig(this.texture('klif.webp', { repeat: true }).then(t => { this.sh.uKlif.value = t; this.sh.uKlifAan.value = 1; }), 4000); // asked for along with the rest
+    const vlakte = veilig(fetch(this.base + 'vlakte.bin').then(r => { if (!r.ok) throw new Error('vlakte.bin ' + r.status); return r.arrayBuffer(); }).then(b => b.byteLength % 16 ? new ArrayBuffer(0) : b), 4000);
     const [wide, cloud, marks, land, meadow, leaf, , shore, peaks, crowns, palm, seeds, sown] = await Promise.all([this.lot('plants_far.glb'), this.texture('wolken.webp'), this.lot('landmarks.glb'), this.lot('land.glb'), this.lot('meadow.glb'), this.texture('weide.webp', { top: true }), this.texture('schors-oud.webp', { repeat: true }), this.lot('strand.glb'), this.lot('gletsjer.glb'), fetch(this.base + 'strand.bin').then(r => r.arrayBuffer()), this.texture('strand.webp', { top: true }), fetch(this.base + 'weide.bin').then(r => r.arrayBuffer()), fetch(this.base + 'weide.json').then(r => r.json() as Promise<Sown>)]), info = this.info, sh = this.sh, rock = this.tex.get('steen.webp')!, bark = this.tex.get('schors.webp')!, wood = this.tex.get('hout.webp')!, put = this.put;
     this.squares(land); this.wide = wide; this.later(); const at = (k: string) => info.places[k]; // place: birth second and foot
     const when: Record<string, [number, number]> = { boog: [3.6, 1.2], spar: [5.0, at('spruce')[2]], walvis: [1.5, -1] };
@@ -102,8 +108,11 @@ export class World {
       put(p.geometry, m, p.node);
     }
     { const o = put(new THREE.PlaneGeometry(36, 17).rotateX(-Math.PI / 2), M.swampMaterial(sh), undefined, 2); o.position.set(-10.8, .74, -36.4); }
+    await klif;
     this.clouds(cloud); this.meadow(meadow, leaf, new Uint16Array(seeds), sown);
-    this.flock.add(new Uint16Array(crowns), [[0, 'shrub'], [14, 'shrubL']].map(([from, n]) => { const p = this.plants.get(`${n}.leaf`) ?? wide.get(`${n}.leaf`)!, m = M.leafMaterial(sh, this.tex.get('blad.webp')!, [.07, .17, .07], [.50, .54, .14]); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return { from: from as number, name: 'woud', forms: [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }] }; }));
+    this.flock.add(new Uint16Array(crowns), [[0, 'shrub'], [14, 'shrubL']].map(([from, n]) => { const p = this.plants.get(`${n}.leaf`) ?? wide.get(`${n}.leaf`)!, m = M.leafMaterial(sh, this.tex.get('blad.webp')!, [.17, .20, .055], [.54, .53, .135], { rond: 1, gloss: .02 }); m.uniforms.uLeaf = sh.uPluk; m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return { from: from as number, name: 'woud', forms: [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }] }; }));
+    { const p = this.near.get('tuft.leaf')!, m = M.leafMaterial(sh, this.tex.get('blad.webp')!, [.46, .40, .12], [.98, .78, .30], { gloss: .03 }); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1;
+      this.flock.add(new Uint16Array((await vlakte ?? new ArrayBuffer(0)) as ArrayBuffer), [{ from: 0, name: 'halm.vlakte', forms: [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }] }], 62); }
     for (const [, p] of peaks) { const m = M.peakMaterial(sh, rock); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; this.peaks = put(p.geometry, m, p.node); this.peaks.visible = false; }
     for (const [k, p] of shore) { // the beach across from Tualu, only when the reader is near it
       const m = k === 'groen' ? M.shoreMaterial(sh, 'leaf', palm) : k === 'verf' ? M.shoreMaterial(sh, 'paint') : M.solidMaterial(sh, 'stone', { tex: rock, a: [.64, .35, .18], b: [1.28, .82, .50], birth: 0, ground: 0 });
@@ -207,7 +216,7 @@ export class World {
     // During the close-up of the physical map keep its original artwork unobstructed.
     // Restore every plant as soon as the terrain starts rising.
     this.flock.group.visible = !this.mapFocus;
-    this.flock.hide = new Set([...(this.plain > .995 ? ['king', 'kingL'] : []), ...(this.plain < .005 ? ['nacht'] : []), ...(this.dusk < .01 ? ['woud'] : [])]); this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
+    this.flock.hide = new Set([...(this.plain > .995 ? ['king', 'kingL', 'halm.vlakte'] : []), ...(this.plain < .005 ? ['nacht'] : []), ...(this.dusk < .01 ? ['woud'] : [])]); this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
     this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n) * (1 - .9 * this.dusk), this.clock);
   }
   /** the surface that the last drawn picture shows at a point (0..1 from the top left); null for the sky */
