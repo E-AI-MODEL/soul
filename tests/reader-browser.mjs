@@ -12,12 +12,16 @@ for (const [name,engine,settings] of [
  const browser=await engine.launch({headless:true});
  const page=await browser.newPage(settings),errors=[];
  page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(String(e)));
- const at=place=>page.waitForFunction(x=>document.body.dataset.plek===x&&!document.body.dataset.reis,place);
+ // What the page itself says, so that a wait that fails tells where it stood.
+ const state=()=>page.evaluate(()=>{const g=document.createElement('canvas').getContext('webgl2'),i=g?.getExtension('WEBGL_debug_renderer_info');return JSON.stringify({place:document.body.dataset.plek,journey:document.body.dataset.reis??'',live3d:document.getElementById('wereld')?.classList.contains('aan'),pictures:document.getElementById('vlinders')?.classList.contains('plat'),code:!!window.SoulWereld,chip:i?g.getParameter(i.UNMASKED_RENDERER_WEBGL):null,seconds:Math.round(performance.now()/100)/10});});
+ const at=place=>page.waitForFunction(x=>document.body.dataset.plek===x&&!document.body.dataset.reis,place).catch(async e=>{throw new Error('waiting for '+place+', the page says '+await state().catch(String)+' | '+errors.join(' | '),{cause:e});});
  const follow=async to=>{const a=page.locator('#vlinders [data-naar="'+to+'"]');if(settings.hasTouch)await a.tap();else await a.click();await at(to);};
- // This machine has no graphics chip, so the page shows pictures of the scene, with the same butterflies.
+ // GitHub's machines have no graphics chip. Chromium says so and gets pictures of the scene at once. WebKit calls every chip
+ // "Apple GPU": there the entrance starts in 3D, and the page has to notice by itself that it cannot keep up.
  await page.goto(root+'/');
  assert.equal(await page.locator('h1').innerText(),'SOUL');
  await at('kamp');
+ console.log('READER_START '+name+' '+await state());
  await page.screenshot({path:'reader-screenshots/'+name+'.png'});
  await follow('wereld');
  assert(page.url().endsWith('/#wereld'));

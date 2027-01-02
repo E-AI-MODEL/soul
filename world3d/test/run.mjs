@@ -1,4 +1,4 @@
-// node test/run.mjs [part ...]   parts: files light places desktop phone touch turned things calm nogl speed webkit   (default: all, one after another; build the site first)
+// node test/run.mjs [part ...]   parts: files light places desktop phone touch turned things calm pace nogl speed webkit   (default: all, one after another; build the site first)
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { serve, stage } from './server.mjs';
 const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? '/opt/node22/lib/node_modules/')('playwright');
 const root = path.resolve(import.meta.dirname, '../..'), pub = process.env.SITE ? path.resolve(process.env.SITE) : path.join(root, 'dist'), shots = process.env.SHOTS ?? path.join(root, 'world3d/.work/test'); fs.mkdirSync(shots, { recursive: true });
@@ -124,6 +124,14 @@ const parts = {
     const t = await open({ viewport: { width: 720, height: 450 }, reducedMotion: 'reduce' }, SOFT, '?proef=1'), { p } = t; let moved = false; p.on('framenavigated', () => {}); await t.at('kamp'); ok(await p.evaluate(() => !soulProef.world.torch.on && soulProef.world.night === 0), 'reduced motion: straight into the camp, no torch'); ok(await p.$eval('#stil', e => e.hidden), 'nothing moves, so no stop button');
     const clock = () => p.evaluate(() => soulProef.world.clock), a = await clock(); await sleep(900); ok(await clock() === a, 'the scene stands still'); await t.to('wereld'); await t.at('wereld', 20000); await t.to('tualu'); await t.at('tualu', 20000); ok(true, 'places change without a flight'); await p.click('#terug'); await t.at('wereld'); ok(!t.noise.length, 'no errors or warnings in the console', t.noise.join(' | ')); await t.close();
     const u = await open({ viewport: { width: 720, height: 450 } }, SOFT, '?proef=10#koningsboom'); await u.at('koningsboom'); ok(true, 'a link to a place opens that place'); await u.close();
+  },
+  /** who keeps the live scene? The clock of the frames is played here, so the answer does not depend on this machine */
+  async pace() {
+    await Promise.all([['a fluent device with one pause of four seconds', i => i === 3 ? 4000 : 16, true], ['a slow but steady device', () => 70, true], ['a device at one frame in 1.2 s', () => 1200, false], ['a device at one frame in 0.4 s', () => 400, false]].map(async ([what, step, live]) => {
+      const t = await open({ viewport: { width: 150, height: 100 } }, SOFT, '', p => p.addInitScript(f => { const step = eval(f), raf = requestAnimationFrame.bind(window), g = WebGL2RenderingContext.prototype.getParameter; let i = 0, clock = performance.now(); window.frames3d = 0;
+        window.requestAnimationFrame = cb => raf(() => { if (document.getElementById('wereld')?.classList.contains('aan')) { clock += step(i++); frames3d = i; } cb(clock); }); WebGL2RenderingContext.prototype.getParameter = function (n) { return n === 37446 ? 'Apple GPU' : g.call(this, n); }; }, String(step))), { p } = t;
+      await p.waitForFunction(() => window.frames3d >= 45 || document.getElementById('vlinders').classList.contains('plat')); const [n, flat] = await p.evaluate(() => [frames3d, document.getElementById('vlinders').classList.contains('plat')]); ok(flat !== live, `${what} ${live ? 'keeps the live scene' : 'gets the pictures'}`, `after ${n} frames`);
+      if (flat) await t.at('kamp'); await t.close(); }));
   },
   async nogl() {
     for (const [what, args] of [['without WebGL', ['--disable-gpu', '--disable-3d-apis']], ['without a graphics chip', SOFT]]) {

@@ -19,7 +19,7 @@ let world: WorldClass | null = null, things: ThingsClass, route: RouteClass, int
 let flat = false;                       // true: no 3D here; pictures of the same places, with the same butterflies
 let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
-let ratio = 1, top = 1, slow = 0, count = 0, judged = 0, crawl = 0;
+let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0;
 const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
 
 // ---- words
@@ -164,12 +164,14 @@ function frame(now: number) {
   draw(paused || calm.matches ? 0 : dt); tune(real, now);
   const resting = (paused || calm.matches) && !held.size && !swing.to && Math.abs(swing.y) + Math.abs(swing.p) < .002 && (paused || (!trip && t0 < 0)); if (!resting && (here !== 'boek' || trip)) raf = requestAnimationFrame(frame);
 }
-/** keeps the picture fluent: fewer pixels on a slow device, more on a fast one */
+/** keeps the picture fluent: fewer pixels on a slow device, more on a fast one, and the pictures on one that cannot keep up.
+ *  Not every browser tells that it draws without a graphics chip (WebKit never does), so the frames themselves decide, the very slow ones too.
+ *  The middle one of a series counts: one long pause, while the scene is being prepared or the page was hidden, says nothing. */
 function tune(real: number, now: number) {
-  if (real > 0 && real < 1) { slow += real; count++; } if (count < 20 || now - judged < 900) return;
-  const ms = slow / count * 1000, was = ratio; slow = count = 0; judged = now;
-  if (ms > 30) ratio = Math.max(.6, ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && !trip && t0 < 0) ratio = Math.min(top, ratio * 1.12); if (Math.abs(was - ratio) > .03) fit();
-  crawl = !proef && ratio <= .6 && ms > 110 ? crawl + 1 : 0; if (crawl > 2) noWorld(); // a device that cannot keep up gets the pictures instead of a stutter
+  if (real > 0) frames.push(real); const n = frames.length; if (n < 5 || now - judged < 900 || (n < 20 && frames.reduce((a, b) => a + b) < 2.5)) return;
+  const ms = frames.sort((a, b) => a - b)[n >> 1] * 1000, was = ratio, least = ratio <= .6; frames = []; judged = now;
+  if (ms > 30) ratio = Math.max(.6, ms > 250 ? .6 : ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && !trip && t0 < 0) ratio = Math.min(top, ratio * 1.12); if (Math.abs(was - ratio) > .03) fit();
+  crawl = !proef && ratio <= .6 && ms > 110 ? crawl + (ms > 250 && least ? 3 : 1) : 0; if (crawl > 2) noWorld(); // a device that cannot keep up gets the pictures instead of a stutter
 }
 function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false'); stil.lastElementChild!.textContent = 'Zet stil'; }
 

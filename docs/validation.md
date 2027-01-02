@@ -114,3 +114,16 @@ The figure of 1.24 for this tree in earlier reports came from an assumed box, no
 The first version was over the wide-screen limit (522 thousand). The trees then got a far form; the limit stayed.
 
 **Not verified:** the same list as above. No physical device was used.
+
+# A browser that hides a missing graphics chip, 2 Jan 2027
+
+GitHub's reader test failed in WebKit on `3fd4f24`: 60 seconds after the first page opened, the camp was not reached. This was a fault in the page, not in the test. The limit of 60 seconds is unchanged.
+
+- **Cause.** WebKit names every graphics chip "Apple GPU", so the page could not tell that it was drawing in software and started the live entrance. Here, in WebKitGTK without `?proef`, one frame took about 1.2 s. The entrance advances at most 0.07 s per frame, so it needed minutes. The part of the page that gives up on slow devices skipped every frame longer than 1 s, so it never acted.
+- **Earlier passes were narrow.** The whole WebKit part took about 70 s on the three runs that passed. The comment in the test, that this machine shows pictures, was true for Chromium only.
+- **Repair.** Very slow frames count too, and the middle one of a series decides, so one long pause does not. At more than 0.25 s per frame the resolution drops at once; if the next series is as slow, the prepared pictures take over.
+- **Result in WebKitGTK:** pictures in the camp 14 s after opening. Before, it was still in the dark after 99 s.
+
+The part `pace` plays the clock of the frames: 1.2 s and 0.4 s per frame lead to pictures; 0.07 s per frame, and a fluent device with one pause of 4 s, keep the live scene. On the old build the first two fail. `tests/entrance-browser.mjs` checks the change to pictures without `?proef` in both engines. `tests/reader-browser.mjs` keeps every step and limit, and now says where the page stood when a wait fails.
+
+The state of the failed run on GitHub was not recorded, so its cause is concluded from the reproduction here and from the timing of the earlier runs. The same code is in the previous change, the entrance, which passed its own run.
