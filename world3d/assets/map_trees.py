@@ -14,8 +14,8 @@ from common import ROOT
 from mesh import Mesh, tube, unit
 from plants import curve
 
-CELL = {'pluk': (0, 0), 'bloesem': (1, 0), 'tak': (0, 1), 'kern': (1, 1)}
-def uv(cell, u, v, e=.006): c, r = CELL[cell]; return np.stack([(c + e + (1 - 2 * e) * np.asarray(u, float)) / 2, (r + e + (1 - 2 * e) * np.asarray(v, float)) / 2], -1)
+CELL = {'pluk': (0, 0), 'bloesem': (1, 0), 'tak': (0, 1), 'kern': (1, 1), 'twijg': (2, 0), 'twijgje': (2, 1)}
+def uv(cell, u, v, e=.006): c, r = CELL[cell]; return np.stack([(c + e + (1 - 2 * e) * np.asarray(u, float)) / 3, (r + e + (1 - 2 * e) * np.asarray(v, float)) / 2], -1)
 
 def tuft(m, c, r, nrm, ao, tint, cell='pluk', wind=.5):
     m.add(np.repeat(np.asarray(c, float)[None], 4, 0), nrm, uv(cell, [0, 1, 1, 0], [1, 1, 0, 0]), np.tile([np.clip(ao, 0, 1), wind, np.clip(tint, 0, 1), min(1, r * 2)], (4, 1)), [(0, 1, 2), (0, 2, 3)])
@@ -60,16 +60,20 @@ def leaf_tree(level, seed=1, wide=False, cell='pluk'):
         for i in range(6): a = i * 1.05 + seed; L = g.uniform(.085, .125); bark(wood, curve((math.cos(a) * .03, .055, math.sin(a) * .03), (math.cos(a) * L, -.018, math.sin(a) * L), (0, -.012, 0), 4), np.linspace(.024, .006, 4), 5)
     return leaf, wood
 
-def bush(level, seed=2, cell='pluk'):
-    """a low mound of round tufts in a few domes, the stems just visible under it"""
-    g = np.random.default_rng(seed); leaf = Mesh(); per, size = ((58, .125), (9, .225), (8, .28))[level]
-    dom = [(np.array([0, .46, 0]), .44)] + [(np.array([math.cos(a) * .50, .28 + g.uniform(-.03, .05), math.sin(a) * .50]), g.uniform(.31, .38)) for a in (seed, seed + 2.1, seed + 4.2)]
-    if level == 2: dom = dom[:3]
-    for c, r in dom:
-        tn = g.uniform(.2, .8); tuft(leaf, c - [0, r * .10, 0], r * .62, unit(c + [0, .2, 0]), .30, tn * .5, 'kern', .2)
-        for i in range(per):
-            y = 1 - (i + .5) / per * 1.22; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * (.90 if level else .96) + g.normal(0, r * .04, 3)
-            tuft(leaf, p, size * r / .40 * g.uniform(.85, 1.15), unit(d + [0, .35, 0] + c * .3), .48 + .42 * max(0, y) + .2 * (c[1] - .3) + g.uniform(-.05, .05), tn + g.uniform(-.15, .15), cell)
+def bush(level, seed=2):
+    """a low mound: a few domes that run into one another under a single skin of loose sprigs, with small sprigs over it close by"""
+    g = np.random.default_rng(seed); leaf = Mesh(); dom = [(np.array([.02, .40, 0]), .46)] + [(np.array([math.cos(a) * .44, .24 + g.uniform(-.03, .05), math.sin(a) * .44]), g.uniform(.34, .40)) for a in (seed, seed + 2.1, seed + 4.2)]
+    def skin(want):   # points on the outside of all domes together, evenly spread; the normal is that of the whole mound
+        P = []
+        for c, r in dom:
+            for i in range(400): y = 1 - (i + .5) / 400 * 1.30; q = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; P.append(c + np.array([math.cos(a) * q, y, math.sin(a) * q]) * r)
+        P = np.array([p for p in P if all(np.linalg.norm(p - c) > r * .985 for c, r in dom) and p[1] > .03]); pick = [int(P[:, 1].argmax())]; d = np.linalg.norm(P - P[pick[0]], axis=1)
+        while len(pick) < want: k = int(d.argmax()); pick.append(k); d = np.minimum(d, np.linalg.norm(P - P[k], axis=1))
+        P = P[pick]; w = [np.exp(-((np.linalg.norm(P - c, axis=1) / r) ** 2) * 1.6)[:, None] for c, r in dom]; N = sum(a * (P - c) / r for a, (c, r) in zip(w, dom)) / sum(w); return P, N / np.linalg.norm(N, axis=1)[:, None]
+    for c, r in dom[:4 if level < 2 else 3]: tuft(leaf, c - [0, r * .12, 0], r * .74, unit(c * [1, 0, 1] + [0, .5, 0]), .26, .3, 'kern', .1)
+    for want, size, lift, cell in (((118, .185, .93, 'twijg'), (112, .105, 1.03, 'twijgje')), ((36, .30, .92, 'twijg'),), ((24, .36, .92, 'twijg'),))[level]:
+        for p, n in zip(*skin(want)):
+            q = p * lift + g.normal(0, size * .10, 3); tuft(leaf, q, size * g.uniform(.82, 1.18), unit(n + [0, .25, 0]), .40 + .44 * max(0, n[1]) + .18 * p[1] + g.uniform(-.07, .07), np.clip(.5 + .22 * math.sin(p[0] * 7 + seed) + g.uniform(-.2, .2), 0, 1), cell, .4)
     return leaf
 
 def fir(level, seed=2):
@@ -86,24 +90,52 @@ def fir(level, seed=2):
     tuft_top = [(0, .87, 0), (0, 1.0, 0)]; strip(leaf, tuft_top, (.060, .050), (.8, 1.), .6, 'tak', .1)
     return leaf, wood
 
-def king(far=False):
-    """the Koningsboom keeps its own trunk, limbs and outline (plants.king); its masses of leaves become domes of round tufts"""
-    def crown(leaf, wood, clumps, cell, cards, size, seed, center, branch_from=None, br=.012, tint=(.2, .8), **_):
-        g = np.random.default_rng(seed); center = np.asarray(center, float); top, bot = max(c[1] + r for c, r in clumps), min(c[1] - r for c, r in clumps); per = 9 if far else 25
-        for c, r in clumps:
-            c = np.asarray(c, float); out = unit(c - center + [0, .25 * r, 0]); tn = g.uniform(*tint)
-            if branch_from is not None: b0 = np.asarray(branch_from(c), float); tube(wood, curve(b0, c, (0, -.10 * np.linalg.norm(c - b0), 0), 4), np.linspace(br * 1.6, br * .5, 4), 5, (.45, 0, 0, .5), 3, 1)
-            tuft(leaf, c, r * .74, unit(out + [0, .2, 0]), .30, tn * .5, 'kern', .2)
-            for i in range(per):
-                y = 1 - (i + .5) / per * 1.35; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * .86 * [1, .9, 1] + g.normal(0, r * .03, 3)
-                tuft(leaf, p, r * (.47 if far else .31) * g.uniform(.85, 1.18), unit(unit(p - c) * .52 + out * .7 + [0, .3, 0]), .30 + .40 * (p[1] - bot) / (top - bot) + .26 * y, tn + g.uniform(-.15, .15), wind=.3)
-    keep, old.crown = old.crown, crown
-    try: return old.king(far=far)
+def pad(leaf, g, c, r, out, per, size, ao, tn, flat=.40, cell='pluk', wind=.3):
+    """a flat cushion of leaves, as the map lays them over one another: rounded above, nearly level below"""
+    for k in range(3 if per > 12 else 1): a = k * 2.094 + tn * 6; tuft(leaf, c + np.array([math.cos(a), 0, math.sin(a)]) * r * (.42 if per > 12 else 0) - [0, r * .06, 0], r * (.44 if per > 12 else .62), unit(out + [0, .1, 0]), ao * .52, tn * .4, 'kern', .2)
+    for i in range(per):
+        q = (i + .5) / per; e = math.sqrt(q); a = i * 2.39996 + tn * 9; p = c + np.array([math.cos(a) * e, 0, math.sin(a) * e]) * r + [0, math.sqrt(max(0, 1 - q)) * r * flat, 0] + g.normal(0, r * .04, 3)
+        tuft(leaf, p, size * g.uniform(.84, 1.2), unit(unit(p - c + [0, r * .16, 0]) * .55 + out * .30 + [0, .45, 0]), ao + .30 * (1 - q) + g.uniform(-.05, .05), tn + g.uniform(-.15, .15), cell, wind)
+
+def spline(P, n):
+    """a smooth line through points"""
+    P = np.asarray(P, float); Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); t = np.linspace(0, len(P) - 1 - 1e-6, n); k = t.astype(int); u = (t - k)[:, None]; a, b, c, d = Q[k], Q[k + 1], Q[k + 2], Q[k + 3]
+    return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3)
+
+def king(far=False, seed=3):
+    """the Koningsboom of the map: limbs that rise together from a flared foot, part low and arch outward, and a thin, wide parasol of leaf cushions on top of them. Open underneath"""
+    g = np.random.default_rng(seed); leaf, wood = Mesh(), Mesh(); up = lambda d: float(np.interp(d, old.KING[:, 0], old.KING[:, 1])); L = []; seg, n = (4, 6) if far else (11, 15); V = lambda a, d, y: np.array([math.cos(a) * d, y, math.sin(a) * d])
+    col = lambda P: np.column_stack([np.clip(1.06 - .62 * P[:, 1], .5, 1), 0 * P[:, 0], .2 + 0 * P[:, 0], np.clip(1.15 - .55 * P[:, 1], .5, 1)]); wd = lambda p, r, s: tube(wood, p, r, s, colf=col, vscale=3, urep=2 if s > 6 else 1, lump=.22 if s > 6 else 0)
+    wd(spline([(0, -.05, 0), (0, .12, 0), (.005, .30, 0)], 3 if far else 6), np.linspace(.125, .070, 3 if far else 6), 6 if far else 14)
+    for i in range(8):   # a limb is one line from root to crown
+        a = i * .7854 + g.uniform(-.16, .16); b = a + g.uniform(-.22, .22); far_ = (.66, .40)[i % 2] * g.uniform(.94, 1.08); e = V(b, far_, up(far_) - .135)
+        p = spline([V(a, .235, -.045), V(a, .135, .025), V(a, .088, .13), V(a, .098, .235), V(a, .16 if i % 2 == 0 else .12, .335), V(b, far_ * .55, .425 if i % 2 == 0 else .50), e], n); r = np.interp(np.linspace(0, 1, n), [0, .17, .34, .5, .67, .84, 1], [.022, .050, .056, .046, .036, .022, .010]); wd(p, r, seg); L.append((p, r))
+        for s, t, ln in ((-1, .62, 1.), (1, .70, .9), (-1, .84, .7)) if not far else ():   # and forks twice or three times on the way
+            k = int(t * (n - 1)); c = b + s * g.uniform(.34, .52); d = min(.80, far_ * g.uniform(1.0, 1.2)) * (1 if ln > .8 else .96); q = V(c, d, up(d) - .125); m = (p[k] + q) / 2 + [0, -.045 * ln, 0]; pts = spline([p[k], m, q], 7); rr = np.linspace(r[k] * .72, .007, 7); wd(pts, rr, 6); L.append((pts, rr))
+    top = [(0, 0, .17)] + [(j * 2 * math.pi / m + o, d, R) for m, d, R, o in ((6, .25, .165, .3), (10, .465, .160, .1), (14, .665, .150, .2), (15, .815, .110, .35)) for j in range(m)]
+    for a, d, R in top:
+        d = d * g.uniform(.95, 1.05); a += g.uniform(-.08, .08); R *= g.uniform(.90, 1.10); c = V(a, d, up(d) - R * .42 + g.uniform(-.014, .014)); out = unit(V(a, d + .02, .30))
+        pad(leaf, g, c, R, out, 9 if far else 30, .082 if far else .050, .46 + .12 * up(d), g.uniform(.15, .85))
+        if not far and d > .1:   # a thin branch to the nearest limb that lies lower and further in
+            b0 = old.reach([(None, None)] + L, c); wd(curve(b0, c, (0, -.05 * np.linalg.norm(c - b0), 0), 4), np.linspace(.0095, .004, 4), 4)
+    return leaf, wood
+
+def tall(level, seed=3):
+    """the giants around the camp: their own bare trunk and roots (plants.tall), with the same leaf cushions above"""
+    g = np.random.default_rng(seed); keep, old.crown = old.crown, (lambda leaf, wood, cl, *a, **k: cl_.extend(cl)); cl_ = []
+    try: _, wood = old.tall(seed)
     finally: old.crown = keep
+    leaf = Mesh()
+    for c, r in cl_:
+        c = np.asarray(c, float); out = unit(c - [0, .62, 0]); b = np.array([.018, .55 + .32 * (c[1] - .55), .008])
+        if level == 0: tube(wood, curve(b, c, (0, -.10 * np.linalg.norm(c - b), 0), 4), np.linspace(.016, .005, 4), 5, (.45, 0, 0, .5), 3, 1)
+        pad(leaf, g, c, r * 1.18, out, 46 if level == 0 else 5, r * (.30 if level == 0 else .74), .34 + .9 * (c[1] - .62), g.uniform(.2, .8), .62)
+    if level: wood = Mesh(); tube(wood, curve((0, -.04, 0), (.02, .74, .01), (.012, 0, -.01), 3), (.045, .030, .012), 4, (.6, 0, 0, .8), 3, 1)
+    return leaf, wood
 
 def atlas(out, n=256, k=4):
-    """four cells: a ball of small round leaves, the same in blossom, a fir bough with a round tip, and plain shade. Grey-green: each plant brings its own colour"""
-    N = n * k; sheet = Image.new('RGBA', (2 * n, 2 * n))
+    """six cells: a ball of small round leaves, the same in blossom, a fir bough with a round tip, plain shade, and two loose sprigs without an outline of their own. Grey-green: each plant brings its own colour"""
+    N = n * k; sheet = Image.new('RGBA', (3 * n, 2 * n))
     def put(cell, im):
         a = np.asarray(im, float); al = a[..., 3:] / 255; rgb = a[..., :3].copy(); m = al[..., 0] > .5
         for _ in range(1): rgb[~m] = rgb[m].mean(0)   # no dark fringe in the smaller mip levels
@@ -124,7 +156,15 @@ def atlas(out, n=256, k=4):
     im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im); g = np.random.default_rng(9); d.ellipse([N * .07, N * .07, N * .93, N * .93], fill=(104, 112, 84, 255))
     for i in range(70): a = i / 70 * 6.283; r = N * .05; x, y = N * (.5 + .42 * math.cos(a)), N * (.5 + .42 * math.sin(a)); d.ellipse([x - r, y - r, x + r, y + r], fill=(104, 112, 84, 255))
     for i in range(160): a, e, r = g.uniform(0, 6.283), math.sqrt(g.random()) * .40, N * .045; x, y, l = N * (.5 + math.cos(a) * e), N * (.5 + math.sin(a) * e), g.uniform(.34, .50); d.ellipse([x - r, y - r, x + r, y + r], fill=(int(232 * l), int(240 * l), int(190 * l), 255))
-    put('kern', im); sheet.save(out, 'WEBP', quality=86, method=6, alpha_quality=92); print('pluk.webp', pathlib.Path(out).stat().st_size, 'bytes')
+    put('kern', im)
+    def sprig(seed, n_, reach_, L0):   # pointed leaves that lie outward in all directions: ragged at the rim, no light side, so that neighbours run into each other
+        g = np.random.default_rng(seed); im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im); d.ellipse([N * .24, N * .24, N * .76, N * .76], fill=(112, 120, 88, 255))
+        for i in range(n_):
+            q = i / n_; a = i * 2.39996 + g.normal(0, .3); e = reach_ * math.sqrt(1 - q) * g.uniform(.80, 1.12); x, y = (.5 + math.cos(a) * e) * N, (.5 + math.sin(a) * e) * N; t = a + g.normal(0, .55); L, B = N * L0 * g.uniform(.8, 1.2), N * L0 * g.uniform(.30, .42); l = .56 + .26 * q + g.uniform(-.09, .09)
+            k = np.linspace(0, 1, 9); u, v = (k - .35) * L * 1.5, np.sin(k * math.pi) ** .8 * B * (1 - .35 * k); side = lambda w: list(zip(x + u * math.cos(t) - w * math.sin(t), y + u * math.sin(t) + w * math.cos(t))); col = lambda l: (int(232 * l), int(240 * l), int(178 * l), 255)
+            d.polygon(side(v) + side(-v)[::-1], fill=col(l - .06)); d.polygon(side(v) + side(v * .06)[::-1], fill=col(l + .07))
+        return im
+    put('twijg', sprig(21, 120, .36, .115)); put('twijgje', sprig(34, 54, .33, .165)); sheet.save(out, 'WEBP', quality=86, method=6, alpha_quality=92); print('pluk.webp', pathlib.Path(out).stat().st_size, 'bytes')
 
 
 if __name__ == '__main__':

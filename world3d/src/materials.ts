@@ -173,9 +173,10 @@ const INST = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.);
   }`;
 
-const ROND_VS = /* glsl */ `varying vec2 vQ; varying vec4 vAs; uniform float uTak;
+const ROND_VS = /* glsl */ `varying vec2 vQ; varying float vLos; varying vec4 vAs; uniform float uTak;
 void main(){
-  place(1.); float b = vC.a * .5 * kS; vec2 q = (fract(vU * 2.) - .5) * 2.024; vQ = q; vC.a = 1.;
+  place(1.); float b = vC.a * .5 * kS; vec2 q = (fract(vU * vec2(3., 2.)) - .5) * 2.024; vQ = q; vC.a = 1.;
+  vLos = step(.667, vU.x); if (vLos > .5) { float w = fract(dot(position, vec3(37.1, 17.7, 53.3))) * 6.2832; q = mat2(cos(w), sin(w), -sin(w), cos(w)) * q; } // a loose sprig lies any way round
   vAs = vec4(0.);
   vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   if (uTak > .5) { vec3 as = normalize(vN), V = normalize(cameraPosition - vP), e = as - V * dot(as, V); float l = length(e); e = l > .04 ? e / l : U; vec3 s = cross(V, e); s *= s.y < 0. ? -1. : 1.; vAs = vec4(s, 1.);
@@ -184,8 +185,8 @@ void main(){
     float l = length(F); if (l > .5) { F /= l; vec3 D = normalize(vP - cameraPosition); vP += D * clamp(dot(c - vP, F) / min(dot(D, F), -.3), -b, b); } } // same picture, upright depth: a sheet of mist no longer cuts a ball in half
   gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
 }`;
-const ROND_FS = /* glsl */ `varying vec2 vQ; varying vec4 vAs; uniform float uTak;
-    vec3 bol(vec3 n){ vec3 F = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); if (uTak > .5) { float y = clamp(-vQ.y, -1., 1.); return normalize(n * .8 + vAs.xyz * y * .75 + F * sqrt(1. - y * y) * .25); }
+const ROND_FS = /* glsl */ `varying vec2 vQ; varying float vLos; varying vec4 vAs; uniform float uTak;
+    vec3 bol(vec3 n){ if (vLos > .5) return n; /* a sprig takes the light of the whole shrub */ vec3 F = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); if (uTak > .5) { float y = clamp(-vQ.y, -1., 1.); return normalize(n * .8 + vAs.xyz * y * .75 + F * sqrt(1. - y * y) * .25); }
       vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec2 q = vQ / max(1., length(vQ)); return normalize(n * .75 + (R * q.x - U * q.y + F * sqrt(max(0., 1. - dot(q, q)))) * .62); }
 `;
 

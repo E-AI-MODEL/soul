@@ -316,14 +316,14 @@ def main():
     out["shrub.leaf"] = T.bush(1); out["dead.wood"] = dead("dead", 4); out["deadB.wood"] = dead("deadB", 9); out["deadL.wood"] = dead("dead", 4, True); out["deadBL.wood"] = dead("deadB", 9, True); out["rock.stone"] = rock(3, 1)
     put("king", T.king()); put("kingL", T.king(True)); put("spar", spar())
     put("broadL", T.leaf_tree(2, 1)); put("wideL", T.leaf_tree(2, 4, True)); put("roundL", T.leaf_tree(2, 11)); put("blossomL", T.leaf_tree(2, 7, cell="bloesem"))
-    put("tallL", far(3, "leafA", .22, .20, .80, 7, .125, 4, .72, .030)); put("coniferL", T.fir(2))
+    put("tallL", T.tall(1)); put("coniferL", T.fir(2))
     out["shrubL.leaf"] = T.bush(2)
     save_meshes("plants", out)
     near = {}
     def putn(k, pair):
         near[k + ".leaf"], near[k + ".wood"] = pair
     putn("broadN", T.leaf_tree(0, 1)); putn("wideN", T.leaf_tree(0, 4, True)); putn("coniferN", T.fir(0))
-    putn("tall", tall(3)); putn("twig", twig(2))
+    putn("tall", T.tall(0)); putn("twig", twig(2))
     near["shrubN.leaf"] = T.bush(0); near["fern.leaf"] = fern(1); near["tuft.leaf"] = tuft(1); near["bloomN.leaf"] = shrub(True, 5, "flower")
     save_meshes("plants_near", near)
 

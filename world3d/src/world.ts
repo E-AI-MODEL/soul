@@ -6,7 +6,7 @@ import { Flock, type Form, type Level } from './flock';
 import * as M from './materials';
 import { Post } from './post';
 
-const ROND = (n: string): 1 | 2 | undefined => /^(broad|wide|round|blossom|shrub|king)/.test(n) ? 1 : n.startsWith('conifer') ? 2 : undefined; // plants in the map's own shape
+const ROND = (n: string): 1 | 2 | undefined => /^(broad|wide|round|blossom|shrub|king|tall)/.test(n) ? 1 : n.startsWith('conifer') ? 2 : undefined; // plants in the map's own shape
 interface Sown { plants: Record<string, [number, number]>; eye: number[]; aim: number[]; glow: number[]; way: number[]; along: number[]; last: number[]; pool: number[] }
 interface Info { hero: { pos: number[]; pitch: number; vfov: number; aspect: number }; sun: number[]; bounds: number[]; lava: [number, number, number]; plants: Record<string, [number, number]>; camp: number[]; places: Record<string, number[]> }
 const veilig = <T,>(p: Promise<T>, ms: number): Promise<T | undefined> => Promise.race([p.catch(e => { console.info("extra niet geladen", e); return undefined; }), new Promise<undefined>(r => setTimeout(r, ms))]);
