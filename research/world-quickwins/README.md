@@ -167,9 +167,9 @@ Poly Haven en ambientCG zelf waren vanaf deze werkplek niet bereikbaar. Daarom k
 
 ## Overzetten na PR 19
 
-Op een aparte branch, pas als PR 19 in `main` staat.
+PR 19 is op 2 januari 2027 samengevoegd. De proef is daarna ook gebouwd op `main` `670df0d`: de patches passen zonder wijziging, de typecontrole is schoon en de morph en de uitvaltest geven geen fouten. Overzetten kan dus beginnen, op een aparte branch.
 
-1. Neem de groepen over uit [`patches.mjs`](proof/patches.mjs): `rots_en_vlakte`, `verte`, `gras`, `kruinen` en `loofkleur`. Ze passen zonder wijziging op `fc86e68`. `verte` heeft `rots_en_vlakte` nodig, `loofkleur` heeft `kruinen` nodig.
+1. Neem de groepen over uit [`patches.mjs`](proof/patches.mjs): `rots_en_vlakte`, `verte`, `gras`, `kruinen` en `loofkleur`. `verte` heeft `rots_en_vlakte` nodig, `loofkleur` heeft `kruinen` nodig.
 2. Zet de functies uit [`planten.py`](proof/planten.py) in `world3d/assets/plants.py`, zodat er één generator blijft. De generator maakt de huidige bestanden byte voor byte na; alleen de genoemde vormen veranderen.
 3. Zet de 56 bestaande omgekeerde `smoothstep`-aanroepen om en bekijk de wereld in Safari.
 4. Maak de kaartfilms en stilstaande beelden opnieuw.
@@ -226,4 +226,4 @@ Daarna de bladen en getallen:
 python3 research/world-quickwins/meting/vergelijk.py /tmp/soul-proef /tmp/soul-pr19
 ```
 
-Gecontroleerd: beide builds slagen, de typecontrole geeft geen fouten (ook op PR 19) en 17 beelden per formaat geven geen pagina- of shaderfouten. Niet gedaan: de testreeks van de site, Safari, Firefox en een echte telefoon.
+Gecontroleerd: beide builds slagen, de typecontrole geeft geen fouten (ook op PR 19 en op `main` `670df0d`) en 17 beelden per formaat geven geen pagina- of shaderfouten. Niet gedaan: de testreeks van de site, Safari, Firefox en een echte telefoon.
