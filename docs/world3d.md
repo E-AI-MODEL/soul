@@ -23,7 +23,24 @@ Drag, swipe, pinch, wheel and arrow keys look around. *Meteen naar binnen* or Es
 
 Rebuild: `npm ci` in `world3d/`, `PY=<python with assets/requirements.txt> assets/all.sh`, `node build.mjs`, `node stills.mjs`. `evidence.sh` makes the pictures below.
 
+## Trees grown to the illustrations
+
+- **Koningsboom, swamp trees and umbrella trees** get their branches from [EZ-Tree](https://github.com/dgreenheck/ez-tree) (MIT, pinned source in `world3d/vendor/ez-tree`). `assets/trees.mjs` grows them while making assets; no EZ-Tree code reaches the reader and three.js stays at 0.180.
+- `plants.py` bends those branches to outlines measured in the illustrations and adds our own bark and leaves. Each has a near and a far form.
+- **The Koningsboom** follows the outline in the map: a low, wide dome of round masses on a few great limbs. It is also smaller than before, because its crown is now as wide as painted.
+- **Borealis** is seen from beside the Koningsboom, as the night illustration shows a great tree at the left. That this is the same tree is inferred; no tree was added to the map.
+- The Spar van Uliya, the firs and the palms are unchanged. They already have their own forms, made from the illustrations.
+- CozyWater is not used: it needs three.js 0.187, and a second renderer would double the code readers download.
+
+| | |
+| --- | --- |
+| [bron-voor-na.jpg](bomen/bron-voor-na.jpg) | supplied illustration, previous tree, this tree |
+| [omtrek-koningsboom.jpg](bomen/omtrek-koningsboom.jpg) | rendered outline (dark) over the painted one (gold) |
+
 ## Evidence
+
+The pictures in `docs/ingang/` show the state before the trees.
+
 
 | File | Shows |
 | --- | --- |
@@ -44,11 +61,11 @@ Glacier and Berg en Dal have sharper faces. The Rotsbogen are separate cut block
 
 ## Visual identity gate: not passed yet
 
-1. **Borealis** misses the big tree in front, the grass with purple flowers and the strong orange horizon; its ground is too red.
+1. **Borealis** misses the grass with purple flowers and the strong orange horizon; its ground is too red. The leaves of the great tree are darker than painted.
 2. **Tualu** misses the beach with shells and hibiscus that the source looks out from. On the map it is still too large (1.25 × 1.43).
 3. **Glacier and Berg en Dal** are still softer than the painted rock.
 4. **Camp.** The supplied scenes have the slide left of the fall, the map has it right of it; the world follows the map. From the map's own camera the fall is 27 px (1.8 %) from its painted place and 1.6 times too wide, and the slides about a third of the painted width.
-5. **Koningsboom** is 1.24 times too wide. **Eloria** is too yellow (ΔE 9).
+5. **Koningsboom:** the limbs show less than in the map, and the crown is 1.68 heights wide where 1.83 is painted. **Swamp trees** stand straighter and closer together than painted. **Eloria** is too yellow (ΔE 9).
 6. Near shrubs look faceted when the camera passes close by.
 7. **Friends.** Otis, Uliya, Lio and the four together appear in the supplied artwork on boards, not as 3D characters. Stoffel has no place of his own yet. The Otis and Stoffel models are made on their own branches and are not touched here.
 

@@ -23,3 +23,9 @@
 - The map is an object and keeps the exact supplied file.
 - Artwork shows the friends until the real models are ready. No stand-in characters.
 - `assets/reader-opening.js`, the painted torch, is no longer used by any page. It is left in place so that going back stays simple.
+
+## Trees, 2 Jan 2027
+
+- EZ-Tree is an authoring tool here. It grows branches; the illustrations decide the outline. Its ready-made trees are not used.
+- The reader's place for Borealis moved to the foot of the Koningsboom, instead of adding a tree the map does not show.
+- Water stays as it is until a separate proof of a newer three.js passes the same tests and budgets. No character work here.

@@ -84,3 +84,33 @@ First paint came after 56 ms from a local server. The largest paint varied from 
 **Seen on the way.** Without JavaScript, headless Chromium sometimes stays stuck after going from `/wereld/` to `/dieren/`. Those pages are unchanged and it happens without this change's page; it was not looked into further.
 
 **Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; slow networks; a screen reader; a reader test with a child.
+
+# Validation of the trees, 2 Jan 2027
+
+All parts of `world3d/test/run.mjs` and both CI tests were run again on this build.
+
+**Outline of the Koningsboom.** `test/outline.mjs` draws the tree alone in the browser; `assets/outline.py` lays it over the painted outline, same height, same foot. The lit sides of the painted trunk were traced by hand.
+
+| | painted | before | now |
+| --- | --- | --- | --- |
+| overlap with the painted outline, mean of 8 sides | | 0.44 | 0.82 |
+| width of the crown, in heights of the tree | 1.83 | 1.41 | 1.68 |
+| widest at this part of the height | 0.42 | 0.80 | 0.43 |
+| width of the trunk, in heights | 0.33 | 0.28 | 0.36 |
+| width seen from the map's own camera | 120 px | 133 px | 130 px |
+
+The figure of 1.24 for this tree in earlier reports came from an assumed box, not from the render. The table above replaces it.
+
+**Budgets, same limits as before.**
+
+| | limit | phone-sized, light version | 1280 × 800 |
+| --- | --- | --- | --- |
+| thousand triangles, highest of 13 places | 350 / 450 | 312 | 440 |
+| thousand triangles in the entrance | 500 / 900 | 365 | 537 |
+| draw calls, highest | 200 | 166 | 197 |
+| entrance and camp, compressed | 3072 KiB | 2925 KiB | the same |
+| rest of the world, after arrival | none | 1664 KiB (was 1244) | the same |
+
+The first version was over the wide-screen limit (522 thousand). The trees then got a far form; the limit stayed.
+
+**Not verified:** the same list as above. No physical device was used.

@@ -78,12 +78,13 @@ export class World {
     const camp = ['tall', 'fern', 'shrubN', 'bloomN', 'tuft', 'twig'].includes(kind);
     const forms = (name: string): Form[] => (['leaf', 'wood', 'stone'] as const).flatMap(part => {
       const p = this.plants.get(`${name}.${part}`) ?? this.wide?.get(`${name}.${part}`) ?? this.near.get(`${name}.${part}`); if (!p) return [];
-      const m = part === 'leaf' ? M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? { gloss: kind === 'twig' ? .10 : .06 } : {}) : part === 'stone' ? M.rockMaterial(sh, tex('steen.webp')) : camp ? M.barkMaterial(sh, tex('schors.webp'), [.19, .125, .08], [.60, .44, .28]) : M.barkMaterial(sh, tex('schors.webp'), kind === 'dead' ? [.30, .24, .20] : [.22, .15, .10], kind === 'dead' ? [.68, .58, .46] : [.56, .41, .27]);
+      const m = part === 'leaf' ? M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? { gloss: kind === 'twig' ? .10 : .06 } : {}) : part === 'stone' ? M.rockMaterial(sh, tex('steen.webp')) : camp ? M.barkMaterial(sh, tex('schors.webp'), [.19, .125, .08], [.60, .44, .28]) : M.barkMaterial(sh, tex('schors.webp'), kind === 'dead' ? [.20, .135, .09] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : [.56, .41, .27]);
       m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];
     });
     const plan: Record<string, [[number, string][], number?]> = {
-      broad: [[[0, 'broadN'], [3.2, 'broad'], [13, 'broadL']]], wide: [[[0, 'wideN'], [3.2, 'wide'], [13, 'wideL']]], conifer: [[[0, 'coniferN'], [3.2, 'conifer'], [14, 'coniferL']]], round: [[[0, 'round'], [13, 'roundL']]], blossom: [[[0, 'blossom'], [13, 'blossomL']]],
+      king: [[[0, 'king'], [7, 'kingL']]], broad: [[[0, 'broadN'], [3.2, 'broad'], [13, 'broadL']]], wide: [[[0, 'wideN'], [3.2, 'wide'], [13, 'wideL']]], conifer: [[[0, 'coniferN'], [3.2, 'conifer'], [14, 'coniferL']]], round: [[[0, 'round'], [13, 'roundL']]], blossom: [[[0, 'blossom'], [13, 'blossomL']]],
       shrub: [[[0, 'shrubN'], [7, 'shrub'], [24, 'shrubL']], 165], tall: [[[0, 'tall'], [3.2, 'tallL']]], fern: [[[0, 'fern']], 70], tuft: [[[0, 'tuft']], 62], shrubN: [[[0, 'shrubN'], [16, 'shrub']], 110], bloomN: [[[0, 'bloomN']], 90], twig: [[[0, 'twig']], 26], rock: [[[0, 'rock']], 160] };
+    if (kind === 'acacia' || kind === 'dead') { for (const odd of [0, 1]) this.flock.add(Uint16Array.from([...rec].filter((_, i) => (i >> 3) % 2 === odd)), ['', 'L'].map((far, i) => ({ from: i * 8, name: kind + far, forms: forms(kind + (odd ? 'B' : '') + far) }))); return; }   // two of a kind
     const [lv, end] = plan[kind] ?? [[[0, kind]]]; this.flock.add(rec, lv.map(([from, n]): Level => ({ from, name: n as string, forms: forms(n as string) })), end);
   }
 
