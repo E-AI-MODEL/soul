@@ -1,0 +1,50 @@
+{
+  "near": {
+    "bytes": 7453448,
+    "vertices": 47673,
+    "triangles": 82862,
+    "textures": {
+      "normal": {
+        "width": 2048,
+        "height": 2048,
+        "bytes": 3011504
+      },
+      "color": {
+        "width": 2048,
+        "height": 2048,
+        "bytes": 1424320
+      },
+      "surface": {
+        "width": 1024,
+        "height": 1024,
+        "bytes": 229121
+      }
+    },
+    "poleTangents": 62,
+    "rgba8MipBytes": 50331644
+  },
+  "small": {
+    "bytes": 1773372,
+    "vertices": 14825,
+    "triangles": 22596,
+    "textures": {
+      "normal": {
+        "width": 1024,
+        "height": 1024,
+        "bytes": 513074
+      },
+      "color": {
+        "width": 1024,
+        "height": 1024,
+        "bytes": 359937
+      },
+      "surface": {
+        "width": 512,
+        "height": 512,
+        "bytes": 50173
+      }
+    },
+    "poleTangents": 56,
+    "rgba8MipBytes": 12582908
+  }
+}
