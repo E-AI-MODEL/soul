@@ -48,7 +48,7 @@ out('verhalen/index.html',"""<main class="page reader-page">
     <div class="reading-copy">
       <p class="reading-kicker">Een kijkverhaal</p>
       <h2 id="readingTitle">Rond het vuur</h2>
-      <p class="reading-description" id="readingText">Verschillende dieren zitten dicht bij elkaar, onder de sterren.</p>
+      <p class="reading-description" id="readingText">Het vuur knispert. Er schuiven steeds meer dieren aan, groot en klein. De sterren boven hen fonkelen. Allemaal kijken ze naar hetzelfde vuur. Bij wie zou jij gaan zitten?</p>
     </div>
     <div class="reading-shadow" id="readingShadow" aria-hidden="true"></div>
     <canvas class="full-leaf paper-leaf" id="readingLeaf" aria-hidden="true"></canvas>

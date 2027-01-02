@@ -191,7 +191,7 @@ export class World {
     this.quads(Array.from({ length: n }, (_, i) => [vx, vy - .2, vz, 9, (i * .37) % 1, i / n, (i * .61) % 1, 0]), M.puffMaterial(this.sh, tex, true), 7);
   }
 
-  resize(w: number, h: number, dpr: number) { this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.post.size(Math.max(8, Math.round(w * dpr)), Math.max(8, Math.round(h * dpr))); this.journey?.shape(w / h); }
+  resize(w: number, h: number, dpr: number, reshape = true) { this.gl.setPixelRatio(dpr); this.gl.setSize(w, h, false); this.cam.aspect = w / h; this.post.size(Math.max(8, Math.round(w * dpr)), Math.max(8, Math.round(h * dpr))); if (reshape) this.journey?.shape(w / h); }
 
   render(dt: number) {
     this.clock += dt; const e = this.emerge * EMERGE, u = this.sh, { pos, tgt, fov, roll } = this.pose, c = this.cam, n = this.night, k = this.info.camp;

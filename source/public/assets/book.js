@@ -1,12 +1,12 @@
 "use strict";
 (() => {
   const PAGES = [
-    ["campfire","Rond het vuur","Verschillende dieren zitten dicht bij elkaar, onder de sterren. Welke dieren herken je?","Dieren rond een kampvuur onder de sterren"],
-    ["water","Een onverwachte ontmoeting","Boven het water verschijnt iets bijzonders. Kijk goed naar Lio en het blauwe licht.","Lio kijkt naar een blauw licht boven het water"],
-    ["lionstars","Onder de sterren","Samen kijken ze naar de nachtelijke hemel.","Lio en een grote leeuw kijken naar de sterren"],
-    ["allfour","De vier vrienden","In de grot schitteren lichtjes rond het water. Stoffel, Otis, Uliya en Lio zijn samen.","De vier vrienden in een grot met fonkelend licht"],
-    ["camp","Kamp Otterstroom","Otis springt het water in. Zijn vrienden kijken vanaf het platform.","Otis en zijn vrienden bij de watervallen"],
-    ["owlscene","In de boom","Tussen de takken, bloemen en garen is er tijd om even samen te zijn.","Uliya tussen de takken en bloemen"]
+    ["campfire","Rond het vuur","Het vuur knispert. Er schuiven steeds meer dieren aan, groot en klein. De sterren boven hen fonkelen. Allemaal kijken ze naar hetzelfde vuur. Bij wie zou jij gaan zitten?","Dieren rond een kampvuur onder de sterren"],
+    ["water","Een onverwachte ontmoeting","Boven het water krult blauw licht omhoog. Lio kijkt ernaar. Is het gevaarlijk, of juist bijzonder? Soms helpt het om eerst even stil te staan en goed te kijken.","Lio kijkt naar een blauw licht boven het water"],
+    ["lionstars","Onder de sterren","Hoog boven Lio schitteren duizenden sterren. De nacht is groot, maar Lio is niet alleen. Wat zie jij als je heel lang naar de hemel kijkt?","Lio en een grote leeuw kijken naar de sterren"],
+    ["allfour","De vier vrienden","In de grot dansen lichtjes boven het water. Stoffel, Otis, Uliya en Lio staan dichtbij elkaar. Ze zijn allemaal anders, maar samen ontdekken ze wat niemand alleen zou zien.","De vier vrienden in een grot met fonkelend licht"],
+    ["camp","Kamp Otterstroom","Spetter! Otis duikt het water in. Zijn vrienden staan op het houten platform. Kijk naar de hoge waterval: zou jij meteen springen of eerst even kijken?","Otis en zijn vrienden bij de watervallen"],
+    ["owlscene","In de boom","Tussen de takken en bloemen is Uliya dicht bij haar vrienden. Even hoeft niemand ergens heen. Het is fijn om samen te zijn, ook als niemand iets zegt.","Uliya tussen de takken en bloemen"]
   ];
   const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
   const ease = t => t*t*(3-2*t);
