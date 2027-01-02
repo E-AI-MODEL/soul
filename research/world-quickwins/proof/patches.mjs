@@ -24,14 +24,14 @@ const ROTS = /* glsl */ `
           vec3 n2 = normalize(nn + q1.xyz * 2.1 + q2.xyz * (.8 + .6 * far1) + q3.xyz * .8 * far2);
           float v = mix(.5, q1.a, .8) * .5 + q2.a * .34 + mix(.5, q3.a, far2) * .16, vouw = smoothstep(.24, .54, v);
           vec3 grond = lin(texture2D(uAlb, uv, 4.).rgb); 
-          // painted stone: warm ochre on the lit side, brown to violet-grey in the folds (values read off references/world-panorama.jpg)
-          vec3 licht = mix(lin(vec3(.88, .665, .40)), lin(vec3(.90, .50, .30)), rood), donker = mix(lin(vec3(.315, .24, .235)), lin(vec3(.42, .19, .17)), rood);
+          // painted stone: warm ochre on the lit side, brown to violet-grey in the folds (values between references/world-map.jpg and its bare paper)
+          vec3 licht = mix(lin(vec3(.80, .545, .315)), lin(vec3(.88, .48, .29)), rood), donker = mix(lin(vec3(.27, .175, .135)), lin(vec3(.42, .19, .17)), rood);
           float asch = 1. - smoothstep(17., 21., distance(vP.xz, vec2(48.6, 16.8))), sneeuw = smoothstep(.42, .60, grond.b); // ash of Telios and snow keep their own colour
           vec3 steen = mix(donker, licht, smoothstep(.20, .80, v)) * mix(.38, 1.12, vouw); steen = mix(steen, grond * mix(.45, 1.7, v), sneeuw); steen = mix(steen, mix(vec3(.012, .010, .014), vec3(.150, .092, .078), smoothstep(.25, .85, v)), asch);
           // the large folds stay those of the land itself
           float kreuk = clamp(dot(lin(texture2D(uAlb, uv, 2.).rgb), vec3(.3, .6, .1)) / max(dot(grond, vec3(.3, .6, .1)), .004), .35, 1.3); steen *= mix(1., kreuk, mix(.85, 1., rood)); steil *= mix(1., .78, rood);
           float open_ = sat(pow(texture2D(uSunT, uv, 2.).r, 1.667) * 1.7), z = clamp(dot(n2, uSun) * 1.55 + .04, 0., 1.35);
-          alb = mix(alb, steen * mix(vec3(.80, .86, 1.10), vec3(1.05, 1.0, .95), sat(z)), steil); sun = mix(sun, mix(mix(.28, .15, rood), 1., open_) * z, steil); rotsAo = mix(1., mix(.62, 1.1, vouw), steil);
+          alb = mix(alb, steen * mix(vec3(.92, .86, .92), vec3(1.05, 1.0, .95), sat(z)), steil); sun = mix(sun, mix(mix(.28, .15, rood), 1., open_) * z, steil); rotsAo = mix(1., mix(.62, 1.1, vouw), steil);
         }
         // the plain: long strokes of dry grass, ochre to olive, as painted, in place of bare sand
         vec3 g0 = lin(texture2D(uAlb, uv, 2.).rgb); float goud = (1. - st) * smoothstep(.7, 1.1, vP.y) * (1. - smoothstep(3.4, 5., vP.y)) * smoothstep(1.15, 1.45, g0.r / max(g0.g, .01)) * (1. - smoothstep(.16, .24, g0.b / max(g0.r, .01))) * smoothstep(.10, .18, g0.r);
@@ -77,9 +77,9 @@ export const patches = {
     [M, "      vec3 c = alb * (SUNC * sat(dot(N, uSun)) + amb(N.y) * .9);\n      vec3 lit = haze(c, vP, 1.15);", `      float berg = smoothstep(3., 10., vP.y) * uKlifAan, sch = 1.;
       if (uKlifAan > .5) { // dry country far off: strokes and belts, not one colour
         float b2 = texture2D(uNoise, vP.xz * vec2(.0021, .0068) + .6).r * .6 + texture2D(uNoise, vP.xz * vec2(.011, .034)).g * .4; alb = mix(alb, mix(vec3(.10, .105, .045), vec3(.50, .27, .07), smoothstep(.38, .62, b2)), .8 * (1. - berg)); }
-      if (berg > .003) { vec4 q1 = klif(vP, N, .0075, 1.), q2 = klif(vP, N, .026, 1.); N = normalize(N + (q1.xyz * 1.9 + q2.xyz * 1.1) * berg); float v = q1.a * .6 + q2.a * .4; sch = mix(1., mix(.22, 1.35, smoothstep(.27, .62, v)), berg); alb = mix(alb, mix(vec3(.045, .055, .085), vec3(.30, .215, .135), v), berg); }
+      if (berg > .003) { vec4 q1 = klif(vP, N, .0075, 1.), q2 = klif(vP, N, .026, 1.); N = normalize(N + (q1.xyz * 1.9 + q2.xyz * 1.1) * berg); float v = q1.a * .6 + q2.a * .4; sch = mix(1., mix(.22, 1.35, smoothstep(.27, .62, v)), berg); alb = mix(alb, mix(vec3(.022, .036, .075), vec3(.235, .185, .145), v), berg); }
       vec3 c = alb * (SUNC * sat(dot(N, uSun) * mix(1., 1.5, berg)) + amb(N.y) * .9) * sch;
-      vec3 lit = haze(c, vP, mix(1.15, .46, uKlifAan)); lit = mix(lit, mix(lit, vec3(.13, .17, .25), .36 * smoothstep(250., 700., distance(vP, cameraPosition))), uKlifAan * (1. - uNight) * (1. - uDusk));`],
+      vec3 lit = haze(c, vP, mix(1.15, mix(.62, .22, berg), uKlifAan)); lit = mix(lit, mix(lit, vec3(.085, .125, .215), .50 * smoothstep(250., 700., distance(vP, cameraPosition))), uKlifAan * (1. - uNight) * (1. - uDusk));`],
   ],
   gras: [
     [W, "    for (const [, p] of peaks) {", `    { const p = this.near.get('tuft.leaf')!, m = M.leafMaterial(sh, this.tex.get('blad.webp')!, [.46, .40, .12], [.98, .78, .30], { gloss: .03 }); m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1;
@@ -101,18 +101,21 @@ export const patches = {
     [M, "uniform vec3 uCamp, uLamp[4]; uniform float uWet;", "uniform vec3 uCamp, uLamp[4]; uniform float uWet, uPlukAan;"],
     [W, "uE: { value: 0 }, uSky:", "uE: { value: 0 }, uPluk: { value: this.blank }, uPlukAan: { value: 0 }, uSky:"],
     [W, "    const sh = this.sh, uB = {", "    await veilig(this.texture('pluk.webp', { top: true }).then(t => { this.sh.uPluk.value = t; this.sh.uPlukAan.value = 1; }), 4000);\n    const sh = this.sh, uB = {"],
-    [W, "M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? {", "M.leafMaterial(sh, tex('blad.webp'), ...green[kind], ROND(name) ? { rond: ROND(name), gloss: .02 } : camp ? {"],
+    [W, "M.leafMaterial(sh, tex('blad.webp'), ...green[kind], camp ? {", "M.leafMaterial(sh, tex('blad.webp'), ...green[kind], ROND(name) ? { rond: ROND(name), gloss: .02, hour: kind === 'king' ? 1 : undefined } : camp ? {"],
     [W, "      m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];", "      if (part === 'leaf' && ROND(name)) m.uniforms.uLeaf = sh.uPluk; m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; return [{ geometry: p.geometry, matrix: p.node.matrixWorld, material: m }];"],
-    [W, "interface Sown {", "const ROND = (n: string): 1 | 2 | undefined => /^(broad|wide|round|blossom|shrub|bloom)/.test(n) ? 1 : n.startsWith('conifer') ? 2 : undefined; // plants in the map's own shape\ninterface Sown {"],
-    [W, "[.07, .17, .07], [.50, .54, .14]); m.uniforms.uvScale.value", "[.17, .18, .06], [.56, .50, .15], { rond: 1, gloss: .02 }); m.uniforms.uLeaf = sh.uPluk; m.uniforms.uvScale.value"],
+    [W, "interface Sown {", "const ROND = (n: string): 1 | 2 | undefined => /^(broad|wide|round|blossom|shrub|king)/.test(n) ? 1 : n.startsWith('conifer') ? 2 : undefined; // plants in the map's own shape\ninterface Sown {"],
+    [W, "[.07, .17, .07], [.50, .54, .14]); m.uniforms.uvScale.value", "[.17, .20, .055], [.54, .53, .135], { rond: 1, gloss: .02 }); m.uniforms.uLeaf = sh.uPluk; m.uniforms.uvScale.value"],
   ],
   // greens of the map: olive, warm light, deep shade without the blue; the brown of the old paper is left out
   loofkleur: [
-    [W, "broad: [[.17, .33, .11], [.58, .61, .17]], wide: [[.13, .29, .13], [.47, .55, .17]], round: [[.10, .26, .15], [.37, .48, .18]], conifer: [[.08, .23, .15], [.26, .41, .18]], acacia: [[.28, .38, .12], [.60, .62, .20]]", "broad: [[.25, .26, .075], [.66, .58, .15]], wide: [[.21, .235, .08], [.58, .53, .15]], round: [[.17, .215, .09], [.48, .47, .155]], conifer: [[.095, .135, .07], [.30, .315, .115]], acacia: [[.30, .33, .10], [.62, .57, .17]]"],
-    [W, "blossom: [[.30, .44, .16], [.52, .62, .22]], shrub: [[.28, .43, .13], [.66, .70, .22]],", "blossom: [[.30, .36, .14], [.54, .56, .20]], shrub: [[.27, .28, .08], [.66, .58, .17]],"],
-    [W, "king: [[.22, .33, .12], [.60, .60, .18]], spar: [[.18, .32, .14], [.56, .60, .23]]", "king: [[.25, .27, .08], [.66, .58, .16]], spar: [[.16, .21, .085], [.50, .48, .16]]"],
+    [W, "tall: [[.10, .25, .12], [.40, .52, .15]]", "tall: [[.15, .235, .085], [.47, .52, .145]]"],
+    [W, "[.20, .135, .09] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : [.56, .41, .27]", "[.20, .135, .09] : ROND(name) ? [.17, .095, .05] : [.22, .15, .10], kind === 'dead' ? [.60, .43, .28] : ROND(name) ? [.50, .295, .155] : [.56, .41, .27]"],
+    [W, "broad: [[.17, .33, .11], [.58, .61, .17]], wide: [[.13, .29, .13], [.47, .55, .17]], round: [[.10, .26, .15], [.37, .48, .18]], conifer: [[.08, .23, .15], [.26, .41, .18]], acacia: [[.28, .38, .12], [.60, .62, .20]]", "broad: [[.235, .285, .070], [.645, .615, .145]], wide: [[.205, .26, .072], [.57, .56, .145]], round: [[.175, .235, .078], [.48, .50, .145]], conifer: [[.19, .235, .085], [.50, .50, .155]], acacia: [[.28, .36, .11], [.58, .62, .19]]"],
+    [W, "blossom: [[.30, .44, .16], [.52, .62, .22]], shrub: [[.28, .43, .13], [.66, .70, .22]],", "blossom: [[.30, .36, .14], [.54, .56, .20]], shrub: [[.255, .30, .075], [.64, .61, .155]],"],
+    [W, "king: [[.22, .33, .12], [.60, .60, .18]], spar: [[.18, .32, .14], [.56, .60, .23]]", "king: [[.235, .29, .075], [.64, .61, .15]], spar: [[.19, .25, .085], [.54, .54, .16]]"],
     [M, "tint = mix(tint, tint * vec3(.66, .88, 1.25), smoothstep(.62, .78, hue) * .85);", "tint = mix(tint, tint * vec3(.74, .88, 1.02), smoothstep(.62, .78, hue) * .85);"],
-    [M, "tint = mix(tint * vec3(.55, .84, 1.16), tint * vec3(1.05, 1.03, .92)", "tint = mix(tint * vec3(.66, .80, .84), tint * vec3(1.05, 1.02, .92)"],
+    [M, "tint = mix(tint, tint * vec3(1.22, 1.0, .72), smoothstep(.16, .06, hue) * .6);", "tint = mix(tint, tint * vec3(1.10, 1.0, .80), (1. - smoothstep(.06, .16, hue)) * .6);"],
+    [M, "tint = mix(tint * vec3(.55, .84, 1.16), tint * vec3(1.05, 1.03, .92)", "tint = mix(tint * vec3(.78, .84, .68), tint * vec3(1.05, 1.02, .92)"],
   ],
 };
 

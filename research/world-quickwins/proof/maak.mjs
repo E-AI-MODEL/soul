@@ -8,6 +8,6 @@ fs.mkdirSync(dir, { recursive: true }); const modules = path.join(repo, 'world3d
 for (const n of ['voor', 'na']) { const d = path.join(dir, n); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d); run('tar', ['-x', '-C', d], { input: run('git', ['-C', repo, 'archive', rev, 'source/public', 'world3d/src', 'world3d/test', 'world3d/build.mjs', 'world3d/package.json', 'world3d/tsconfig.json', 'references/world-map.jpg'], { maxBuffer: 1e9 }) }); fs.symlinkSync(modules, path.join(d, 'world3d/node_modules')); }
 const na = path.join(dir, 'na'), f = p => path.join(na, p); apply(p => fs.readFileSync(f(p), 'utf8'), (p, s) => fs.writeFileSync(f(p), s), only?.split(','));
 fs.copyFileSync(path.join(here, 'bron/klif.webp'), f('source/public/assets/wereld/klif.webp')); fs.copyFileSync(path.join(here, 'bron/vlakte.bin'), f('source/public/assets/wereld/vlakte.bin'));
-if (!only || only.includes('kruinen')) for (const n of ['plants.glb', 'plants_near.glb', 'pluk.webp']) fs.copyFileSync(path.join(here, 'bron', n), f('source/public/assets/wereld/' + n)); // written by planten.py
+if (!only || only.includes('kruinen')) for (const n of ['plants.glb', 'plants_near.glb', 'plants_far.glb', 'pluk.webp']) fs.copyFileSync(path.join(here, 'bron', n), f('source/public/assets/wereld/' + n)); // written by planten.py
 for (const n of ['voor', 'na']) run('node', ['build.mjs'], { cwd: path.join(dir, n, 'world3d'), stdio: 'inherit' });
 console.log(run('git', ['-C', repo, 'rev-parse', rev]).toString().trim());

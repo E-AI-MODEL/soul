@@ -85,6 +85,21 @@ def spar(level, seed=2):
     tuft_top = [(0, .87, 0), (0, 1.0, 0)]; strip(leaf, tuft_top, (.060, .050), (.8, 1.), .6, 'tak', .1)
     return leaf, wood
 
+def koning(far=False):
+    """the Koningsboom keeps its own trunk, limbs and outline (plants.king); its masses of leaves become domes of round tufts"""
+    def crown(leaf, wood, clumps, cell, cards, size, seed, center, branch_from=None, br=.012, tint=(.2, .8), **_):
+        g = np.random.default_rng(seed); center = np.asarray(center, float); top, bot = max(c[1] + r for c, r in clumps), min(c[1] - r for c, r in clumps); per = 9 if far else 40
+        for c, r in clumps:
+            c = np.asarray(c, float); out = unit(c - center + [0, .25 * r, 0]); tn = g.uniform(*tint)
+            if branch_from is not None: b0 = np.asarray(branch_from(c), float); tube(wood, curve(b0, c, (0, -.10 * np.linalg.norm(c - b0), 0), 4), np.linspace(br * 1.6, br * .5, 4), 5, (.45, 0, 0, .5), 3, 1)
+            tuft(leaf, c, r * .84, unit(out + [0, .2, 0]), .30, tn * .5, 'kern', .2)
+            for i in range(per):
+                y = 1 - (i + .5) / per * 1.5; s = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + seed; d = np.array([math.cos(a) * s, y, math.sin(a) * s]); p = c + d * r * .86 * [1, .9, 1] + g.normal(0, r * .03, 3)
+                tuft(leaf, p, r * (.47 if far else .25) * g.uniform(.85, 1.18), unit(unit(p - c) * .52 + out * .7 + [0, .3, 0]), .30 + .40 * (p[1] - bot) / (top - bot) + .26 * y, tn + g.uniform(-.15, .15), wind=.3)
+    keep, old.crown = old.crown, crown
+    try: return old.king(far=far)
+    finally: old.crown = keep
+
 def atlas(out, n=256, k=4):
     """four cells: a ball of small round leaves, the same in blossom, a fir bough with a round tip, and plain shade. Grey-green: each plant brings its own colour"""
     N = n * k; sheet = Image.new('RGBA', (2 * n, 2 * n))
@@ -94,10 +109,10 @@ def atlas(out, n=256, k=4):
         im = Image.merge('RGBA', [*Image.fromarray(rgb.astype('uint8')).split(), im.split()[3]]).resize((n, n), Image.LANCZOS); sheet.paste(im, (CELL[cell][0] * n, CELL[cell][1] * n))
     def ball(seed, pink):
         g = np.random.default_rng(seed); im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im); d.ellipse([N * .10, N * .10, N * .90, N * .90], fill=(92, 98, 74, 255) if not pink else (150, 84, 112, 255))
-        for i in range(210):
-            q = i / 210; a = g.uniform(0, 6.283); e = math.sqrt(g.random()) * .405 if i > 46 else g.uniform(.36, .415); x, y = .5 + math.cos(a) * e, .5 + math.sin(a) * e; r = N * g.uniform(.046, .068); l = .46 + .34 * q + .16 * (.5 - y) + g.uniform(-.06, .06)
-            col = (lambda l: (int(236 * l), int(240 * l), int(186 * l), 255)) if not pink else (lambda l: (int(min(255, 268 * l)), int(158 * l), int(214 * l), 255)); b = [x * N - r, y * N - r, x * N + r, y * N + r]
-            d.ellipse(b, fill=col(l - .09)); d.ellipse([b[0] + r * .12, b[1], b[2] - r * .12, b[3] - r * .42], fill=col(l))
+        for i in range(250):   # small oval leaves, shingled from the rim to the top, each with one lighter half
+            q = i / 250; a = g.uniform(0, 6.283); e = math.sqrt(g.random()) * .385 * (1 - .25 * q) if i > 60 else g.uniform(.34, .40); x, y = (.5 + math.cos(a) * e) * N, (.5 + math.sin(a) * e - .05 * q) * N; t = a + g.normal(0, .5); L, B = N * g.uniform(.060, .078), N * g.uniform(.030, .038); l = .58 + .22 * q + .20 * (.5 - y / N) + g.uniform(-.05, .05)
+            col = (lambda l: (int(232 * l), int(240 * l), int(186 * l), 255)) if not pink else (lambda l: (int(min(255, 262 * l)), int(178 * l), int(222 * l), 255)); k = np.linspace(0, 6.283, 15); u, v = np.cos(k) * L, np.sin(k) * B; X, Y = x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t); up = v * math.cos(t) + u * math.sin(t) * .3 < 0
+            d.polygon(list(zip(X, Y)), fill=col(l - .05)); d.polygon([(x + (X[n] - x) * .9, y + (Y[n] - y) * .9) for n in range(15) if up[n]] + [(x, y)], fill=col(l + .05)) if up.sum() > 2 else None
         return im
     put('pluk', ball(3, False)); put('bloesem', ball(5, True))
     g = np.random.default_rng(7); im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im); mid = lambda t: .50 + .10 * math.sin(t * math.pi) - .15 * max(0, t - .55) ** 1.3 * 2.2; half = lambda t: (.20 + .17 * min(1, t * 1.8)) * math.sqrt(max(.03, 1 - max(0, (t - .66) / .34) ** 2))
@@ -114,7 +129,7 @@ if __name__ == '__main__':
     import json
     WORK = root / 'world3d/.work'; A = root / 'world3d/assets'; subprocess.run(['node', 'trees.mjs'], cwd=A, check=True, stdout=subprocess.DEVNULL); was, save = {}, old.save_meshes
     new = {'broad': loof(1, 1), 'wide': loof(1, 4, True), 'round': loof(1, 11), 'blossom': loof(1, 7, cell='bloesem'), 'broadL': loof(2, 1), 'wideL': loof(2, 4, True), 'roundL': loof(2, 11), 'blossomL': loof(2, 7, cell='bloesem'), 'broadN': loof(0, 1), 'wideN': loof(0, 4, True),
-           'shrub': (struik(1), None), 'shrubL': (struik(2), None), 'shrubN': (struik(0), None), 'bloomN': (struik(0, 5, 'bloesem'), None), 'conifer': spar(1), 'coniferL': spar(2), 'coniferN': spar(0)}
+           'shrub': (struik(1), None), 'shrubL': (struik(2), None), 'shrubN': (struik(0), None), 'king': koning(), 'kingL': koning(True), 'conifer': spar(1), 'coniferL': spar(2), 'coniferN': spar(0)}
     def save_(name, out):
         for k, pair in new.items():
             for part, m in zip(('leaf', 'wood'), pair):
