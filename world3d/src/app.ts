@@ -154,7 +154,7 @@ function noWorld() {
 async function start() {
   const first = fromUrl(), replay = new URLSearchParams(location.search).get('intro') === '1', straight = first !== 'kamp' || (!replay && !!store.get()) || calm.matches; if (replay) { const u = new URL(location.href); u.searchParams.delete('intro'); history.replaceState(null, '', u.pathname + u.search + u.hash); } state();
   if (straight && !proef) enter(calm.matches && first === 'kaart' ? 'wereld' : first); // no entrance this time: nothing to wait for
-  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat) tekst.textContent = 'Er schittert iets in het donker…'; }, 800);
+  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat && !filmRunning) tekst.textContent = 'Er schittert iets in het donker…'; }, 800);
   if (!straight && !proef) setTimeout(() => { if (!world && !flat && here === 'nacht' && !goal) playFilm(); }, 2800);
   try {
     await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = $<HTMLLinkElement>('wereldcode').href; s.onload = () => ok(); s.onerror = () => no(new Error('wereld.js')); document.head.append(s); });
