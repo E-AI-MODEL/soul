@@ -42,17 +42,20 @@ function signs(id: string) {
     a.onfocus = () => { hot = to; if (!flat && a.matches(':focus-visible')) { swing.to = route.toward(to, here); run(); } }; return a; }));
   if (had) verhaal.focus({ preventScroll: true });
 }
-function place(list: { id: string; x: number; y: number; edge?: number }[]) {
+function place(list: { id: string; x: number; y: number; edge?: number; off?: boolean }[]) {
   const W = innerWidth, H = innerHeight, taken: number[][] = []; if (!tekst.hidden && tekst.textContent) { const r = tekst.getBoundingClientRect(); taken.push([r.left - 6, r.top - 4, r.right + 6, r.bottom]); }
-  const order = [...list].sort((a, b) => +(b.id === hot) - +(a.id === hot) || Math.abs(a.edge ?? 0) - Math.abs(b.edge ?? 0) || b.y - a.y), side = { '-1': 0, '1': 0 } as Record<string, number>;
+  const order = [...list].sort((a, b) => +(b.id === hot) - +(a.id === hot) || Math.abs(a.edge ?? 0) - Math.abs(b.edge ?? 0) || b.y - a.y);
   for (const c of order) {
-    const a = nav.querySelector<HTMLElement>(`[data-naar="${c.id}"]`); if (!a) continue; const x = c.x * W, y = c.y * H, n = a.textContent!.length * (W < 600 ? 8.1 : 8.8) + 20, out = c.edge ?? 0;
-    a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const left = x < n / 2 + 8, right = x > W - n / 2 - 8; a.classList.toggle('links', left); a.classList.toggle('rechts', right);
+    const a = nav.querySelector<HTMLElement>(`[data-naar="${c.id}"]`); if (!a) continue; const hide = !!c.off && document.activeElement !== a; a.style.opacity = hide ? '0' : ''; a.style.pointerEvents = hide ? 'none' : ''; const x = c.x * W, y = c.y * H, n = a.textContent!.length * (W < 600 ? 8.1 : 8.8) + 20;
+    a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const left = x < n / 2 + 8, right = x > W - n / 2 - 8; a.classList.toggle('links', left); a.classList.toggle('rechts', right); if (hide) continue;
     const x0 = left ? x - 36 : right ? x + 36 - n : x - n / 2, free = [y + 24, y - 50].map(t => [x0, t, x0 + n, t + 26]).findIndex(q => q[1] > 4 && !taken.some(b => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]));
     a.classList.toggle('stilte', free < 0); a.classList.toggle('boven', free === 1); if (free >= 0) { const t = free ? y - 50 : y + 24; taken.push([x0, t, x0 + n, t + 26]); }
-    const hide = out !== 0 && ++side[out] > 2; a.style.opacity = hide && document.activeElement !== a ? '0' : ''; a.style.pointerEvents = hide ? 'none' : '';
+    
   }
 }
+
+/** butterflies waiting at one edge: above the whole world only two, elsewhere every way out stays in reach */
+const most = () => here === 'wereld' ? 2 : 5;
 
 // ---- getting somewhere
 async function go(id: string, push = true) {
@@ -91,7 +94,8 @@ function page() {
   boek.append(f);
 }
 function open() { page(); boek.hidden = false; void boek.offsetWidth; boek.classList.add('open'); boek.querySelector('iframe')!.focus(); }
-function shut() { boek.classList.remove('open'); setTimeout(() => { if (here !== 'boek') { boek.hidden = true; boek.replaceChildren(); } }, 450); }
+function shut() { boek.classList.remove('open'); if (boek.contains(document.activeElement)) verhaal.focus({ preventScroll: true }); // the arrow keys work again at once
+  setTimeout(() => { if (here !== 'boek') { boek.hidden = true; boek.replaceChildren(); } }, 450); }
 
 // ---- pictures of the same places, for devices without 3D
 let spots: Record<string, Record<string, { id: string; x: number; y: number }[]>> | null = null;
@@ -137,7 +141,7 @@ function draw(dt: number) {
     for (const id of [trip.from, goal]) if (spot(id)?.kind === 'prent') things.art.get(id)!.m.uniforms.uShow.value = id === goal ? ease(k * 1.5 - .5) : 1 - ease(k * 2); if (goal === 'kaart') things.art.get('kaart')!.m.uniforms.uShow.value = ease(k * 1.5 - .5); things.near(w.pose.pos); }
   else if (here !== 'nacht') { w.pose = route.turned(route.shot(here)); things.near(w.pose.pos); if (w.torch.pos.lengthSq() < .01) { intro.at(7.95); w.torch.on = false; w.night = spot(here)!.night ?? 0; things.hang(w.torch.dir, w.torch.pos); w.pose = route.turned(route.shot(here)); } }
   const c = w.cam, p = w.pose; c.position.copy(p.pos); c.up.set(0, 1, 0); c.lookAt(p.tgt); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
-  if (t0 < 0 && sheet < 0 && !trip && here !== 'nacht') { cues = route.cues(here); place(cues); const side: Record<string, number> = {}; things.butterflies(route.rows(cues.filter(q => !q.edge || (side[q.edge] = (side[q.edge] ?? 0) + 1) <= 2), hot)); }
+  if (t0 < 0 && sheet < 0 && !trip && here !== 'nacht') { cues = route.cues(here); const side: Record<string, number> = {}; for (const q of cues) q.off = !!q.edge && (side[q.edge] = (side[q.edge] ?? 0) + 1) > most(); place(cues); things.butterflies(route.rows(cues.filter(q => !q.off), hot)); }
   else if (trip) things.butterflies(route.lead(w.clock, trip.t / trip.f.time)); else things.butterflies([]);
   w.render(dt);
 }

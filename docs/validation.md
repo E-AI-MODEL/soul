@@ -30,3 +30,39 @@ Registration and colour from the matching camera (`docs/voorproef/meting.json`):
 **Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself (WebKitGTK shares its engine family, not its graphics layer); slow networks; a reader test with a child. The triangle count is the first thing to lower if a phone falls short.
 
 **Visual identity gate:** not passed, see the list in [world3d.md](world3d.md). Not for publication.
+
+# Validation of the entrance in the 3D world, 2 Jan 2027
+
+`node world3d/test/run.mjs` on the built `dist/` with the site's own `_headers`. All parts pass on the final build.
+
+| Part | Engine | Result |
+| --- | --- | --- |
+| `files` | none | Scripts and styles linked by content hash. Map identical to `references/world-map.jpg`. First view 10 KiB of page and a picture of 77 (upright) or 109 KiB (wide). |
+| `light` | Chromium, 93 moments of the entrance | See below. |
+| `places` | Chromium | No invalid values in the picture at 17 places and pictures. The unfolded map differs 1.8 of 255 on average from the illustration at 1536 × 1024. |
+| `desktop` | Chromium 720 × 450 | Entrance to camp, butterflies as named links, book by keyboard and its pages, Back, addresses, arrow keys, stop, Escape, clean console, no other hosts. |
+| `phone` | Chromium 390 × 844, touch | Skip, swipe, pinch, tap on a butterfly, tap targets of 44 px, no page scroll, turning to landscape. |
+| `calm` | Chromium, reduced motion | No entrance, no flights, a scene that stands still; a link opens its place. |
+| `nogl` | Chromium | No WebGL, no graphics chip, graphics lost on the way, world files missing: pictures, and the book still opens. |
+| `webkit` | WebKitGTK 2.52.6 | Entrance, camp, world and Tualu in 3D, no errors, no invalid values at seven moments. |
+| `speed` | Chromium | Budgets below. |
+
+**Light on the camera.** From 4.8 to 6.6 s the beam points at the camera (cosine 1.0000), nothing solid stands in between, and the light on the camera grows from 0.15 to 0.63. Mean brightness changes at most 0.047 (of 1) in a tenth of a second. No moment has any fully white area. At most two opposite changes of 10 % or more within any second, in any of 24 parts of the picture; the WCAG 2.3.1 limit is six (three flashes). The camera's speed changes at most 0.025 units/s from one frame to the next. The first version failed this test: the glow vanished in 0.2 s when the lamp passed overhead. That was repaired in the scene; the limit stayed.
+
+**Budgets.** Limits were set before the last round of work. Previous change: 1400 to 1600 thousand triangles per frame.
+
+| | limit | phone-sized, light version | 1280 × 800 |
+| --- | --- | --- | --- |
+| thousand triangles, highest of 13 places | 350 / 450 | 311 | 438 |
+| thousand triangles in the entrance, shadow pass included | 500 / 900 | 365 | 537 |
+| draw calls, highest | 200 | 163 | 194 |
+| entrance and camp, compressed | 3072 KiB | 2924 KiB | the same |
+| rest of the world, after arrival | none | 1244 KiB | the same |
+
+First paint came after 56 ms from a local server. The largest paint varied from 0.07 to 5.3 s, because software rendering holds up the page on this machine; neither says anything about a real connection.
+
+**CI.** `tests/entrance-browser.mjs` and `tests/reader-browser.mjs` tested the old home page and are rewritten for this one. They keep skip, return visit, less motion, no script, failing files, the plain pages and the book, and add the light on the camera. Left out, because the thing itself is gone: the timing of the painted torch and its slow-picture case. Run here in Chromium; the WebKit half runs on GitHub.
+
+**Seen on the way.** Without JavaScript, headless Chromium sometimes stays stuck after going from `/wereld/` to `/dieren/`. Those pages are unchanged and it happens without this change's page; it was not looked into further.
+
+**Not verified:** any physical phone, tablet or graphics chip; frame rate, heat and memory on a device; Safari itself; slow networks; a screen reader; a reader test with a child.

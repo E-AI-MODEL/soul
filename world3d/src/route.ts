@@ -6,7 +6,7 @@ import type { Things } from './things';
 /** Where the eye is at every place, and how one flies between them. */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export interface Flight { time: number; at(k: number): Shot }
-export interface Cue { id: string; name: string; pos: THREE.Vector3; size: number; edge: number; x: number; y: number }
+export interface Cue { off?: boolean; id: string; name: string; pos: THREE.Vector3; size: number; edge: number; x: number; y: number }
 
 export class Route {
   aspect = 1.5; look = { yaw: 0, pitch: 0, zoom: 0 };
@@ -55,7 +55,7 @@ export class Route {
       let pos = this.mark(to, id), q = pos.clone().applyMatrix4(cam.matrixWorldInverse), x = q.x / (-q.z * t * cam.aspect), y = q.y / (-q.z * t), edge = 0; const d = q.length();
       if (q.z > -.2 || Math.abs(x) > px + .05 || y < -.80 || y > .84) {
         const ahead = q.z <= -.2; edge = (ahead ? x : q.x) >= 0 ? 1 : -1; x = ahead && Math.abs(x) <= px ? x : edge * px; y = clamp(ahead ? y : 0, -.42, .62); const busy = () => got.some(c => c.edge === edge && Math.abs(1 - 2 * c.y - y) < .19);
-        for (let i = 0; i < 9 && busy(); i++) y = y > .6 ? -.42 : y + .20; // not on top of each other
+        const own = y; for (let i = 1; i < 10 && busy(); i++) y = clamp(own + (i % 2 ? .1 : -.1) * (i + i % 2), -.42, .62); // not on top of each other
         pos = V(x * 3 * t * cam.aspect, y * 3 * t, -3).applyMatrix4(cam.matrixWorld);
       }
       got.push({ id: to, name: spot(to)!.name, pos, edge, size: (edge ? 3 : d) * t * (edge ? .085 : id === 'wereld' ? .075 : .10) * clamp(cam.aspect, .62, 1), x: x * .5 + .5, y: .5 - y * .5 });

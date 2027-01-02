@@ -13,3 +13,13 @@
 - Classic scripts and the JavaScript meshopt decoder, because the site's content policy allows neither WebAssembly nor blob workers.
 - `wereld.js` loads later but is named in the page, so the site build gives it a content fingerprint too.
 - Software rendering and devices that stay below about 9 frames per second get pictures of the same scene. No device is left with a stutter or a dead button.
+
+## The world is the page, 2 Jan 2027
+
+- Owner's direction: the 3D world is the interface. `/` no longer comes from `source/build.py` but from `world3d/`. The other pages stay for readers without JavaScript or 3D.
+- Golden butterflies are the only signposts. They are real links, so keyboard, touch and screen readers meet the same route.
+- The camp is the first place, because the torch, the book, the map and the friends can all lie there as things.
+- The book runs in a same-origin frame instead of being copied, so there is one book to maintain.
+- The map is an object and keeps the exact supplied file.
+- Artwork shows the friends until the real models are ready. No stand-in characters.
+- `assets/reader-opening.js`, the painted torch, is no longer used by any page. It is left in place so that going back stays simple.

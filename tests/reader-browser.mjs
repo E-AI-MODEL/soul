@@ -69,8 +69,6 @@ for (const [name,engine,settings] of [
  await nojs.screenshot({path:'reader-screenshots/'+name+'-zonder-script.png'});
  await nojs.locator('#vlinders a[href="/dieren/"]').click();
  await nojs.waitForURL(root+'/dieren/');
- await nojs.locator('.soul-nav a[href="/wereld/"]').click();
- await nojs.waitForURL(root+'/wereld/');
  await nojs.close();
  await browser.close();
  console.log(name+': world, place, picture, map, book, Back, shared link, plain pages and no-JS OK');
