@@ -13,6 +13,7 @@ on:
       - tests/test_version_assets.py
       - source/public/assets/book.*
       - tests/book*
+      - tests/picture-book-story.mjs
       - tests/test_book.py
       - .github/workflows/book-browser.yml
   workflow_dispatch:
@@ -36,6 +37,11 @@ jobs:
         run: |
           export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
           node tests/book-browser.cjs
+      - name: Full illustrated story on desktop and phones
+        timeout-minutes: 3
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/soul-browser/node_modules"
+          node tests/picture-book-story.mjs
       - name: Matched-run baseline versus full-page gesture candidate
         timeout-minutes: 3
         run: |
@@ -52,6 +58,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: SOUL-book-browser-frames
-          path: book-browser-results/
+          path: |
+            book-browser-results/
+            book-story-screenshots/
           if-no-files-found: ignore
           retention-days: 7

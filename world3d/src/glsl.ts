@@ -30,9 +30,12 @@ vec3 paint(vec3 wp){
 }
 // how far a thing born at b has become real: x = growth, y = material
 vec2 born(float b, float dur, vec3 wp){
-  float u = sat((uE - b) / dur);
+  float age = (uE - b) / dur;
+  // With normalized noise <= 1, both growth and material are saturated here.
+  if(age >= 1.20) return vec2(1.);
+  float u = sat(age);
   float n = texture2D(uNoise, wp.xz * .021).r * .6 + texture2D(uNoise, wp.xz * .11).g * .4;
-  float m = smoothstep(0., .34, (uE - b) / dur * .9 - .28 - n * .42);
+  float m = smoothstep(0., .34, age * .9 - .28 - n * .42);
   return vec2(u, m);
 }
 float back(float u){ float s = .9, v = u - 1.; return u <= 0. ? 0. : 1. + (s + 1.) * v * v * v + s * v * v; }
@@ -88,21 +91,25 @@ vec3 sky(vec3 d){
 }
 vec3 haze(vec3 c, vec3 wp, float amt){
   vec3 v = wp - cameraPosition; float d = length(v);
-  vec3 dir = v / d; dir.y = max(dir.y, 0.) * .5 + .015;
+  // These branches have exactly zero contribution in the original equation,
+  // and do not touch any texture reads or derivative-sensitive operations.
+  if(uPlain > 0.) {
+    vec3 at = mix(vec3(.050, .045, .125), vec3(.17, .085, .15), exp(-pow(acos(clamp(dot(normalize(v.xz), normalize(uGlow.xz)), -1., 1.)) * 1.5, 2.)) * smoothstep(9., 0., wp.y));
+    c = mix(c, at, uPlain * (1. - exp(-max(d - 15., 0.) * .024)) * .90);
+    if(uPlain >= 1.) return c;
+  }
+  if(d <= 55. || amt <= 0.) return c;
   float low = exp(-max(wp.y, 0.) * .035);
   float f = 1. - exp(-pow(max(d - 55., 0.) * .00165, 1.6) * (.35 + .75 * low) * amt);
-  // gold lies low over the land, slate blue hangs around the peaks; brighter towards the sun
   float sd = pow(sat(dot(v / d, uSun) * .5 + .5), 3.5);
   float gold = smoothstep(170., 420., d);
   vec3 air = mix(mix(vec3(.15, .20, .25), mix(vec3(.34, .29, .24), vec3(.98, .62, .28), sd), gold), mix(vec3(.055, .095, .185), vec3(.20, .20, .28), sd), smoothstep(1., 42., wp.y));
-  vec3 at = mix(vec3(.050, .045, .125), vec3(.17, .085, .15), exp(-pow(acos(clamp(dot(normalize(v.xz), normalize(uGlow.xz)), -1., 1.)) * 1.5, 2.)) * smoothstep(9., 0., wp.y)); // violet air between the trees of the plain
-  c = mix(c, at, uPlain * (1. - exp(-max(d - 15., 0.) * .024)) * .90);
   return mix(c, mix(mix(air, vec3(.62, .26, .20), uDusk * .7), mix(vec3(.050, .026, .070), vec3(.006, .034, .055), uIn), uNight), f * .90 * (1. - uPlain));
 }
 vec3 amb(float up){ return mix(mix(mix(vec3(.20, .17, .13), vec3(.23, .46, .80), up * .5 + .5), mix(vec3(.004, .012, .020), vec3(.012, .040, .075), up * .5 + .5) + (1. - uIn) * mix(vec3(.050, .030, .030), vec3(.055, .050, .125), up * .5 + .5), uNight), mix(vec3(.030, .026, .040), vec3(.050, .060, .145), up * .5 + .5), uPlain); }
 // ---- the last light over the plain: warm, low, from the right; n toward it, k how freely it passes
 vec3 last(vec3 p, vec3 n, vec3 alb, float k){ // k: how freely it passes
-  k *= smoothstep(20., 9., distance(p, cameraPosition)); return uPlain < .001 ? vec3(0.) : alb * vec3(3.2, 1.72, .62) * uPlain * pow(sat(dot(n, uLast) * .80 + .20), 2.2) * k; }
+  if(uPlain < .001) return vec3(0.); k *= smoothstep(20., 9., distance(p, cameraPosition)); return alb * vec3(3.2, 1.72, .62) * uPlain * pow(sat(dot(n, uLast) * .80 + .20), 2.2) * k; }
 float pool(vec3 p){ vec2 q = (p.xz - uPool.xy) * vec2(.62, 1.25) / uPool.z; return exp(-dot(q, q)); }
 // ---- the torch: one real spot light with a shadow map. What it shines on and what hangs in the air use the same function.
 float torchSeen(vec3 p){
@@ -120,6 +127,8 @@ vec3 torch(vec3 p, vec3 n, vec3 alb){
   return alb * TORCHC * uTI * k / (r2 + .5) * torchSeen(p) * (sat(dot(n, d) / sqrt(r2)) * .8 + .2);
 }
 vec4 reveal(vec3 c, vec3 wp, float m){
+  // The original mix and rim reduce exactly to c for an emerged surface.
+  if(m >= 1.) return vec4(c,1.);
   float rim = 4. * m * (1. - m);
   return vec4(mix(paint(wp), c, m) + vec3(1.5, .70, .16) * rim * rim * .20, 1.);
 }

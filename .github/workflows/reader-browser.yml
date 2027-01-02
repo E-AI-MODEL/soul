@@ -19,6 +19,7 @@ jobs:
           python3 -m http.server 8123 --directory dist > /tmp/soul-reader.log 2>&1 &
           node tests/reader-browser.mjs
           node tests/reader-ux.mjs
+          node tests/intro-mode.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

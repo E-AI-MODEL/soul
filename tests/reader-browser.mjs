@@ -34,11 +34,11 @@ for (const [name,engine,settings] of [
  assert(await page.locator('#beeld img').evaluate(async i=>{await i.decode();return i.naturalWidth>0;}));
  await page.keyboard.press('Escape');await at('kamp');
  await follow('kaart');await page.keyboard.press('Escape');await at('kamp');
- // The existing picture book, untouched, opens on top of the scene.
+ // The physical picture book opens in the scene.
  await follow('boek');
  const book=page.frameLocator('#boek iframe');
  await book.locator('#readingNext').click();
- await book.locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+ await book.locator('#readingCount',{hasText:'2 / 7'}).waitFor();
  await page.screenshot({path:'reader-screenshots/'+name+'-boek.png'});
  await page.locator('#terug').click();await at('kamp');
  // The closed book lets go of the scene: the butterflies take a real click or touch again.
@@ -49,8 +49,7 @@ for (const [name,engine,settings] of [
  // The plain pages keep working, with their own menu, and lead back to the world.
  for(const href of ['/wereld/','/dieren/','/verhalen/']){
    await page.goto(root+href);
-   assert.equal(await page.locator('.soul-nav a').count(),3);
-   assert.equal(await page.locator('.soul-nav a[aria-current="page"]').getAttribute('href'),href);
+   if(href==='/verhalen/'){assert.equal(await page.locator('.soul-nav,.soul-header,.soul-footer').count(),0);assert(await page.locator('.book-return').isVisible());}else{assert.equal(await page.locator('.soul-nav a').count(),3);assert.equal(await page.locator('.soul-nav a[aria-current="page"]').getAttribute('href'),href);}
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+href);
    if(href==='/wereld/'){
      await page.locator('#zoomIn').click();
@@ -63,9 +62,9 @@ for (const [name,engine,settings] of [
    }
    if(href==='/verhalen/'){
      await page.locator('#readingNext').click();
-     await page.waitForFunction(()=>document.querySelector('#readingCount').textContent!=='1 / 6');
+     await page.waitForFunction(()=>document.querySelector('#readingCount').textContent!=='1 / 7');
    }
-   await page.locator('.soul-brand').click();
+   await page.locator(href==='/verhalen/'?'.book-return':'.soul-brand').click();
    await page.waitForURL(u=>u.pathname==='/');await at('kamp');
  }
  assert.deepEqual(errors,[]);

@@ -90,7 +90,7 @@ for(const [n,engine,settings,launch] of [
   const f=await fresh(browser,settings,prepare);await f.p.goto(root+'/?proef=6');await at(f.p,'kamp');assert.equal(await real(f.p),false,what+': pictures');await picture(f.p);
   await press(f.p,'[data-naar="boek"]');await at(f.p,'boek');
   await f.p.frameLocator('#boek iframe').locator('#readingNext').click();
-  await f.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await f.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 7'}).waitFor();
   await f.ctx.close();
  }
  // 5. A finger on the things themselves, at 390 x 844: the book opens where it lies, the water beside it does nothing.
@@ -102,7 +102,7 @@ for(const [n,engine,settings,launch] of [
   assert.deepEqual(await h.p.evaluate(()=>[document.body.dataset.plek,document.body.dataset.reis??'',location.hash]),['kamp','',''],'open water opens nothing');
   await finger(89,765);await at(h.p,'boek');
   await h.p.frameLocator('#boek iframe').locator('#readingNext').tap();
-  await h.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await h.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 7'}).waitFor();
   await h.p.goBack();await at(h.p,'kamp');await h.p.waitForTimeout(1500);
   // Swipe and pinch after the book. Playwright has no touch moves for WebKit, so these are pointer events made by the test; the Chromium part in world3d/test uses real touch input.
   const hands=await h.p.evaluate(()=>{const c=document.getElementById('wereld'),l=()=>({...window.soulProef.route.look}),keep=c.setPointerCapture;c.setPointerCapture=()=>{};const f=(type,id,x,y)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===71,button:type==='pointermove'?-1:0,buttons:1,clientX:x,clientY:y,bubbles:true}));
@@ -124,7 +124,7 @@ for(const [n,engine,settings,launch] of [
   const s=await fresh(browser,settings,late(9000));await s.p.goto(root+'/?proef=6',{waitUntil:'commit'});
   cold.slow={choice:await usable(s.p)};const t=await s.p.evaluate(()=>performance.now());await press(s.p,'#verder');cold.slow.camp=Math.round(await camp(s.p)-t);
   assert.equal(await real(s.p),false,'the camp is there before the 3D scene is');assert.equal(await s.p.locator('#vlinders a').count(),5);await picture(s.p);
-  await press(s.p,'[data-naar="boek"]');await at(s.p,'boek');await s.p.frameLocator('#boek iframe').locator('#readingNext').click();await s.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await press(s.p,'[data-naar="boek"]');await at(s.p,'boek');await s.p.frameLocator('#boek iframe').locator('#readingNext').click();await s.p.frameLocator('#boek iframe').locator('#readingCount',{hasText:'2 / 7'}).waitFor();
   await s.p.waitForFunction(()=>window.soulProef);assert.equal(await s.p.evaluate(()=>document.body.dataset.plek),'boek','an open book is left alone');
   await s.p.goBack();await at(s.p,'kamp');await s.p.waitForFunction(()=>document.getElementById('wereld').classList.contains('aan'));cold.slow.live=await s.p.evaluate(()=>Math.round(performance.now()));
   assert.equal(await s.p.locator('#vlinders a').count(),5);await press(s.p,'[data-naar="wereld"]');await at(s.p,'wereld');assert(await real(s.p),'a live journey after the change');

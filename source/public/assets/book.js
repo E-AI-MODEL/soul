@@ -1,12 +1,48 @@
 "use strict";
 (() => {
   const PAGES = [
-    ["campfire","Rond het vuur","Het vuur knispert. Er schuiven steeds meer dieren aan, groot en klein. De sterren boven hen fonkelen. Allemaal kijken ze naar hetzelfde vuur. Bij wie zou jij gaan zitten?","Dieren rond een kampvuur onder de sterren"],
-    ["water","Een onverwachte ontmoeting","Boven het water krult blauw licht omhoog. Lio kijkt ernaar. Is het gevaarlijk, of juist bijzonder? Soms helpt het om eerst even stil te staan en goed te kijken.","Lio kijkt naar een blauw licht boven het water"],
-    ["lionstars","Onder de sterren","Hoog boven Lio schitteren duizenden sterren. De nacht is groot, maar Lio is niet alleen. Wat zie jij als je heel lang naar de hemel kijkt?","Lio en een grote leeuw kijken naar de sterren"],
-    ["allfour","De vier vrienden","In de grot dansen lichtjes boven het water. Stoffel, Otis, Uliya en Lio staan dichtbij elkaar. Ze zijn allemaal anders, maar samen ontdekken ze wat niemand alleen zou zien.","De vier vrienden in een grot met fonkelend licht"],
-    ["camp","Kamp Otterstroom","Spetter! Otis duikt het water in. Zijn vrienden staan op het houten platform. Kijk naar de hoge waterval: zou jij meteen springen of eerst even kijken?","Otis en zijn vrienden bij de watervallen"],
-    ["owlscene","In de boom","Tussen de takken en bloemen is Uliya dicht bij haar vrienden. Even hoeft niemand ergens heen. Het is fijn om samen te zijn, ook als niemand iets zegt.","Uliya tussen de takken en bloemen"]
+    [
+      "campfire",
+      "Een licht in de nacht",
+      "Het vuur knisperde. Lio schoof wat dichter naar de dieren toe. Iemand vertelde dat er die nacht een blauw licht over de rivier danste. Lio wilde het graag zien. Hij keek op naar de sterren en toen naar het donkere pad. “Ik ben zo terug,” fluisterde hij.",
+      "Dieren rond een kampvuur onder de sterren"
+    ],
+    [
+      "water",
+      "Aan de waterkant",
+      "Aan de rivier lichtte het water ineens op. Uit de golven verhief zich een schitterende blauwe gestalte. Lio deed een stap achteruit. Het dier naast hem stak nieuwsgierig een poot uit. Het licht danste verder, zonder hen kwaad te doen. Lio haalde diep adem. Misschien hoefde hij niet voor alles wat hij niet kende bang te zijn.",
+      "Lio en een dier ontmoeten een blauwe gestalte boven het water"
+    ],
+    [
+      "lionstars",
+      "Een nacht vol sterren",
+      "Boven de vlakte zaten Lio en een grote leeuw onder de sterren. “Ik wilde het licht meenemen,” zei Lio zacht. De leeuw wees met zijn blik naar de hemel. Daar fonkelden duizenden lichtjes. Lio dacht aan zijn vrienden. Misschien was het veel mooier om het wonder samen te zien dan het helemaal voor zichzelf te houden.",
+      "Lio zit naast een grote leeuw onder de sterren"
+    ],
+    [
+      "allfour",
+      "Samen verder",
+      "De volgende keer ging Lio niet alleen. Stoffel, Otis en Uliya gingen met hem mee. In een grot glinsterde het water en wachtte een bijzonder gevleugeld wezen. Stoffel keek naar zijn schild. Uliya luisterde. Otis zag iets bewegen in het water. En Lio? Die durfde als eerste dichterbij te komen.",
+      "De vier vrienden bij een gevleugeld wezen in een grot met fonkelend water"
+    ],
+    [
+      "camp",
+      "Een sprong vol moed",
+      "Bij Kamp Otterstroom plonsde Otis met een grote boog in het water. Lio en Uliya juichten vanaf het houten platform. Tussen de spetters vielen kleine regenbogen. Geen magisch licht deze keer, maar zonnestralen! Lio lachte. Wie had gedacht dat water zoveel geheimen kon bewaren? Zijn zoektocht was nog lang niet voorbij.",
+      "Otis duikt in het water terwijl Lio en Uliya op het platform kijken"
+    ],
+    [
+      "owlscene",
+      "Even stil",
+      "Onder de takken van de grote spar nestelde Uliya zich tussen de zachte kussens. Naast haar zat een uil die al veel nachten had meegemaakt. Terwijl Uliya het avontuur vertelde, ritselden de bladeren. Ze ontdekte dat zelfs een heel zacht geluid iets bijzonders kan zijn, als je maar even de tijd neemt om te luisteren.",
+      "Uliya zit met een andere uil tussen takken, bloemen en kussens"
+    ],
+    [
+      "reader/four-friends-landscape-1536",
+      "Voor iedereen",
+      "Die avond kwamen de vier vrienden weer bij elkaar. Onder hun poten glansde het water en tussen de bloemen fladderde een gouden vlinder. Lio keek naar Stoffel, Otis en Uliya. “We hebben het licht niet meegenomen,” zei hij. “Maar kijk eens hoeveel we samen hebben gevonden!” Ze bleven nog heel lang zitten. En de sterren? Die schenen voor iedereen.",
+      "Stoffel, Otis, Uliya en Lio samen aan het glinsterende water"
+    ]
   ];
   const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
   const ease = t => t*t*(3-2*t);
@@ -162,7 +198,7 @@
       const kicker=getComputedStyle(copyPage.querySelector(".reading-kicker")),heading=getComputedStyle(title),body=getComputedStyle(copy);
       const hLines=wrap(PAGES[i][1],heading),bLines=wrap(PAGES[i][2],body),kH=parseFloat(kicker.lineHeight)||14,hH=parseFloat(heading.lineHeight),bH=parseFloat(body.lineHeight),mt=parseFloat(heading.marginTop),mb=parseFloat(heading.marginBottom);
       const total=kH+mt+hLines.length*hH+mb+bLines.length*bH;let y=y0+Math.max(parseFloat(computed.paddingTop),(ph-total)/2);c.textBaseline="top";
-      c.fillStyle=kicker.color;c.font=`${kicker.fontWeight} ${kicker.fontSize} ${kicker.fontFamily}`;c.fillText("EEN KIJKVERHAAL",left,y);y+=kH+mt;
+      c.fillStyle=kicker.color;c.font=`${kicker.fontWeight} ${kicker.fontSize} ${kicker.fontFamily}`;c.fillText(copyPage.querySelector(".reading-kicker").textContent.toLocaleUpperCase("nl"),left,y);y+=kH+mt;
       c.fillStyle=heading.color;c.font=`${heading.fontWeight} ${heading.fontSize} ${heading.fontFamily}`;for(const line of hLines){c.fillText(line,left,y);y+=hH;}y+=mb;
       c.fillStyle=body.color;c.font=`${body.fontWeight} ${body.fontSize} ${body.fontFamily}`;for(const line of bLines){c.fillText(line,left,y);y+=bH;}
     }

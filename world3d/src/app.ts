@@ -5,13 +5,27 @@ import type { Things as ThingsClass } from './things';
 import type { Route as RouteClass, Flight, Cue } from './route';
 import { spot } from './spots';
 import { separate } from './signs';
+import { initialRenderScale, measuredSlowScale, tuneRenderScale } from './render-budget';
 declare global { interface Window { SoulWereld?: { World: typeof WorldClass; Entrance: typeof EntranceClass; Things: typeof ThingsClass; Route: typeof RouteClass; THREE: typeof import('three') }; soulProef?: unknown } }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm');
+const canvas = $<HTMLCanvasElement>('wereld'), beeld = $('beeld'), tekst = $('tekst'), nav = $('vlinders'), terug = $<HTMLButtonElement>('terug'), stil = $<HTMLButtonElement>('stil'), verder = $<HTMLAnchorElement>('verder'), boek = $('boek'), verhaal = $('verhaal'), opnieuw = $<HTMLAnchorElement>('opnieuw'), film = $<HTMLVideoElement>('introfilm'), filmStart = $<HTMLButtonElement>('filmstart');
 const BASE = '/assets/wereld/', KAART = [1.5, 1.5, 9.5]; // the map: look, lean in, rise
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(pointer: coarse)');
-const proef = Number(new URLSearchParams(location.search).get('proef')) || 0; // tests only: insists on 3D and sets the pace of time
+const proef = Number(new URLSearchParams(location.search).get('proef')) || 0;
+const perfMode = new URLSearchParams(location.search).get('fps') === '1';
+const perfHud = perfMode ? document.createElement('output') : null;
+if(perfHud){perfHud.id='perfHud';perfHud.setAttribute('aria-live','off');perfHud.textContent='Frames meten…';document.body.append(perfHud);}
+let perfFrames:number[] = [], perfSince=0;
+function perfSample(real:number,now:number) {
+  if(!perfHud||real<=0||!world||document.hidden)return;
+  perfFrames.push(real*1000); if(perfFrames.length>120)perfFrames.shift();
+  if(perfFrames.length<5||now-perfSince<1000)return; perfSince=now;
+  const sorted=[...perfFrames].sort((a,b)=>a-b),mean=sorted.reduce((a,b)=>a+b)/sorted.length;
+  const p95=sorted[Math.ceil(sorted.length*.95)-1];
+  perfHud.textContent=`3D · ${(1000/mean).toFixed(0)} fps · p95 ${p95.toFixed(0)} ms · ${world.post.main.width} × ${world.post.main.height}`;
+}
+ // tests only: insists on 3D and sets the pace of time
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), ease = (x: number) => { x = clamp(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10); }, wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 const store = { get: () => { try { return sessionStorage.getItem('soul-binnen-v2'); } catch { return null; } }, set: () => { try { sessionStorage.setItem('soul-binnen-v2', '1'); } catch { /* private window */ } } };
 const fromUrl = () => { const id = location.hash.slice(1); return spot(id) ? id : 'kamp'; };
@@ -21,39 +35,53 @@ let flat = false;                       // true: pictures of the same places, wi
 let lost = false;                       // true: no 3D on this device; otherwise the live scene takes over from the pictures once it is ready
 let here = 'nacht', goal = '', trip: { f: Flight; t: number; from: string; night: [number, number]; dusk: [number, number]; plain: [number, number] } | null = null, t0 = -1, sheet = -1; // t0: seconds into the entrance; sheet: seconds into the map
 let paused = false, raf = 0, last = 0, hot = '', greeted = false, cues: Cue[] = [];
-let filmRunning = false, filmTimer = 0;
-let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0;
+let cueKey = ''; const links = new Map<string,HTMLAnchorElement>();
+let filmRunning = false, filmTimer = 0, lastProgress = 0, introWatch = 0;
+let ratio = 1, top = 1, frames: number[] = [], judged = 0, crawl = 0, slowWindows = 0, fastWindows = 0;
 const swing = { y: 0, p: 0, to: null as null | { yaw: number; pitch: number } };
 
 // ---- words
+function caption(...parts:(string|Node)[]) {
+  tekst.replaceChildren(...parts); if(!parts.length) return;
+  const close=document.createElement('button');close.type='button';close.className='caption-close';close.setAttribute('aria-label','Tekst sluiten');close.textContent='×';
+  close.onclick=()=>{tekst.replaceChildren();verhaal.focus({preventScroll:true});};tekst.append(close);
+}
 function say(id: string) {
   const s = spot(id); if (!s) { tekst.textContent = ''; return; }
   tekst.replaceChildren(); if (!s.say) return;
-  if (id === 'kamp' && !greeted) { greeted = true; tekst.textContent = 'Een gouden vlinder wacht op je. Volg hem!'; return; }
-  const b = document.createElement('strong'); b.textContent = s.name; tekst.append(b, s.say);
+  if (id === 'kamp' && !greeted) { greeted = true; caption('Een gouden vlinder wacht op je. Volg hem!'); return; }
+  const b = document.createElement('strong'); b.textContent = s.name; caption(b, s.say);
 }
 function state() {
   const moving = !!trip || t0 >= 0 || sheet >= 0, d = document.body.dataset; d.plek = here; if (moving || goal) d.reis = goal || 'binnen'; else delete d.reis;
+  if(perfHud && flat) perfHud.textContent='Beeldmodus · geen 3D-framerate'; else if(perfHud&&filmRunning)perfHud.textContent='Film · 3D-vooraf gerenderd'; else if(perfHud&&!world)perfHud.textContent='Echte 3D laden…';
   const s = spot(here); terug.hidden = here === 'nacht' || here === 'kamp' || moving; if (s?.up) terug.lastElementChild!.textContent = 'Terug naar ' + (s.up === 'wereld' ? 'de hele wereld' : spot(s.up)!.name);
   stil.hidden = flat || calm.matches || here === 'nacht' || here === 'boek'; opnieuw.hidden = here !== 'kamp' || moving || !!goal; verder.hidden = !(t0 >= 0 || sheet >= 0 || (here === 'nacht' && !goal && !flat)); document.title = s && here !== 'kamp' ? `${s.name} · SOUL` : 'SOUL';
 }
 /** one link per butterfly; its place follows the butterfly itself */
 function signs(id: string) {
-  const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat);
-  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.setAttribute('aria-label', n.textContent); a.append(n);
+  const had = nav.contains(document.activeElement); nav.classList.toggle('plat', flat); links.clear(); cueKey = '';
+  nav.replaceChildren(...(spot(id)?.to ?? []).map(to => { const a = document.createElement('a'), n = document.createElement('span'); a.href = '#' + to; a.dataset.naar = to; n.textContent = spot(to)!.name; a.setAttribute('aria-label', n.textContent); a.append(n); links.set(to,a);
     a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); go(to); }; a.onpointerenter = () => { hot = to; run(); }; a.onpointerleave = a.onblur = () => { if (hot === to) hot = ''; run(); };
     a.onfocus = () => { hot = to; if (!flat && a.matches(':focus-visible')) { swing.to = route.toward(to, here); run(); } }; return a; }));
   if (had) verhaal.focus({ preventScroll: true });
 }
 function place(list: { id: string; x: number; y: number; edge?: number; off?: boolean }[]) {
-  const W = innerWidth, H = innerHeight, taken: number[][] = []; if (!tekst.hidden && tekst.textContent) { const r = tekst.getBoundingClientRect(); taken.push([r.left - 6, r.top - 4, r.right + 6, r.bottom]); }
-  const order = [...list].sort((a, b) => +(b.id === hot) - +(a.id === hot) || Math.abs(a.edge ?? 0) - Math.abs(b.edge ?? 0) || b.y - a.y);
-  for (const c of order) {
-    const a = nav.querySelector<HTMLElement>(`[data-naar="${c.id}"]`); if (!a) continue; const hide = !!c.off && document.activeElement !== a; a.style.opacity = hide ? '0' : ''; a.style.pointerEvents = hide ? 'none' : ''; const x = c.x * W, y = c.y * H, n = a.textContent!.length * (W < 600 ? 8.1 : 8.8) + 20;
-    a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const left = x < n / 2 + 8, right = x > W - n / 2 - 8; a.classList.toggle('links', left); a.classList.toggle('rechts', right); if (hide) continue;
-    const x0 = left ? x - 36 : right ? x + 36 - n : x - n / 2, free = [y + 24, y - 50].map(t => [x0, t, x0 + n, t + 26]).findIndex(q => q[1] > 4 && !taken.some(b => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]));
-    a.classList.toggle('stilte', free < 0); a.classList.toggle('boven', free === 1); if (free >= 0) { const t = free ? y - 50 : y + 24; taken.push([x0, t, x0 + n, t + 26]); }
-    
+  // The text labels are no longer permanently visible. Do not read layout and
+  // rewrite a dozen label rectangles on every water/wing animation frame.
+  const W=innerWidth, H=innerHeight, active=document.activeElement;
+  for (const c of list) {
+    const a=links.get(c.id); if (!a) continue;
+    const hide=!!c.off && active!==a, x=c.x*W, y=c.y*H, transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    const opacity=hide?'0':'', events=hide?'none':'';
+    if(a.style.opacity!==opacity)a.style.opacity=opacity;
+    if(a.style.pointerEvents!==events)a.style.pointerEvents=events;
+    if(a.style.transform!==transform)a.style.transform=transform;
+    if(active===a && a.matches(':focus-visible')){
+      const n=(a.getAttribute('aria-label')?.length??0)*(W<600?8.1:8.8)+20;
+      a.classList.toggle('links',x<n/2+8);a.classList.toggle('rechts',x>W-n/2-8);
+      a.classList.toggle('boven',y>H*.66);
+    }
   }
 }
 
@@ -70,7 +98,7 @@ async function go(id: string, push = true) {
   if (flat) { await picture(id); return; }
   const w = world!; unpause();
   if (s.kind === 'prent' || s.kind === 'kaart') await things.show(id);
-  if (!inCamp(id) || s.kind === 'kaart') { const slowly = setTimeout(() => { tekst.textContent = 'De vlinder wacht even…'; document.body.dataset.wacht = ''; }, 500); await further(); clearTimeout(slowly); delete document.body.dataset.wacht; tekst.textContent = ''; }
+  if (!inCamp(id) || s.kind === 'kaart') { const slowly = setTimeout(() => { caption('De vlinder wacht even…'); document.body.dataset.wacht = ''; }, 500); await further(); clearTimeout(slowly); delete document.body.dataset.wacht; tekst.textContent = ''; }
   if (flat || goal !== id) return; const from = trip ? trip.from : here;
   if (calm.matches) { await jump(s.kind === 'kaart' ? 'wereld' : id); return; }
   const a = trip ? { ...w.pose } : route.turned(route.shot(here)); route.look = { yaw: 0, pitch: 0, zoom: 0 }; swing.y = swing.p = 0; swing.to = null;
@@ -93,7 +121,7 @@ function end() { const id = sheet >= 0 ? 'wereld' : 'kamp'; if (id === 'wereld')
 // ---- the picture book: the book itself opens, on top of the one that lies on the landing stage
 function page() {
   if (boek.firstChild) return; const f = document.createElement('iframe'); f.src = '/verhalen/'; f.title = 'Het prentenboek';
-  f.onload = () => { const d = f.contentDocument; if (!d) return; const c = d.createElement('style'); c.textContent = 'html,body,.shell,.page{background:none!important}body::before,body::after{display:none!important}.soul-header,.soul-footer,.soul-skip,.reader-intro{display:none!important}.reader-page{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-top:max(76px,env(safe-area-inset-top))!important;padding-bottom:20px!important}.picture-book{width:100%}'; d.head.append(c); d.addEventListener('keydown', e => { if (e.key === 'Escape') back(); }); f.dataset.klaar = ''; };
+  f.onload = () => { const d = f.contentDocument; if (!d) return; d.documentElement.classList.add('in-world'); const c = d.createElement('style'); c.textContent = 'html,body,.shell,.reader-page{background:transparent!important}body::before,body::after,.soul-skip{display:none!important}'; d.head.append(c); d.addEventListener('keydown', e => { if (e.key === 'Escape') back(); }); f.dataset.klaar = ''; };
   boek.append(f);
 }
 function open() { page(); boek.hidden = false; void boek.offsetWidth; boek.classList.add('open'); boek.querySelector('iframe')!.focus(); }
@@ -132,7 +160,7 @@ function keepsUp() {
 }
 function stopFilm() {
   if (!filmRunning) return; filmRunning = false; clearTimeout(filmTimer);
-  film.pause(); film.hidden = true; film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
+  film.pause(); film.hidden = true; filmStart.hidden=true;film.onplaying=null;film.removeAttribute('src'); film.replaceChildren(); film.load(); delete document.body.dataset.film;
 }
 function finishFilm() { if (!filmRunning) return; stopFilm(); enter('kamp'); }
 function playFilm() {
@@ -142,8 +170,8 @@ function playFilm() {
   const path = BASE + 'beeld/intro-' + (upright.matches ? 'staand' : 'liggend');
   for (const ext of ['mp4', 'webm']) { const source = document.createElement('source'); source.src = path + '.' + ext; source.type = 'video/' + ext; film.append(source); }
   film.load(); film.playbackRate = proef ? Math.min(proef, 4) : 1;
-  film.onended = finishFilm; film.onerror = finishFilm; filmTimer = window.setTimeout(finishFilm, 14000);
-  film.play().catch(finishFilm); state();
+  film.onended = finishFilm; film.onerror = finishFilm; film.onplaying=()=>{filmStart.hidden=true;clearTimeout(filmTimer);filmTimer=window.setTimeout(finishFilm,14000);};
+  const play=()=>film.play().catch(()=>{if(filmRunning){filmStart.hidden=false;filmStart.focus({preventScroll:true});}});filmStart.onclick=()=>{void play();};void play();state();
 }
 function noWorld() {
   if (lost) return; lost = true; if (filmRunning) { world = null; return; } if (here === 'nacht' && !flat && !goal && !calm.matches) { world = null; playFilm(); return; } if (flat) { world = null; return; } flat = true; cancelAnimationFrame(raf); raf = 0; world = null; trip = null; t0 = sheet = -1; canvas.classList.remove('aan'); canvas.style.opacity = ''; delete document.body.dataset.wacht;
@@ -154,22 +182,25 @@ function noWorld() {
 async function start() {
   const first = fromUrl(), replay = new URLSearchParams(location.search).get('intro') === '1', straight = first !== 'kamp' || (!replay && !!store.get()) || calm.matches; if (replay) { const u = new URL(location.href); u.searchParams.delete('intro'); history.replaceState(null, '', u.pathname + u.search + u.hash); } state();
   if (straight && !proef) enter(calm.matches && first === 'kaart' ? 'wereld' : first); // no entrance this time: nothing to wait for
-  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat && !filmRunning) tekst.textContent = 'Er schittert iets in het donker…'; }, 800);
-  if (!straight && !proef) setTimeout(() => { if (!world && !flat && here === 'nacht' && !goal) playFilm(); }, 2800);
+  else setTimeout(() => { if (here === 'nacht' && !goal && t0 < 0 && !flat && !filmRunning) caption('Er schittert iets in het donker…'); }, 800);
+  // Cold networking is not a GPU failure. Only abandon real 3D after verified
+  // renderer/load failure or sustained lack of progress, never a 2.8s load deadline.
+  const progress=()=>{lastProgress=performance.now();};progress();
+  if(!straight&&!proef){introWatch=window.setInterval(()=>{if(world||flat||here!=='nacht'||goal||lost){clearInterval(introWatch);return;}if(performance.now()-lastProgress>20000){clearInterval(introWatch);noWorld();}},1000);}
   try {
-    await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = $<HTMLLinkElement>('wereldcode').href; s.onload = () => ok(); s.onerror = () => no(new Error('wereld.js')); document.head.append(s); });
+    await new Promise<void>((ok, no) => { const s = document.createElement('script'); s.src = $<HTMLLinkElement>('wereldcode').href; s.onload = () => ok(); s.onerror = () => no(new Error('wereld.js')); document.head.append(s); });progress();
     const S = window.SoulWereld!, low = touch.matches || (navigator.hardwareConcurrency ?? 8) <= 4, gl = new S.THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     const info = gl.getContext().getExtension('WEBGL_debug_renderer_info'), chip = info ? String(gl.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
     if (!proef && /swiftshader|llvmpipe|software|basic render/i.test(chip)) { gl.dispose(); throw new Error('geen grafische kaart'); }
-    const w = new S.World(gl, BASE, low); top = Math.min(devicePixelRatio || 1, low ? 1.5 : 1.75); ratio = Math.min(top, low ? 1.25 : 1.5);
-    await w.load(() => {}); if (lost) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp(), things.load()]); if (lost) { w.dispose(); return; }
-    world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, pick, draw: () => draw(0), at: (t: number) => { t0 = t; paused = true; draw(0); } };
+    const w = new S.World(gl, BASE, low); ({top,ratio}=initialRenderScale(innerWidth,innerHeight,devicePixelRatio||1,low));
+    await w.load(progress); progress(); if (lost) { w.dispose(); return; } things = new S.Things(w); await Promise.all([w.loadCamp().then(progress), things.load().then(progress)]); if (lost) { w.dispose(); return; }
+    clearInterval(introWatch); world = w; route = new S.Route(w, things); intro = new S.Entrance(w); fit(); things.glimpse('vrienden', '/assets/reader/four-friends-landscape-640.webp'); if (proef) window.soulProef = { world: w, route, things, intro, S, pick, draw: () => draw(0), at: (t: number) => { t0 = t; paused = true; draw(0); } };
     if (flat) { live(); return; }
     if (filmRunning) return; // Finish the film, then take over in exactly the camp.
     if (straight) { if (!inCamp(first)) await further(); if (spot(first)!.kind === 'prent') await things.show(first); if (first === 'kaart') await things.show('kaart'); if (!flat) await jump(calm.matches && first === 'kaart' ? 'wereld' : first); return; }
     // the first frame of the entrance is the picture that is already on the screen
     t0 = 0; if (!keepsUp()) throw new Error('te langzaam'); draw(0); tekst.textContent = ''; state(); canvas.classList.add('aan'); await wait(600); run();
-  } catch (e) { console.warn('SOUL: zonder 3D verder.', e); noWorld(); }
+  } catch (e) { clearInterval(introWatch); console.warn('SOUL: zonder 3D verder.', e); noWorld(); }
 }
 function fit() { if (!world) return; world.resize(innerWidth, innerHeight, ratio); route.shape(innerWidth / innerHeight); intro.shape(); if (!trip && t0 < 0 && here !== 'nacht') world.pose = route.shot(here); }
 
@@ -180,8 +211,12 @@ function draw(dt: number) {
     for (const id of [trip.from, goal]) if (spot(id)?.kind === 'prent') things.art.get(id)!.m.uniforms.uShow.value = id === goal ? ease(k * 1.5 - .5) : 1 - ease(k * 2); if (goal === 'kaart') things.art.get('kaart')!.m.uniforms.uShow.value = ease(k * 1.5 - .5); things.near(w.pose.pos); }
   else if (here !== 'nacht') { w.pose = route.turned(route.shot(here)); things.near(w.pose.pos); if (w.torch.pos.lengthSq() < .01) { intro.at(7.95); w.torch.on = false; w.night = spot(here)!.night ?? 0; things.hang(w.torch.dir, w.torch.pos); w.pose = route.turned(route.shot(here)); } }
   const c = w.cam, p = w.pose; c.position.copy(p.pos); c.up.set(0, 1, 0); c.lookAt(p.tgt); c.fov = p.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
-  if (t0 < 0 && sheet < 0 && !trip && here !== 'nacht') { cues = route.cues(here); const side: Record<string, number> = {}; for (const q of cues) q.off = !!q.edge && (side[q.edge] = (side[q.edge] ?? 0) + 1) > most(); place(cues); things.butterflies(route.rows(cues.filter(q => !q.off), hot)); }
-  else if (trip) things.butterflies(route.lead(w.clock, trip.t / trip.f.time)); else things.butterflies([]);
+  if (t0 < 0 && sheet < 0 && !trip && here !== 'nacht') {
+    // At rest the animated wing shader uses world clock, not new coordinates.
+    // Reproject only after a camera, viewport, place or pointer-focus change.
+    const key=[here,hot,innerWidth,innerHeight,p.pos.x,p.pos.y,p.pos.z,p.tgt.x,p.tgt.y,p.tgt.z,p.fov].join('|');
+    if(key!==cueKey){cueKey=key;cues=route.cues(here);const side:Record<string,number>={};for(const q of cues)q.off=!!q.edge&&(side[q.edge]=(side[q.edge]??0)+1)>most();place(cues);things.butterflies(route.rows(cues.filter(q=>!q.off),hot));}
+  } else if (trip) { cueKey=''; things.butterflies(route.lead(w.clock, trip.t / trip.f.time)); } else if(cueKey!=='@hidden') {cueKey='@hidden';things.butterflies([]);}
   w.render(dt);
 }
 /** the map: first the whole sheet, then closer until it fills the view, then the land rises out of it */
@@ -200,7 +235,7 @@ function frame(now: number) {
     const l = route.look; if (swing.to) { const k = 1 - Math.exp(-dt * 5); l.yaw += (swing.to.yaw - l.yaw) * k; l.pitch += (swing.to.pitch - l.pitch) * k; if (Math.abs(swing.to.yaw - l.yaw) + Math.abs(swing.to.pitch - l.pitch) < .003) swing.to = null; }
     else if (!held.size) { l.yaw += swing.y * dt; l.pitch += swing.p * dt; const k = Math.exp(-dt * 3.2); swing.y *= k; swing.p *= k; bound(); }
   }
-  draw(paused || calm.matches ? 0 : dt); tune(real, now);
+  draw(paused || calm.matches ? 0 : dt); if(!paused)perfSample(real,now); tune(real, now);
   const resting = (paused || calm.matches) && !held.size && !swing.to && Math.abs(swing.y) + Math.abs(swing.p) < .002 && (paused || (!trip && t0 < 0)); if (!resting && (here !== 'boek' || trip)) raf = requestAnimationFrame(frame);
 }
 /** keeps the picture fluent: fewer pixels on a slow device, more on a fast one, and the pictures on one that cannot keep up.
@@ -209,7 +244,10 @@ function frame(now: number) {
 function tune(real: number, now: number) {
   if (real > 0) frames.push(real); const n = frames.length; if (n < 5 || now - judged < 900 || (n < 20 && frames.reduce((a, b) => a + b) < 2.5)) return;
   const ms = frames.sort((a, b) => a - b)[n >> 1] * 1000, was = ratio, least = ratio <= .6; frames = []; judged = now;
-  if (ms > 30) ratio = Math.max(.6, ms > 250 ? .6 : ratio * (ms > 55 ? .7 : .85)); else if (ms < 17.5 && !trip && t0 < 0) ratio = Math.min(top, ratio * 1.12); if (Math.abs(was - ratio) > .03) world?.resize(innerWidth, innerHeight, ratio, false);
+  const q = tuneRenderScale(ratio,top,ms,!!trip || t0>=0 || sheet>=0 || held.size>0,slowWindows,fastWindows);
+  ratio=q.ratio;slowWindows=q.slow;fastWindows=q.fast;
+  if(ms>55) ratio=measuredSlowScale(innerWidth,innerHeight,ratio,touch.matches||(navigator.hardwareConcurrency??8)<=4);
+  if (Math.abs(was - ratio) > .03) world?.resize(innerWidth, innerHeight, ratio, false);
   crawl = !proef && ratio <= .6 && ms > 110 ? crawl + (ms > 250 && least ? 3 : 1) : 0; if (crawl > 2) noWorld(); // a device that cannot keep up gets the pictures instead of a stutter
 }
 function unpause() { paused = false; stil.setAttribute('aria-pressed', 'false'); stil.lastElementChild!.textContent = 'Zet stil'; }

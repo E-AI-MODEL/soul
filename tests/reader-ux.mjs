@@ -27,7 +27,7 @@ try {
   await p.waitForTimeout(700); await p.screenshot({path:out+'/ux-'+name+'-wereld.jpg',type:'jpeg'});
   await p.locator('#terug').click();await at('kamp');await p.locator('#opnieuw').click();
   await p.locator('#introfilm').waitFor({state:'visible'});await p.locator('#verder').click();await at('kamp');assert(await p.locator('#introfilm').isHidden());
-  await p.locator('#vlinders [data-naar="boek"]').click();await at('boek');const f=p.frameLocator('#boek iframe');await f.locator('#readingText').filter({hasText:'Het vuur knispert'}).waitFor();await f.locator('#readingNext').click();await f.locator('#readingCount',{hasText:'2 / 6'}).waitFor();
+  await p.locator('#vlinders [data-naar="boek"]').click();await at('boek');const f=p.frameLocator('#boek iframe');await f.locator('#readingText').filter({hasText:'Het vuur knisperde'}).waitFor();await f.locator('#readingNext').click();await f.locator('#readingCount',{hasText:'2 / 7'}).waitFor();
   assert.deepEqual(errors,[]);await ctx.close();
   if(name==='chromium'){
    const q=await b.newPage({viewport:{width:390,height:844}});await q.goto(s.url+'/_kijk');await q.evaluate(()=>open3d(390,844,true,false));
