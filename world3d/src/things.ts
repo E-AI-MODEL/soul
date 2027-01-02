@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as M from './materials';
 import type { World } from './world';
+import { Friends } from './friends';
 /** What the reader can use: the torch, the book, the map, pictures in their frames, and the golden butterflies that show the way. */
 export interface Art { id: string; pos: THREE.Vector3; yaw: number; w: number; h: number; scale: number; src: string; tilt?: number; lift: number }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -9,7 +10,11 @@ export class Things {
   lamp = new THREE.Group(); art = new Map<string, Art & { m: THREE.ShaderMaterial; full?: Promise<void> }>(); ready = false; private lens!: THREE.ShaderMaterial;
   private wings!: THREE.InstancedBufferGeometry; private i0 = new Float32Array(64 * 4); private i1 = new Float32Array(64 * 4);
   private solid: [string, THREE.Mesh][] = []; private ray = new THREE.Raycaster(); // the meshes of each thing that can be tapped
-  constructor(private w: World) {}
+  friends: Friends; private boards = new Map<string,THREE.Object3D>();
+  constructor(private w: World) { this.friends=new Friends(w); }
+  async meet(id:string){ const a=this.art.get(id);if(!a)return false;const ok=await this.friends.load(id,a.pos.clone(),a.yaw);this.showBoard();return ok; }
+  showBoard(){for(const [id,g] of this.boards)g.visible=id!==this.friends.active;}
+  leaveFriend(){this.friends.clear();this.showBoard();}
 
   async load() {
     const w = this.w, sh = w.sh, [lot, wing, page] = await Promise.all([w.lot('things.glb'), w.texture('vlinder.webp'), w.texture('bladzij.webp')]), tex = (n: string) => w.tex.get(n)!, [cx, cy, cz] = w.info.camp;
@@ -17,7 +22,7 @@ export class Things {
     const mats: Record<string, () => THREE.ShaderMaterial> = { wood: S('wood', [.36, .215, .11], [.82, .57, .33], tex('hout.webp')), rope: S('rope', [.52, .37, .20], [.92, .76, .52]), steen: S('stone', [.30, .30, .31], [.70, .68, .64], tex('steen.webp')), metal: S('metal', [.46, .30, .13]), spiegel: S('metal', [.9, .8, .6]), kaft: S('paint', [.40, .14, .09]), snee: S('cloth', [.93, .84, .66], [.80, .66, .46]), lint: S('cloth', [.70, .16, .12], [.80, .22, .15]), glow: () => M.glowMaterial(sh, -9, 0), lens: () => this.lens = M.lensMaterial(sh), pagina: () => M.artMaterial(sh, page), prent: () => M.artMaterial(sh, null) };
     const put = (name: string, at: THREE.Vector3, yaw: number, scale = 1, into?: THREE.Object3D, id = '') => {
       const g = new THREE.Group(), found: Record<string, THREE.ShaderMaterial> = {}; for (const [k, p] of lot) { const [mat, owner] = k.split('|'); if (owner !== name) continue; const m = mats[mat](); if (m.uniforms.uvScale) m.uniforms.uvScale.value = p.node.userData.uvScale ?? 1; const o = new THREE.Mesh(p.geometry, m); o.position.copy(p.node.position); o.scale.copy(p.node.scale); if (mat !== 'glow' && mat !== 'lens') o.layers.enable(1); g.add(o); found[mat] = m; if (id && mat !== 'glow') this.solid.push([id, o]); }
-      g.position.copy(at); g.rotation.y = yaw; g.scale.setScalar(scale); (into ?? w.scene).add(g); return found;
+      g.position.copy(at); g.rotation.y = yaw; g.scale.setScalar(scale); (into ?? w.scene).add(g); if(id)this.boards.set(id,g); return found;
     };
     put('lamp', V(0, 0, 0), 0, 1, this.lamp); put('poort', V(cx - 5.51, cy + .47, cz + 6.44), -.245); w.scene.add(this.lamp);
     const board = (id: string, form: 'breed' | 'hoog', pos: THREE.Vector3, yaw: number, scale: number, src: string) => { const [aw, ah] = form === 'breed' ? [1.24, 1.24 * 9 / 16] : [1.08, 1.08 * 2 / 3], m = put(form, pos, yaw, scale, undefined, id).prent; this.art.set(id, { id, pos, yaw, w: aw * scale, h: ah * scale, scale, src, m, lift: (.55 + ah / 2) * scale }); };

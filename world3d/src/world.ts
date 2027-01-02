@@ -210,6 +210,21 @@ export class World {
     this.flock.hide = new Set([...(this.plain > .995 ? ['king', 'kingL'] : []), ...(this.plain < .005 ? ['nacht'] : []), ...(this.dusk < .01 ? ['woud'] : [])]); this.flock.update(c, (this.low ? .55 : .58) * (1 - .35 * n * inside), 1 - .5 * inside); this.shine(); // inside the wood the far undergrowth is out of sight
     this.post.draw(this.scene, c, u.uSky.value as number, u.uSun.value as THREE.Vector3, lerp(.06, .22, inside) * (1 - n) * (1 - .9 * this.dusk), this.clock);
   }
+  /** Real terrain contact for a provisional visitor. Exclude water, sky and vegetation. */
+  friendGround(pos:THREE.Vector3,radius:number,keepXZ=false){
+    const ray=new THREE.Raycaster(), down=new THREE.Vector3(0,-1,0), land:THREE.Mesh[]=[], water:THREE.Mesh[]=[];
+    for(const o of this.scene.children){const m=o as THREE.Mesh;if(!m.isMesh)continue;if(m.material===this.landM)land.push(m);else if([1,2].includes(m.renderOrder))water.push(m);}
+    this.scene.updateMatrixWorld(true);
+    const yAt=(x:number,z:number,objects:THREE.Mesh[])=>{ray.set(new THREE.Vector3(x,100,z),down);return ray.intersectObjects(objects,false)[0]?.point.y;};
+    let best:THREE.Vector3|undefined,bad=Infinity;
+    for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[2,0],[-2,0],[0,2],[0,-2],[2,2],[-2,-2],[2,-2],[-2,2],[3,0],[-3,0],[0,3],[0,-3]]){
+      const x=pos.x+dx,z=pos.z+dz,y=yAt(x,z,land);if(y===undefined)continue;
+      const ys=[y,...[[radius,0],[-radius,0],[0,radius],[0,-radius]].map(([a,b])=>yAt(x+a,z+b,land)??-100)];const wet=yAt(x,z,water);
+      if(wet!==undefined&&wet>y+.06)continue;const slope=Math.max(...ys)-Math.min(...ys);if(keepXZ&&dx===0&&dz===0)return new THREE.Vector3(x,y+.02,z);const score=slope*6+Math.hypot(dx,dz)*.12+Math.abs(y-pos.y)*.06;
+      if(score<bad){best=new THREE.Vector3(x,y+.018,z);bad=score;if(score<.10)break;}
+    }
+    return best??pos.clone();
+  }
   /** the surface that the last drawn picture shows at a point (0..1 from the top left); null for the sky */
   surface(x: number, y: number) { const { width: w, height: h } = this.post.main; x = (Math.floor(x * w) + .5) / w; y = 1 - (Math.floor((1 - y) * h) + .5) / h; const d = this.post.depthAt(x, 1 - y); return d > .999999 ? null : new THREE.Vector3(x * 2 - 1, 1 - y * 2, d * 2 - 1).unproject(this.cam); }
   /** the torch's own view of the scene tells what it can reach */

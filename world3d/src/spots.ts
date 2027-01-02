@@ -1,5 +1,6 @@
 /** The places a reader can be and what can be reached from there. Plain data: the pictures for devices without 3D use it too. */
 export interface Spot { id: string; name: string; say: string; up?: string; kind: 'plek' | 'prent' | 'kaart' | 'boek'; to: string[]; eye?: number[]; aim?: number[]; fly?: number[]; fov?: number; night?: number; dusk?: number; plain?: number; close?: boolean; /** for a tall screen */ tall?: { eye: number[]; aim: number[]; fov: number } }
+export const FRIEND_PREVIEW = typeof location!=='undefined' && new URLSearchParams(location.search).get('vrienden')==='proef';
 const PLACES = ['kamp', 'spar', 'heelal', 'koningsboom', 'borealis', 'telios', 'berg-en-dal', 'runevaar', 'moeras', 'grus', 'sculptor', 'eloria', 'tualu'];
 const plek = (id: string, name: string, say: string, eye: number[], aim: number[], fly: number[], hour: { night?: number; dusk?: number; plain?: number; close?: boolean; tall?: Spot['tall'] } = {}, to: string[] = [], fov = 50): Spot => ({ id, name, say, up: 'wereld', kind: 'plek', eye, aim, fly, to, fov, ...hour });
 const prent = (id: string, name: string, up: string, say: string): Spot => ({ id, name, say, up, kind: 'prent', to: [] });
